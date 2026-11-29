@@ -64,9 +64,10 @@ Theme settings (colours, fonts, radii) are also customized, but those live in
   `snippets/header-logo.liquid`, which takes `logo_position` for the `sizes`
   hint and a `preload` flag, so the drawer's second copy doesn't preload twice.
 - The wordmark has `alt=""` because the icon already announces the shop name.
-- ⚠️ **Don't set a CSS `width` on the lockup images.** They are sized by their
-  `width` attribute, and a CSS width overrides it and falls back to the file's
-  intrinsic size.
+- Desktop/drawer lockup images retain their `width` attributes. On phones the
+  main header uses a 36px icon and a shrinking wordmark within a `minmax(0, 1fr)`
+  grid cell, so menu, search, account and cart fit without overflow. Keep these
+  sizing rules scoped to `.header`; the drawer has its own larger logo.
 - Gaps are controlled by `--logo-lockup-gap` (1.2rem) and
   `--logo-lockup-gap-mobile` (0.8rem).
 
@@ -363,3 +364,17 @@ Theme settings (colours, fonts, radii) are also customized, but those live in
   `PageViewEvent`. `standard-actions-override.js` is loaded globally.
 - The product **Disclosures** section, cart disclosure modal and tooltip, and
   `component-discounts.css` come with this Dawn version, not from this project.
+
+## 15. Launch navigation and collection imagery
+
+PR #33 selects staged six-category launch menus in the header/footer group JSON.
+The live menu handles are preserved until merge. The collection directory uses
+`collection-list` with those same six categories rather than listing empty legacy
+collections. See [launch-audit.md](launch-audit.md) for dependencies and evidence.
+
+`collection-list` blocks can select **Image from product**. This passes the
+product's featured image as `card_image` to `card-collection`, falling back to
+the original collection image when unset. Image dimensions, responsive sources,
+alt text and adapt ratio all use that selected image. The launch Salwar Kameez
+tile uses approved SKZ-004, without changing its collection target or the live
+collection's image.

@@ -17,7 +17,7 @@
         "announcement-bar-0": {
           "type": "announcement",
           "settings": {
-            "text": "Complimentary shipping on all orders over ₹10,000 | Handcrafted with care in India",
+            "text": "Complimentary shipping on orders ₹10,000 and above | Handcrafted with care in India",
             "link": ""
           }
         }
@@ -42,7 +42,7 @@
       "settings": {
         "logo_position": "middle-left",
         "mobile_logo_position": "center",
-        "menu": "main-menu",
+        "menu": "launch-main-menu",
         "menu_type_desktop": "mega_cards",
         "sticky_header_type": "always",
         "show_line_separator": true,

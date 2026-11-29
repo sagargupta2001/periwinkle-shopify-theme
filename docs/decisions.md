@@ -203,6 +203,9 @@ policy and the announcement bar text together.
 
 24 October 2026
 
+Superseded for five categories by the supplied averages on 29 November; see
+decision 41. Home Decor is still pending.
+
 **Decision:** Weights stay at 0 kg until average weights for sarees, dupattas
 and miniatures are provided. They will then be set in bulk by product type.
 
@@ -855,3 +858,53 @@ and a verified fast path from the first run. Resolve store/collection/location/
 publication context once per batch, reuse known API shapes, checkpoint IDs, and
 verify actual media order/publication. Explicit live-product corrections change
 only the requested fields and never replay intake or initialize inventory again.
+
+### 40. Choose photo-repair albums from the fixed menu
+
+26 November 2026.
+
+**Decision:** Operator build 21 replaces manual album-name entry in Link or
+change photo with the seven existing category albums from CATEGORY_ALBUMS.
+Register and Work on Product share this flow. The operator still chooses the
+actual photo, inspects it and confirms saving its metadata. An empty album
+stops without saving. Existing links, including older album names, remain
+readable; this update does not migrate records or alter stock. Client build 20
+does not need replacing for this Operator-only change.
+
+### 41. Apply supplied shipping averages and hold two sarees for image refinement
+
+29 November 2026.
+
+Sagar supplied category-average shipping weights: Sarees 500 g, Salwar Kameez
+750 g, Miniatures and Dupattas 250 g, Jewellery 100 g. Apply these to existing
+launch listings and future products. Home Decor stays at its existing weights
+until its averages are supplied; readymades remain on hold. These are shipping
+averages, not individual measured-weight claims in product descriptions.
+
+At the client's request SAR-004 and SAR-005 are Shopify drafts until their images
+are refined. The register uses IN_PROGRESS/manualHold, preserves original
+publication time, price, stock, links and media, and excludes them from default
+processing. An explicit resume request and approval of the refined gallery are
+required before republication. The register helper journals these holds and
+supports interruption recovery with fresh Shopify verification.
+
+### 42. Launch with six stocked categories and retain Coming Soon
+
+29 November 2026.
+
+Sagar approved simplifying the launch homepage to the hero, Miniatures shelf,
+Wear the Craft, Home Decor shelf and Our Story, while explicitly keeping the
+Coming Soon section unchanged. Disable empty material/craft showcases and the
+duplicate jewellery editorial, retaining their content for later. Gifting and
+Readymades stay deferred; empty Heirloom is hidden. Desktop/mobile header,
+Footer Shop and the collection directory expose the six launch categories.
+
+Stage new Shopify menu handles and select them through the reviewed theme PR
+so live navigation does not change ahead of merge. Use the already-approved
+cream SKZ-004 hero for the Salwar Kameez card. A product-image block setting
+keeps this editorial choice in the theme and leaves live collection data intact.
+
+Sagar deferred business/policy identity details while the client arranges them
+and will place/pay the MIN-003 live test order himself once ready. Gateway
+live mode, real shipping/email delivery and return/credit redemption must be
+verified separately; old paid test orders do not establish readiness.

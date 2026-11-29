@@ -82,6 +82,67 @@ class AgentRegister(unittest.TestCase):
         self.assertEqual(self.register.snapshot(self.sku), before)
         self.assertEqual(len(list((self.root / "log").glob("*.json"))), 3)
 
+    def test_verified_draft_hold_is_logged_preserves_rows_and_leaves_the_default_queue(self):
+        self.ready()
+        self.move("publish", receipt=self.receipt())
+        before = self.register.snapshot(self.sku)
+        held = self.receipt(status="DRAFT", onlineStorePublished=False, reason="Refine images at user request")
+        self.move("hold", receipt=held)
+        after = self.register.snapshot(self.sku)
+        self.assertEqual(after["row"], {**before["row"], "productStatus": "IN_PROGRESS"})
+        self.assertTrue(after["job"]["manualHold"])
+        self.assertEqual(after["job"]["stage"], "blocked")
+        self.assertEqual(after["job"]["publicationReceipt"], before["job"]["publicationReceipt"])
+        queue = self.register.queue()
+        self.assertEqual(queue["products"], [])
+        self.assertEqual([p["row"]["sku"] for p in queue["heldProducts"]], [self.sku])
+        self.assertEqual(queue["problems"], [])
+        self.assertFalse(self.move("hold", receipt=held)["changed"])
+        with self.assertRaisesRegex(RegisterError, "manual hold"):
+            self.move("ready", url=self.url)
+        self.register.checkpoint(self.sku, after["sha256"], {"manualHold": False, "lastError": ""})
+        self.move("ready", url=self.url)
+        self.move("publish", receipt=self.receipt())
+        self.assertEqual(self.register.snapshot(self.sku)["row"]["publishedAt"], before["row"]["publishedAt"])
+
+    def test_draft_hold_requires_fresh_matching_shopify_proof(self):
+        self.ready()
+        self.move("publish", receipt=self.receipt())
+        held = self.receipt(status="DRAFT", onlineStorePublished=False, reason="Refine images")
+        invalid = [None, self.receipt(), {**held, "productId": "gid://shopify/Product/999"},
+                   {**held, "onlineStorePublished": True}, {**held, "price": "1"},
+                   {**held, "reason": ""},
+                   {**held, "checkedAt": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}]
+        for receipt in invalid:
+            with self.subTest(receipt=receipt), self.assertRaises(RegisterError):
+                self.move("hold", receipt=receipt)
+        self.assertEqual(self.register.snapshot(self.sku)["row"]["productStatus"], "LIVE")
+
+    def test_draft_hold_recovers_each_interruption_once_with_fresh_verification(self):
+        self.ready()
+        self.move("publish", receipt=self.receipt())
+        original = self.register.snapshot(self.sku)["row"]
+        for phase in ["intent", "archive", "row", "log", "source_removed"]:
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                for path in self.root.rglob("*"):
+                    target = root / path.relative_to(self.root)
+                    if path.is_dir(): target.mkdir(parents=True, exist_ok=True)
+                    else: target.write_bytes(path.read_bytes())
+                def fail(actual):
+                    if actual == phase: raise RuntimeError("interrupted")
+                broken = Register(root, fault=fail)
+                held = self.receipt(status="DRAFT", onlineStorePublished=False, reason="Refine images")
+                with self.assertRaises(RuntimeError):
+                    broken.transition("hold", self.sku, broken.snapshot(self.sku)["sha256"], receipt=held)
+                recovery = Register(root)
+                tx = recovery.pending(self.sku)[0]["id"]
+                with self.assertRaises(RegisterError): recovery.recover(tx)
+                recovery.recover(tx, held)
+                self.assertFalse(recovery.recover(tx)["changed"])
+                self.assertEqual(recovery.snapshot(self.sku)["row"], {**original, "productStatus": "IN_PROGRESS"})
+                self.assertEqual(len(list((root / "log").glob("*.json"))), 4)
+
     def test_stale_snapshot_cannot_overwrite_client_corrections(self):
         original = self.register.snapshot(self.sku)
         corrected = {**self.row, "sellingPrice": 300}

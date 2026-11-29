@@ -14,7 +14,9 @@ and [decision 37](../decisions.md#37-process-products-one-by-one-with-a-photo-ha
 
 ## The shortcuts
 
-Build 20 installs **Periwinkle - Client** and **Periwinkle - Operator**.
+The current releases are **Periwinkle - Client build 20** and
+**Periwinkle - Operator build 21**. Operator build 21 replaces album-name typing
+with the fixed album menu when linking or changing a photo.
 Each starts with four operation choices below. Only Client is shared with the
 client; the operator can install both for testing. One operation runs per launch.
 The generator keeps operations modular and inlines them into the two files,

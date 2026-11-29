@@ -2741,7 +2741,7 @@ menu-drawer + .header__search {
 
   .header--has-account.header--has-menu:not(.header--mobile-left):not(.header--has-app) {
     grid-template-areas: 'left-icons search heading icons';
-    grid-template-columns: auto auto 1fr auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
   }
 
   .header--has-account.header--has-menu:not(.header--mobile-left):not(.header--has-app) > .header__search {
@@ -2755,6 +2755,34 @@ menu-drawer + .header__search {
     .header__icons
     > .header__search {
     display: none;
+  }
+}
+
+/* The full logo lockup must share a phone header with four 44px controls. */
+@media screen and (max-width: 749px) {
+  header.header {
+    padding-inline: 1.5rem;
+  }
+
+  .header .header__heading,
+  .header .header__heading-link {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .header .header__heading-logo-wrapper--lockup {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .header .header__heading-logo--icon {
+    width: 3.6rem;
+  }
+
+  .header .header__heading-logo--text {
+    min-width: 0;
+    max-width: calc(100% - 4.4rem);
+    flex-shrink: 1;
   }
 }
 

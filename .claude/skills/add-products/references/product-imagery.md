@@ -2,8 +2,12 @@
 
 Use this when preparing product images. Read the matching category section;
 adapt its prompt to the actual source rather than copying product facts from a
-style example. Sagar's 22 November direction is premium Indian editorial imagery
-for the storefront hero, with fabric/detail photographs later in the gallery.
+style example. Sagar's standing direction, clarified 24 November 2026, is premium
+Indian editorial imagery with models wearing finished apparel in every gallery image.
+Supporting images use a distinct pose or drape that reveals useful details,
+rather than a zoomed or cropped repeat of the hero. Never use a model holding
+uncut cloth, fabric-only images, flat lays or folded-cloth displays. Source
+fabric photos remain private factual references.
 
 ## Shared art direction
 
@@ -31,10 +35,23 @@ Do not introduce richer-looking construction to make the product seem premium.
 
 ## SAR — sarees
 
+Before generation, map the source into body, long borders, pallu and terminal
+edge. Record motif direction/scale/spacing, whether each stripe runs along the
+length or across the width, which edge each border follows, and any evidenced
+fringe/tassels. Describe directions relative to the textile, not just the screen:
+folds and camera angles can make the same stripe appear diagonal. An explicit
+client correction is authoritative for that detail; keep an older generated
+hero only as a model/setting reference when its textile layout is wrong.
+
 > Create a premium Indian textile-house editorial product photograph of an adult
 > Indian woman wearing the ACTUAL saree in the reference. Use a natural drape and
 > a three-quarter/full-length composition showing the body, pleats and border.
 > Preserve [base colour], [exact motifs and spacing], [border] and [visible texture].
+> Preserve [body line/motif direction], [long border placement], [pallu field],
+> [pallu end-panel stripe direction relative to its length] and [terminal finishing].
+> Keep one continuous physically plausible worn drape, with [evidenced shoulder
+> placement] and a natural fall. Do not rotate or transpose the pallu end panel
+> into a lengthwise border, or spread terminal tassels onto the skirt hem.
 > Continue only the evidenced body pattern; do not invent an ornate pallu, zari,
 > silk sheen or new motifs. Use a restrained plain blouse as styling, soft daylight
 > and a quiet heritage interior. The saree dominates the portrait 4:5 frame.
@@ -42,6 +59,45 @@ Do not introduce richer-looking construction to make the product seem premium.
 For PBS-SAR-001 the lock was muted lavender-grey, pink floral sprigs with black
 outlines and a narrow pink triangular/orange patterned border. The Banarasi
 example did not authorize gold zari or a silk finish on this saree.
+
+Sagar approved the side/back trial on 25 November 2026. For each new saree,
+prepare four distinct worn images: hero, side view, back view and a complementary
+worn detail/view. Put the side and back at Shopify positions 2 and 3 respectively.
+Use the original product source for textile facts and the approved/prepared hero
+for the same model, plain styling blouse, colour, drape and setting in all views.
+Inspect and correct the hero's textile map before deriving additional views;
+repeat that same source-grounded map in every angle's prompt. Do not propagate
+a hero's pattern mistake into the rest of the gallery.
+
+> Side view: make a full-length near-90-degree profile of the model wearing the
+> actual saree. Show the waist wrap, hip fall, pleats and hem border clearly, with
+> the pallu worn naturally. It must be a distinct side angle, not a front
+> three-quarter repeat or crop. Keep the source's motifs, spacing and border.
+> Specify the anatomical side and facing direction so the pallu is visible;
+> preserve its shoulder, long borders, end-panel orientation and terminal edge.
+
+> Back view: photograph the model from behind, full length, showing the rear wrap,
+> shoulder drape and hem. Keep the same simple blouse styling without invented
+> embellishments. Show the evidenced printed face of the worn saree; this is a
+> rear camera angle, not a claim about the reverse face of the textile.
+> Track anatomical left/right rather than mirroring the front image: a pallu
+> on the wearer's left is image-right from the front and image-left from behind.
+> Keep its end stripes across or along the textile exactly as evidenced, with
+> fringe/tassels only on the actual finished edge. Do not invent these features.
+
+PBS-SAR-003 correction, 26 November 2026: the client reference showed fine
+longitudinal body accents, plum long borders, a pink striped panel across the
+pallu near its terminal end, and pale net fringe with orange/magenta tassels only
+at that end. The previous generation had rotated the end stripes lengthwise.
+Use this as an orientation-check example, not a colour/pattern template for
+other sarees.
+
+Do not invent an unseen pallu end panel, reverse print, border, tassels or richer
+construction. Continue only evidenced body pattern/border where the view permits;
+if a defining area needs facts the source does not show, request that detail/photo
+before generating it. Review all four images together once before publication.
+For an explicitly requested live gallery addition, approve the additions before
+attaching them, preserve the existing hero and other media, and verify positions.
 
 ## DUP — dupattas
 
@@ -54,16 +110,26 @@ example did not authorize gold zari or a silk finish on this saree.
 
 ## SKZ — unstitched salwar suit sets
 
-> Create an Indian fashion editorial featuring an adult model presenting the
-> ACTUAL unstitched fabric set. Arrange/drape only the pieces visible in the
-> reference over restrained plain styling; show [body fabric], [borders] and any
-> confirmed coordinating pieces clearly. Preserve each fabric's colour, pattern
-> and texture. Keep it visibly a presentation of unstitched material, not proof of
-> a finished tailored suit. Use a premium 4:5 portrait and quiet heritage setting.
+Sagar requires the model to wear a finished salwar kameez visualization, including
+when the source is an unstitched set. Use a simple conservative cut with a plain
+neckline and sleeves where tailoring is unspecified; do not invent defining
+embellishments. Keep the listing type unstitched and state that model images
+illustrate one possible tailored look. Use only evidenced coordinating fabrics
+for trousers and dupatta; unrelated styling is not evidence of included pieces.
 
-Do not invent a neckline, sleeve cut, matching trousers, dupatta or stitched
-embellishment. A finished-suit visualization needs explicit direction and enough
-design evidence; otherwise showcase the actual fabric without claiming a cut.
+> Create a premium 4:5 Indian fashion editorial of an adult Indian woman wearing
+> a conservative salwar kameez styling visualization made from the ACTUAL
+> unstitched fabric. Preserve [base colour], [neckline decoration], [motifs and
+> spacing], [hem/border] and [visible coordinating fabric/trim]. Use a simple
+> silhouette and plain sleeves/trousers as styling without invented decorative
+> details. Show the front and neckline clearly in a quiet heritage setting with
+> soft daylight. Do not imply the tailored cut is supplied or invent additional
+> matching pieces, fabric composition, embroidery or a reverse view.
+
+If a defining design detail cannot be preserved from the source, ask for the
+missing detail or a better source. Do not fall back to presenting uncut cloth.
+Do not invent neckline decoration, matching pieces, fabric composition, stitched
+embellishments or a reverse view.
 
 ## RED — ready-made clothing
 
@@ -79,15 +145,23 @@ source rather than deciding what the hidden garment should look like.
 
 ## JEW — jewellery
 
-> Create a premium 4:5 editorial photograph of an adult Indian model wearing the
-> ACTUAL [earring/necklace/ring]. Use an ear/neck/hand composition appropriate to
-> the piece and make it the clear focal point. Match its exact silhouette, metal
-> colour, stones, fastenings, number of elements and evidenced scale. Use natural
-> skin, restrained styling and soft light that reveals genuine surface detail.
-> Avoid added jewellery, invented matching pieces, skin smoothing or false sparkle.
+> Create a premium 4:5 face close-up of an adult Indian model wearing the
+> ACTUAL [earring/necklace/ring], with the jewellery clear, sharply focused and
+> dominant enough to inspect. Adapt the face/neck/hand composition to the piece
+> while retaining the requested face close-up. Match exact silhouette, finish
+> colour, stones, fastening, element count and evidenced proportions. Use natural
+> skin and restrained styling with no other jewellery or false sparkle.
+
+The second jewellery image is product-only, with the actual item(s) arranged
+on a restrained aesthetic table (warm stone or wood) under soft light. Preserve
+the supplied viewpoint, silhouette, fastening, finish and actual included count;
+no model, hands, jewellery stand, packaging or props that appear included. Do not
+substitute another worn pose or a crop of the hero for this tabletop image.
 
 Do not invent a second earring, gemstone type, metal purity or dimensions. If
-scale is unknown, keep framing neutral rather than implying a measured size.
+scale is unknown, keep framing neutral, preserve pendant-to-hook proportions
+and avoid asserting measured size. The model view illustrates wearing; the
+product-only photo provides the source-grounded design reference.
 
 ## MIN — miniatures
 
@@ -115,12 +189,24 @@ Use an existing evidenced viewpoint when the source does not establish the back.
 
 ## Gallery and QA
 
-Order: editorial hero first, then the cleaned product/fabric view, then a genuine
-detail where useful. One source may support a hero plus one detail; do not create
-extra filler views. Preserve useful existing supporting images during corrections.
+Order for sarees: finished worn-product hero, side view, back view, then a
+complementary worn detail/view. For other apparel: hero, then a complementary worn
+view with a different pose or drape. A zoomed or cropped repeat of the hero does
+not add a useful second view. Every apparel image must show the finished product on a model.
+For jewellery: face-close-up wearing hero, then product-only aesthetic tabletop
+view. For objects, use the styled hero and a genuine object detail. One source may
+support a hero plus one detail; do not create extra filler views. Preserve useful
+existing supporting images that meet the current imagery rule during corrections.
 Compare the hero against the source for colour, pattern, border, item geometry
 and included pieces, then check pose/anatomy and storefront thumbnail readability.
+For sarees, compare the body/pallu/long-border/terminal-edge map in every view:
+stripe direction, motif orientation, shoulder continuity and fringe placement
+must describe the same textile. Check these before approving derivative angles.
 Inspect detail crops for added construction or invented fine detail.
+
+Prepare and audit the draft, then show the complete final gallery in its intended order
+and ask once for explicit image confirmation before publication. Record approval
+for those exact ordered image hashes; if they change, show the revised set again.
 
 Upload and attach by file ID. If the hero was the third upload, use
 productReorderMedia to move it to zero; poll its job and verify the actual first

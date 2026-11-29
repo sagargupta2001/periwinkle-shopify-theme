@@ -455,7 +455,7 @@ have a 4px radius and sit at the bottom left of the card.
 
 ### Cart
 The cart is a **drawer** (scheme-1). Cart notes are on. The empty-cart state
-suggests the *Ajrakh Vanaspati* collection.
+suggests the *Miniatures* collection for launch.
 
 ---
 

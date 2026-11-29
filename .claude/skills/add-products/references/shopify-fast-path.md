@@ -13,6 +13,13 @@ Image generation itself took about 24 seconds for the fabric view and 19 seconds
 for its detail; the later model-led hero took about 45 seconds. These are observed
 durations, not a promised SLA. The missing editorial hero caused avoidable rework.
 
+The second SKU completed using the revised route: its hero/detail calls took
+about 21/24 seconds, batch collection/location/publication/colour context was
+reused, no schema rediscovery or upload widget was needed, and product/variant/
+colour/media/inventory updates were combined after file-readiness and quantity
+checks. Final reads verified both listings and an empty queue. Reuse this route
+without dropping image QA, compare-and-set stock guards or logged register writes.
+
 ## Resolve once per batch
 
 - Confirm store/domain/currency; the live store's myshopifyDomain is
@@ -34,8 +41,12 @@ Avoid displaying large schema dumps or re-reading every skill/reference per SKU.
 
 ## Per-product operation sequence
 
-1. Snapshot/claim only this SKU. Generate the editorial hero first plus a useful
-   supporting detail, then inspect both before upload. Draft inputs use the row's
+1. Snapshot/claim only this SKU. Generate the finished worn-product hero plus a
+   complementary worn view with a different pose or drape for apparel. Jewellery
+   uses an Indian-model face close-up wearing hero and a product-only tabletop
+   image second. For sarees add genuine side and back views, ordered hero, side,
+   back, complementary worn view. Inspect the complete set before
+   upload. Draft inputs use the row's
    current price/cost and no gift tag for any category.
 2. Create one DRAFT using create_product with options ["Title"], one Default
    Title variant, exact SKU, selling price and inventoryItem.tracked true. Persist
@@ -53,7 +64,10 @@ Avoid displaying large schema dumps or re-reading every skill/reference per SKU.
 5. Read the complete draft once: content/SEO, current row prices, one default
    variant, inventory, category/colour, intended collections, no gift tag or gift
    collections, READY media and the actual featured hero. Record READY/link.
-6. Recheck pending stock/current row, activate and publish only to Online Store.
+6. Show the complete final gallery in its intended order and ask for one explicit
+   image confirmation. Save the decision against the exact ordered image hashes;
+   keep the prepared listing DRAFT/READY_TO_PUBLISH until approval. Then recheck
+   pending stock/current row, activate and publish only to Online Store.
    One fresh final query verifies all receipt fields and publication; then the
    helper records LIVE. Clean local working image copies after verified attachment.
 
@@ -82,13 +96,19 @@ with moves:[{id:heroFileId,newPosition:"0"}]. MoveInput.newPosition is an
 UnsignedInt64 serialized as a decimal string. Check mediaUserErrors, poll the
 returned job until done, then verify media[0] equals the hero. Preserve supports.
 
+For approved saree side/back additions, attach the two files and reorder only
+those IDs with moves:[{id:sideFileId,newPosition:"1"},{id:backFileId,newPosition:"2"}].
+These are zero-based positions, so hero stays first, side is second and back third.
+Poll the job and verify all media IDs in order, not just the featured image.
+
 ## Current mutation field details
 
 - ProductUpdateInput: category, handle, seo:{title:"",description}, status; the
   returned seo.title may be null when intentionally left empty.
 - ProductVariantsBulkInput: price, taxable:false, inventoryPolicy:DENY and
   inventoryItem:{cost,tracked:true,requiresShipping:true,measurement:{weight}}.
-  Keep the existing zero-weight convention until actual averages are supplied.
+  Apply the category-average grams in [listing rules](shopify-listing.md#price-inventory-and-media);
+  leave Home Decor pending until its weights are supplied.
 - Existing shopify.color-pattern definition: list.metaobject_reference. Read its
   existing definition/type, reuse plain colour metaobjects and use metafieldsSet;
   compareDigest:null guards an initial write where the field was verified absent.
