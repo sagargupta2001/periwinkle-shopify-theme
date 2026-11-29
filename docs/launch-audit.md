@@ -33,6 +33,7 @@ live payment, delivery, return, credit redemption or cash refund has succeeded.
 | Catalogue | 28 active launch products: SAR 3; SKZ, DUP, JEW, HOM, MIN 5 each. SAR-004/005 remain drafts. |
 | All published content pages | Shopify has three published pages (Our Story, Contact, Community), one published journal article; all included in the crawl. |
 | Link crawl | 50 local-preview HTML routes returned successfully, including all 28 products, six launch collections, All Products and its second page, the collections directory, pages, journal, four footer policies, search and cart; no Liquid errors found. |
+| External destinations | Substack publication/subscribe, Facebook, Instagram and Shopify destinations returned HTTP 200. This does not verify account ownership or form delivery. |
 | Images | 203 distinct image URLs in that crawl returned successfully. This checks availability, not the factual accuracy of every image. |
 | Responsive layout | Homepage/header inspected around 375, 768, 1024 and 1440 CSS px, plus a narrower phone view. No horizontal overflow after the header fix. |
 | Mobile pages | Our Story, Community, Contact, journal index/article and MIN-003 inspected; no horizontal overflow found. Forms render with labels and required fields; messages were not submitted. |
@@ -64,7 +65,7 @@ files; do not commit customer, checkout, register or authentication data.
 | Shiprocket | Confirm pickup mapping, order sync, package weight, serviceability, label/tracking and actual delivery. App installation is not evidence of a successful fulfilment. |
 | Live order / return | Sagar will place/pay for MIN-003 himself once ready; use the checklist below and record the real order number/results. |
 | Return/account settings | Verify return rules and self-serve returns if wanted, store-credit checkout visibility and same-email sign-in. Email-based return requests remain the currently published process. |
-| Forms / external services | Check receipt of an authorised contact/newsletter test and confirm the Community Substack destination. External social/map/Substack links were inspected but not treated as guaranteed availability. |
+| Forms / external services | Check receipt of an authorised contact/newsletter test and confirm the Community Substack destination. Substack/social URLs resolved successfully; confirm account ownership and the map pin, and check delivery of authorised form submissions. |
 | Editorial fact | Client to confirm the journal's “Milano glass” wording/material attribution. Do not automatically replace it with “Murano”. |
 | Physical labels | Discard old dummy labels/test posts before using real SKUs; confirm NIIMBOT printing on the client's phone. |
 
