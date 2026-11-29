@@ -1,7 +1,9 @@
 # Building and signing
 
-The current signed release is **build 20**; installation packages are staged and
-the new price-label phone rollout is pending. Build 19 remains the prior release.
+The current signed Operator release is **build 21**, staged privately for phone
+installation. It replaces photo-repair album typing with the fixed category menu.
+The client's current signed release remains **build 20**; its price-label phone
+rollout is pending. Preserve build 20 as the Operator predecessor.
 Change the generators, not the installed shortcut: app-only edits disappear on
 rebuild. Every operational workflow can
 be recreated from source plus the two private account-specific folder references.
@@ -33,16 +35,15 @@ saved reference for each account. From the repo root:
 
 ```bash
 python3 product-ops/build/setup_folder.py
-python3 product-ops/build/build.py product-ops/local/operator-folderref.shortcut product-ops/local/releases/build-20/operator --role all
-python3 product-ops/build/build.py product-ops/local/client-folderref.shortcut product-ops/local/releases/build-20/client --role client
+python3 product-ops/build/build.py product-ops/local/operator-folderref.shortcut product-ops/local/releases/build-21/operator --role operator
 ```
 
-The first build produces **Periwinkle - Operator.shortcut** and
-**Periwinkle - Client.shortcut**, both bound to the operator's account. The
-Client copy is for own-phone testing. The second produces only **Periwinkle -
-Client.shortcut**, bound to the client's account. Their folder references differ,
-even though both accounts access the same shared folder. Keep each account's
-output in its own directory; the two Client files have the same name.
+This release produces only **Periwinkle - Operator.shortcut**, bound to the
+operator's account. No Client update is needed for the album-menu change. The
+existing client build-20 package remains valid. For a future Client change,
+build with its own client-folderref.shortcut into a new version directory and
+stage it with the client packaging command below. Never reuse the operator's
+account binding for the client.
 
 `--role operator` produces only Operator; `--role client` produces only Client.
 `--only` filters role bundle names, not operation names. Each operation remains
@@ -50,10 +51,10 @@ an independent builder in source, then is inlined beneath the role's first menu.
 There are no Run Shortcut dependencies or separately installed helpers. See
 [Role shortcuts](role-shortcuts.md) for the menu map and migration checks.
 
-The operator's two installers belong in a **private iCloud Drive folder outside
-the shared operations root**, such as **Periwinkle Operator Install - Build 20 -
-2026-11-22**. Use their canonical filenames; no filename aliases are needed.
-Do not distribute these account-bound copies to the client. Keep the preceding
+The Operator installer belongs in a **private iCloud Drive folder outside
+the shared operations root**, such as **Periwinkle Operator Install - Build 21 -
+2026-11-26**. Use the canonical filename; no filename aliases are needed.
+Do not distribute this account-bound copy to the client. Keep the preceding
 release privately until the new bundle passes phone checks.
 
 ## Package the client's file

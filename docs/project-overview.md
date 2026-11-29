@@ -41,7 +41,7 @@ Consequences:
 ## Running the theme locally
 
 ```bash
-shopify theme dev --store periwinkle-by-sherry.myshopify.com
+shopify theme dev --store muzmvk-t1.myshopify.com
 ```
 
 This serves the working copy at **http://localhost:9292** against live store data,
@@ -52,10 +52,10 @@ and hot-reloads CSS and section changes as you save. Useful paths:
 | Home | http://localhost:9292/ |
 | Our Story | http://localhost:9292/pages/our-story |
 | The Unbroken Thread | http://localhost:9292/pages/the-unbroken-thread (before the page exists: `/pages/our-story?view=community`) |
-| A collection | http://localhost:9292/collections/sarees-benarasi-weaves |
+| A collection | http://localhost:9292/collections/periwinkle-sarees |
 
 Notes:
-- The store is `periwinkle-by-sherry.myshopify.com`. The first run asks you to
+- The store is `muzmvk-t1.myshopify.com`. The first run asks you to
   log in through the browser.
 - Changes to `templates/*.json` and theme settings made **in the local editor
   preview** can be pushed back to the store. Keep local work to code and let the
@@ -80,38 +80,29 @@ Notes:
 | `docs/` | These docs |
 | `product-ops/` | Scripts that build the Apple Shortcuts. See [product-operations/](product-operations/README.md). Not part of the theme. |
 
-## Page composition (as of 2026-09)
+## Page composition (launch review, 29 November 2026)
 
-### Header group (`sections/header-group.json`)
-1. **Announcement bar**: scheme-4 (Dusk), sticky.
-2. **Header**: `main-menu`, desktop menu type **Mega menu with collection
-   cards**, sticky "always", logo middle-left (centred on mobile), scheme-1.
+### Header and footer
 
-### Footer group
-- **Footer**: scheme-4, newsletter heading "Subscribe to our emails".
+The PR selects `launch-main-menu` and `launch-footer-shop`, both with six stocked
+categories: Miniatures, Sarees, Salwar Kameez, Dupattas & Stoles, Jewellery and
+Home Decor. The same header menu drives mobile. Footer Explore and Help retain
+the story/contact/community/journal and policy links. The live theme still uses
+its original menu handles until this PR is merged.
 
 ### Homepage (`templates/index.json`)
-Ordered miniatures first (2026-09):
-1. **Slideshow**: full-bleed hero, dots only. The first slide is miniatures
-   ("Small Objects, Big Stories").
-2. **Peri miniatures** (`periwinkle-miniatures`): "Glass, porcelain *and carved
-   wood.*", the shop-by-material entry point. The Resin object is disabled until
-   `miniatures-resin` has products.
-3. **Featured collection**: "The Collector's Shelf", 4 products from
-   `miniatures`, square cards (centred via `custom_css`).
-4. **Peri editorial slider** (`periwinkle-editorial-slider`): "The Art of
-   Craft / Crafted by hand, made to last". Cards run Hand-Blown Glass, Carved
-   Wood, then the two textile crafts.
-5. **Collection list**: "Wear the Craft", the apparel categories (centred via
-   `custom_css`).
-6. **Featured collection**: "Timeless Fashion" (centred via `custom_css`).
-7. **Image with text**: text first, "Objects with a story to tell", with a
-   jewellery image and button.
-8. **Peri coming soon** (`periwinkle-coming-soon`): "Still *on the loom.*",
-   previewing Bridal Trousseaus and The Cloth That Remembers, with an email
-   sign-up.
-9. **Image with text**: image first. Its "Our Story" button links to
-   `/pages/our-story`.
+
+1. Slideshow, miniatures first.
+2. The Collector's Shelf, four Miniatures.
+3. Wear the Craft, four apparel/jewellery categories; Salwar Kameez uses the
+   approved cream SKZ-004 hero via Image from product.
+4. Made for the Home, four Home Decor products.
+5. Coming Soon, unchanged at Sagar's request.
+6. Our Story.
+
+Empty material/craft showcases and the duplicate jewellery editorial are
+retained as disabled sections. `/collections` uses a curated six-category list.
+See [the launch audit](launch-audit.md) before enabling deferred categories.
 
 ### Our Story (`templates/page.our-story.json`)
 - A single **Peri story timeline** section titled "A Dream *Stitched in
@@ -147,12 +138,12 @@ Collection banner → product grid.
 |---|---|
 | Fonts | Cormorant (headings), DM Sans (body) |
 | Page width | 1300px |
-| Cart | Drawer, with notes enabled. Empty-cart collection: `ajrakh-vanaspati-dyed-in-plant-copy` |
+| Cart | Drawer, with notes enabled. Empty-cart collection: `periwinkle-miniatures` |
 | Animations | Reveal on scroll **off**. Hover **3D lift** |
 | Corners | 4px buttons, inputs, pills, popups, badges. 0 on cards and media |
 | Predictive search | On, shows price |
 | Currency code | Off |
-| Social links | None set |
+| Social links | Facebook and Instagram |
 
 See [design-guide.md](design-guide.md) for the full visual system.
 

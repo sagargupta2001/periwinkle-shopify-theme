@@ -15,11 +15,12 @@ class PreviewHarness:
     No Photos or iCloud access. Empty Text deliberately counts as an item and
     Has Value accepts it, so missing-link safety cannot depend on those quirks.
     """
-    def __init__(self, children, variables=None, photos=None):
+    def __init__(self, children, variables=None, photos=None, menu_choices=None):
         self.root = {"name": "root", "children": children}
         self.variables = dict(variables or {})
         self.outputs, self.searches, self.alerts, self.saves = {}, [], [], []
         self.photos, self.previews = list(photos or []), []
+        self.menu_choices = list(menu_choices or [])
         self.exited = False
 
     def value(self, item):
@@ -64,7 +65,8 @@ class PreviewHarness:
                 out = None
                 if name == "choosefrommenu":
                     _, finish = blocks[index]
-                    choice = p["WFMenuItems"][0]
+                    choice = self.menu_choices.pop(0) if self.menu_choices else p["WFMenuItems"][0]
+                    assert choice in p["WFMenuItems"], choice
                     self.outputs[actions[finish]["WFWorkflowActionParameters"]["UUID"]] = choice
                     index = finish + 1
                     continue
@@ -140,6 +142,8 @@ class PreviewHarness:
                 elif name == "previewdocument":
                     preview = self.value(p["WFInput"])
                     self.previews.append(preview if isinstance(preview, list) else [preview])
+                elif name == "choosefromlist":
+                    out = self.value(p["WFInput"])[0]
                 elif name == "setitemname":
                     out = {"name": p["WFName"], "data": self.value(p["WFInput"])}
                 elif name == "documentpicker.save":
@@ -327,6 +331,24 @@ class PhotoLinks(unittest.TestCase):
         content = [a["WFWorkflowActionParameters"]["WFTextActionText"]["Value"]["string"] for a in s.actions
                    if action_name(a) == "gettext"]
         self.assertTrue(any('"photoTakenAt"' in t and '"photoName"' in t and '"albumName"' in t for t in content))
+
+    def test_album_menu_links_the_selected_album_without_text_entry(self):
+        date = "2026-11-26T12:00:00.000+05:30"
+        for code, album in CATEGORY_ALBUMS.items():
+            with self.subTest(album=album):
+                sku = f"PBS-{code}-001"
+                s = Store("Link", {"filename": "test"}, BLUE)
+                link_product_photo(s, named("key"), named("sku"))
+                photos = [{"album": a, "name": "same-name", "date": date} for a in CATEGORY_ALBUMS.values()]
+                run = PreviewHarness([], {"key": sku.lower(), "sku": sku}, photos,
+                                     [album, "Save photo link"])
+                run.run(s)
+                self.assertEqual(len(run.saves), 1)
+                path, saved = run.saves[0]
+                self.assertEqual(path, f"photo-links/{sku.lower()}.json")
+                self.assertEqual(json.loads(saved), {"version": 1, "sku": sku, "albumName": album,
+                                                    "photoName": "same-name", "photoTakenAt": date})
+                self.assertEqual(run.previews, [[next(p for p in photos if p["album"] == album)]])
 
     def test_all_photo_queries_require_album_membership(self):
         for flow in [lambda s: show_linked_photo(s, named("key")),

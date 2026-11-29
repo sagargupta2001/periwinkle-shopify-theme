@@ -12,6 +12,7 @@ Client submits → NEW
 Agent claims current SKU → IN_PROGRESS
 Sagar pastes that SKU's image → agent checks/edits/uploads and completes draft
 Agent records verified store URL → READY_TO_PUBLISH
+Agent shows the final images; Sagar confirms once → image approval recorded
 Agent publishes and verifies Online Store availability → LIVE
 Agent requests the next SKU's photo
 ```
@@ -32,6 +33,12 @@ The normal invocation requests processing through publication. `status` is
 read-only; `list SKU` stops at a prepared draft; `live SKU` validates and publishes
 an agent-owned prepared listing. Updating the skill does not itself run a batch.
 The skill does not watch the register in the background.
+
+Products explicitly held as Shopify drafts for image refinement are excluded
+from default batches and reported separately. The register uses IN_PROGRESS
+with manualHold metadata because its status folders have no DRAFT value. Original
+publication time, link, stock and prices are preserved. Resume only on an explicit
+request for that SKU, with approval of any refined gallery before republication.
 
 This is a phone-based photo handoff, not a proven all-iPhone execution engine.
 The session still needs access to iCloud register files and the relevant tools.
@@ -56,8 +63,13 @@ uploads and attaches finished media, publishes to the Online Store and verifies
 the result. It then records the product URL, LIVE status and publishedAt with
 the same activity-event schema used by the operator shortcuts.
 
-The hero uses an Indian model for apparel/jewellery, and a styled product scene
-for objects. Plain fabric and detail views remain later gallery images. The
+The hero uses an Indian model for apparel and a close-up of an Indian model's
+face wearing the actual jewellery. Jewellery's second image is product-only on
+a restrained aesthetic table. Objects use a styled product scene. All apparel gallery images show a model wearing the finished
+product, with a complementary second pose or drape rather than a zoomed hero; never use fabric presentations or flat lays. The
+approved saree workflow adds full-length side and back worn views, ordered hero,
+side, back, complementary worn view. Keep model and styling consistent and do
+not invent unseen pallu or reverse-face details. The
 skill includes [category prompts](../../.claude/skills/add-products/references/product-imagery.md)
 and a [verified API fast path](../../.claude/skills/add-products/references/shopify-fast-path.md)
 so each fresh session can reuse the successful operation shapes and resolve
@@ -69,8 +81,12 @@ gifting automation is [deferred](improvements.md#deferred-gifting-automation).
 
 Unknown optional fabric/dimension/origin details are omitted, not invented.
 Missing required information or a misleading image blocks the affected SKU.
-Connector-enforced approvals may still require a click; the skill does not add
-routine draft/image approvals or pretend it can bypass host confirmations.
+After generation and draft preparation, the skill shows the complete final image
+set and asks for one explicit image confirmation before publication. It records
+the decision against the exact ordered image hashes in the SKU working folder.
+The listing stays DRAFT/READY_TO_PUBLISH while waiting; unchanged approved images
+do not require a second confirmation. Connector-enforced approvals may still
+require a click and remain separate from this merchant image review.
 
 ## Register writes and recovery
 

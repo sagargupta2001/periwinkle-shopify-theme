@@ -687,6 +687,9 @@
           "settings": {
             "collection": {
               "label": "Collection"
+            },
+            "image_product": {
+              "label": "Image from product"
             }
           }
         }

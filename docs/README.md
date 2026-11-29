@@ -32,7 +32,7 @@ load, so read only the ones your task needs.
 | Working with SKUs or product IDs | [docs/sku-codes.md](sku-codes.md), [docs/sku-audit.md](sku-audit.md) | The code list, then the inconsistencies and the target format; decisions 19, 21, 22 and 23 |
 | Changing shipping, discounts, weights or payments | [docs/store-status.md](store-status.md), [docs/decisions.md](decisions.md) | Shipping and Discounts sections; decisions 12–13 |
 | Changing contact details or policies | [docs/store-status.md](store-status.md#contact-details), [docs/decisions.md](decisions.md) | The canonical details; decision 14 |
-| Preparing for launch or running the test order | [docs/store-status.md](store-status.md) | Open items, Test order, Launch day |
+| Preparing for launch or running the test order | [docs/launch-audit.md](launch-audit.md), [docs/store-status.md](store-status.md) | Current evidence, blockers, order and return checklist |
 | Answering "why is it set up like this?" | [docs/decisions.md](decisions.md) | Search for the topic |
 
 ## All docs
@@ -47,6 +47,8 @@ load, so read only the ones your task needs.
   accessibility, and how to verify a change.
 - [docs/our-story-page.md](our-story-page.md): spec for the Our Story timeline
   page.
+- [docs/launch-audit.md](launch-audit.md): 29 November storefront/Shopify audit,
+  launch blockers, staged-menu dependencies and the live order/return checklist.
 - [docs/store-status.md](store-status.md): open launch items, then a snapshot
   of how the store is set up today.
 - [docs/decisions.md](decisions.md): an append-only log of store decisions and

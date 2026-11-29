@@ -1,5 +1,13 @@
 # Installation
 
+**Operator update, 26 November:** Open Files → iCloud Drive →
+**Periwinkle Operator Install - Build 21 - 2026-11-26** →
+**Periwinkle - Operator.shortcut** and choose Replace. Its photo-repair flow
+uses the seven fixed album names. Client build 20 needs no replacement for
+this change. After installation, confirm build 21 in the Operator menu and
+try Link or change photo on an existing product; saving still requires preview
+confirmation. The instructions below cover the original two-role installation.
+
 How to set up the folder and shortcuts on a new phone. The Mac is only needed to build
 and sign the shortcuts. Daily use is on iPhone.
 
@@ -111,9 +119,11 @@ the client's phone. The logic is identical, and only that reference differs.
    client operations, posted-photo confirmation/resume and SKU + selling-price labels.
    See the complete [release commands](building-and-signing.md#build-all-workflows-from-scratch).
 
-```bash
-python3 product-ops/build/build.py product-ops/local/client-folderref.shortcut product-ops/local/releases/build-20/client --role client
-```
+The signed build-20 Client file is already retained under
+`product-ops/local/releases/build-20/client/`. Do not rebuild current source
+into that old directory: the generator now identifies itself as build 21.
+For a future Client release, use a new directory matching BUILD and follow the
+building/signing guide. The Operator album-menu update needs no Client release.
 
 5. Stage the single signed file using stage_client_release.py and its required
    --folderref client reference. The client opens **Files → iCloud Drive →

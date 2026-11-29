@@ -39,7 +39,7 @@
           "type": "link_list",
           "settings": {
             "heading": "Shop",
-            "menu": "footer-shop"
+            "menu": "launch-footer-shop"
           }
         }
       },

@@ -12,13 +12,15 @@ python3 .claude/skills/add-products/register_ops.py start --sku PBS-SAR-001 --ex
 python3 .claude/skills/add-products/register_ops.py checkpoint --sku PBS-SAR-001 --expected-sha256 HASH --patch PATCH_FILE
 python3 .claude/skills/add-products/register_ops.py ready --sku PBS-SAR-001 --expected-sha256 HASH --url https://periwinklebysherry.com/products/example
 python3 .claude/skills/add-products/register_ops.py publish --sku PBS-SAR-001 --expected-sha256 HASH --receipt RECEIPT_FILE
+python3 .claude/skills/add-products/register_ops.py hold --sku PBS-SAR-001 --expected-sha256 HASH --receipt DRAFT_HOLD_RECEIPT_FILE
 python3 .claude/skills/add-products/register_ops.py recover --transaction-id UUID --receipt RECEIPT_FILE
 ```
 
 Replace HASH with the latest snapshot's sha256, never a submission hash or a value
 from a previous row version. Use a new snapshot after each successful transition.
 start/ready/publish preserve all fields except productStatus, shopifyUrl and
-publishedAt. They copy the old row to register/_replaced/agent-UUID/, write the
+publishedAt. An explicit draft hold preserves publishedAt, and republication
+retains that original time. They copy the old row to register/_replaced/agent-UUID/, write the
 usual operator activity event and remove the superseded current-status copy.
 Repeating a completed matching transition is a no-op, not another event or reset
 of publishedAt. They never change product submissions, price/cost or stock fields.
@@ -30,7 +32,7 @@ also preserving its old version and logging the URL change.
 
 PATCH_FILE is a JSON object, not shell code. Supported keys are stage, productId,
 variantId, inventoryItemId, handle, imageFileIds, imageHashes,
-inventoryIdempotencyKey, inventoryInitialized and lastError. Store only metadata,
+inventoryIdempotencyKey, inventoryInitialized, manualHold and lastError. Store only metadata,
 never image bytes. Shopify IDs and SHA-256 values must have their proper formats.
 Product identity cannot change after a checkpoint has established it.
 
@@ -46,6 +48,22 @@ not automatically adopted. Missing source files on resume mean requesting only
 the unfinished SKU's photo again. Verified existing Shopify media can be reused.
 A completed published job moved back by an operator is reported for explicit
 rework; it is not automatically republished by a later default batch.
+
+## Explicit draft holds
+
+Only a user's request to take a live product off sale authorizes `hold`. First
+set the existing Shopify product to DRAFT and read it again. Save a receipt with
+sku, productId, canonical url, timezone-aware checkedAt (within ten minutes),
+status DRAFT, onlineStorePublished false, current price/cost and a nonempty reason.
+The helper logs STATUS_MOVED_BACK and moves LIVE to IN_PROGRESS with stage blocked
+and manualHold true. It preserves the original publishedAt, stock, prices, link,
+submission, photo references and historical publication receipt.
+
+Queue lists these separately in heldProducts, excluding them from default batches.
+An explicit request to resume that SKU permits checkpointing manualHold false;
+prepare the refined gallery and obtain its approval before ready/publication.
+Recovery of an interrupted hold requires another fresh draft receipt, like
+publication recovery. Retrying a completed hold is a no-op.
 
 ## Publication receipt
 

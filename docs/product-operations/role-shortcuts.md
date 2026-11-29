@@ -1,5 +1,12 @@
 # Two role shortcuts
 
+The current Operator release is **build 21**. Its Link or change photo flow
+in Register and Work on Product offers the seven fixed category albums as a
+menu, then the photo chooser, preview and save confirmation. Install it from
+the private **Periwinkle Operator Install - Build 21 - 2026-11-26** iCloud folder
+and choose Replace. Client build 20 remains current and needs no update for
+this change. The following build-20 notes describe the original two-role rollout.
+
 Build 20 packages the existing operations into two self-contained shortcuts.
 Install one tile per role instead of maintaining eight separate operation tiles.
 

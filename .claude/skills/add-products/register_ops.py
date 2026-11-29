@@ -19,7 +19,7 @@ from read_register import DEFAULT_ROOT, STATUSES, read_register
 
 SKU = re.compile(r"PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|JEW)-[0-9]{3,}")
 PATCH_KEYS = {"stage", "productId", "variantId", "inventoryItemId", "handle", "imageFileIds",
-              "imageHashes", "inventoryIdempotencyKey", "inventoryInitialized", "lastError"}
+              "imageHashes", "inventoryIdempotencyKey", "inventoryInitialized", "lastError", "manualHold"}
 STAGES = {"awaiting_photo", "photo_received", "images_prepared", "draft_created",
           "inventory_initialized", "media_attached", "ready", "published", "blocked"}
 ROW_FIELDS = {"sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl",
@@ -169,10 +169,13 @@ class Register:
 
     def queue(self):
         register = read_register(str(self.root))
-        products, problems = [], list(register["problems"])
+        products, held_products, problems = [], [], list(register["problems"])
         for row in register["products"]:
             try:
                 snapshot = self.snapshot(row["sku"])
+                if snapshot["job"] and snapshot["job"].get("manualHold") is True:
+                    held_products.append(snapshot)
+                    continue
                 if snapshot["job"] and snapshot["job"].get("stage") == "published" and row["status"] != "LIVE":
                     problems.append(f"{row['sku']}: previously published job was moved back; explicit rework is required")
                     continue
@@ -181,7 +184,7 @@ class Register:
             except (RegisterError, OSError, ValueError) as error:
                 problems.append(f"{row.get('sku')}: {error}")
         products.sort(key=lambda item: (item["row"]["submittedAt"], item["row"]["sku"]))
-        return {"products": products, "pendingTransactions": self.pending(),
+        return {"products": products, "heldProducts": held_products, "pendingTransactions": self.pending(),
                 "pendingStockRequests": register["pendingStockRequests"], "problems": problems}
 
     def assert_fresh(self, snapshot, expected):
@@ -222,6 +225,22 @@ class Register:
         except (KeyError, TypeError, ValueError, RegisterError):
             raise RegisterError("Fresh Shopify publication/listing verification is incomplete or mismatches the row")
 
+    def hold_receipt(self, row, job, receipt):
+        try:
+            checked = datetime.fromisoformat(receipt["checkedAt"])
+            age = datetime.now(timezone.utc) - checked.astimezone(timezone.utc)
+            if (checked.tzinfo is None or not timedelta(seconds=-60) <= age <= timedelta(minutes=10)
+                    or receipt["sku"] != row["sku"] or receipt["productId"] != job.get("productId")
+                    or canonical_url(receipt["url"]) != row["shopifyUrl"]
+                    or receipt["status"] != "DRAFT" or receipt["onlineStorePublished"] is not False
+                    or money(receipt["price"]) != money(row["sellingPrice"])
+                    or money(receipt["cost"]) != money(row["costPrice"])
+                    or not isinstance(receipt["reason"], str) or not receipt["reason"].strip()
+                    or len(receipt["reason"]) > 4000):
+                raise ValueError()
+        except (KeyError, TypeError, ValueError, RegisterError):
+            raise RegisterError("Fresh Shopify draft-hold verification is incomplete or mismatches the row")
+
     def transition(self, action, sku, expected, url=None, receipt=None):
         with self.lock():
             if self.pending(sku):
@@ -231,10 +250,13 @@ class Register:
             status = row["productStatus"]
             if job and ((action == "start" and status == "IN_PROGRESS")
                         or (action == "ready" and status == "READY_TO_PUBLISH" and row["shopifyUrl"] == canonical_url(url))
-                        or (action == "publish" and status == "LIVE")):
+                        or (action == "publish" and status == "LIVE")
+                        or (action == "hold" and status == "IN_PROGRESS" and job.get("manualHold") is True)):
                 return {"changed": False, "row": row}
             self.assert_fresh(snapshot, expected)
-            if money(row["sellingPrice"]) <= money(row["costPrice"]):
+            if job and job.get("manualHold") is True:
+                raise RegisterError("Explicitly release the manual hold before continuing this product")
+            if action != "hold" and money(row["sellingPrice"]) <= money(row["costPrice"]):
                 raise RegisterError("Selling price must be above cost before automatic processing")
             timestamp, transaction_id = now(), str(uuid.uuid4())
             after = dict(row)
@@ -246,6 +268,12 @@ class Register:
                 job = {"version": 1, "sku": row["sku"], "submittedAt": row["submittedAt"],
                        "startedAt": timestamp, "stage": "awaiting_photo"}
                 event_type, previous, new = "PROCESSING_STARTED", "NEW", "IN_PROGRESS"
+            elif action == "hold" and status == "LIVE" and job:
+                self.hold_receipt(row, job, receipt)
+                after["productStatus"] = "IN_PROGRESS"
+                job = {**job, "stage": "blocked", "manualHold": True,
+                       "lastError": receipt["reason"], "holdReceipt": receipt, "updatedAt": timestamp}
+                event_type, previous, new = "STATUS_MOVED_BACK", "LIVE", "IN_PROGRESS"
             elif action == "ready" and status in {"IN_PROGRESS", "READY_TO_PUBLISH"} and job:
                 if not re.fullmatch(r"gid://shopify/Product/[0-9]+", job.get("productId", "")):
                     raise RegisterError("Checkpoint the verified Shopify product ID first")
@@ -257,14 +285,15 @@ class Register:
                 job = {**job, "stage": "ready"}
             elif action == "publish" and status == "READY_TO_PUBLISH" and job:
                 self.publication_receipt(row, job, receipt)
-                after.update(productStatus="LIVE", publishedAt=timestamp)
+                after.update(productStatus="LIVE", publishedAt=row["publishedAt"] or timestamp)
                 event_type, previous, new = "PRODUCT_PUBLISHED", status, "LIVE"
                 job = {**job, "stage": "published", "publicationReceipt": receipt}
             else:
                 raise RegisterError("Unsupported transition or product not owned by this agent workflow")
             event = {"timestamp": timestamp, "sku": row["sku"], "eventType": event_type,
                      "previousValue": previous, "newValue": new, "source": "operator",
-                     "notes": "Agent /add-products; transaction " + transaction_id}
+                     "notes": "Agent /add-products; transaction " + transaction_id
+                              + ("; " + receipt["reason"] if action == "hold" else "")}
             before_bytes = self.path(snapshot["path"]).read_bytes()
             if digest(before_bytes) != expected:
                 raise RegisterError("Register changed before transaction preparation")
@@ -284,7 +313,8 @@ class Register:
         transitions = {"start": {("NEW", "IN_PROGRESS", "PROCESSING_STARTED")},
                        "ready": {("IN_PROGRESS", "READY_TO_PUBLISH", "SHOPIFY_URL_RECORDED"),
                                  ("READY_TO_PUBLISH", "READY_TO_PUBLISH", "SHOPIFY_URL_RECORDED")},
-                       "publish": {("READY_TO_PUBLISH", "LIVE", "PRODUCT_PUBLISHED")}}
+                       "publish": {("READY_TO_PUBLISH", "LIVE", "PRODUCT_PUBLISHED")},
+                       "hold": {("LIVE", "IN_PROGRESS", "STATUS_MOVED_BACK")}}
         allowed = transitions.get(intent["action"], set())
         if (set(before) != set(after) or any(before[k] != after[k] for k in before if k not in allowed_changes)
                 or (before["productStatus"], after["productStatus"], intent["event"]["eventType"]) not in allowed
@@ -293,6 +323,12 @@ class Register:
                 or digest(intent["beforeText"].encode()) != intent["beforeSha256"]
                 or json.loads(intent["beforeText"]) != before):
             raise RegisterError("Invalid transaction intent")
+        if intent["action"] == "hold":
+            if (after["shopifyUrl"] != before["shopifyUrl"] or after["publishedAt"] != before["publishedAt"]
+                    or intent["jobAfter"].get("manualHold") is not True):
+                raise RegisterError("A draft hold must preserve the original link and publication time")
+            self.hold_receipt(before, intent["jobAfter"], receipt)
+            intent["jobAfter"]["holdReceipt"] = receipt
         if intent["action"] == "publish":
             self.publication_receipt(before, intent["jobAfter"], receipt)
             intent["jobAfter"]["publicationReceipt"] = receipt
@@ -346,8 +382,9 @@ class Register:
                 not isinstance(value, str) or not re.fullmatch(r"gid://shopify/(?:MediaImage|GenericFile|Video|Model3d)/[0-9]+", value)
                 for value in patch["imageFileIds"])):
             raise RegisterError("Image files must be Shopify IDs, not image data")
-        if "inventoryInitialized" in patch and not isinstance(patch["inventoryInitialized"], bool):
-            raise RegisterError("inventoryInitialized must be a boolean")
+        for flag in ["inventoryInitialized", "manualHold"]:
+            if flag in patch and not isinstance(patch[flag], bool):
+                raise RegisterError(flag + " must be a boolean")
         if "inventoryIdempotencyKey" in patch:
             uuid.UUID(patch["inventoryIdempotencyKey"])
         if "handle" in patch and (not isinstance(patch["handle"], str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", patch["handle"])):
@@ -375,7 +412,7 @@ class Register:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=DEFAULT_ROOT)
-    parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "checkpoint", "recover"])
+    parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover"])
     parser.add_argument("--sku")
     parser.add_argument("--expected-sha256")
     parser.add_argument("--url")

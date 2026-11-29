@@ -105,6 +105,9 @@ which keeps what the client first sent.
 
 ## View or link product photo
 
+Operator build 21 offers the seven fixed category albums as a menu when
+linking or changing a photo; no album-name typing is required.
+
 Build 13 added this read-only product-photo branch; builds 14–15 fix first-use
 and saved-link discovery. New Product build 15 supplies references automatically;
 manual linking is for old records and corrections. Choose the category and

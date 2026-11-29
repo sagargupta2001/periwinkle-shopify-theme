@@ -154,17 +154,10 @@ def show_linked_photo(s, lower, *, explain_missing=True):
 
 def link_product_photo(s, lower, sku):
     """User confirms one album photo once; persist just its exact Name property."""
-    album = s.ask("Exact Shared Album name (for example, Miniatures Available)")
-    album = s.add("text.trimwhitespace", output="Shared Album name", WFInput=text(album))
-    valid = s.add("text.match", output="Valid album name", text=text(album),
-                  WFMatchTextPattern=r'^[^"\\\x00-\x1f]+$', WFMatchTextCaseSensitive=True)
-    invalid = s.if_(valid, NO_VALUE)
-    s.alert("Check the album name", "Enter a name without double quotes, backslashes or line breaks. No link has been saved.")
-    s.stop()
-    s.end_if(invalid)
+    album = s.pick(text("Choose the Shared Album for ", sku), list(CATEGORY_ALBUMS.values()))
     photos = find_album_photos(s, album)
     s.add("setvariable", WFVariableName="linkPhotos", WFInput=attachment(photos))
-    s.stop_if_empty("linkPhotos", "No album photos found", "Check the exact Shared Album name, Photos access and sync. No link has been saved.")
+    s.stop_if_empty("linkPhotos", "No album photos found", "Check the selected Shared Album, Photos access and sync. No link has been saved.")
     selected = s.choose(text("Choose the photo for ", sku), "linkPhotos")
     name = s.add("properties.images", output="Photo name", WFInput=attachment(selected), WFContentItemPropertyName="Name")
     raw_date, date = photo_date(s, selected)

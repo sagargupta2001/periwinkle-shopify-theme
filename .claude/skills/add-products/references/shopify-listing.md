@@ -83,17 +83,39 @@ Initial quantity is 1 unless the user/client has specified another value. Read
 current quantities, use the schema's compare-and-set quantity input and a stable
 per-job idempotency key, and activate inventory at the location when needed.
 Checkpoint inventoryInitialized after success. A resumed ACTIVE listing may have
-sold: never set it back to 1. This skill does not process stock requests. Keep
-the existing zero-weight convention until actual category averages are supplied;
-report that unresolved shipping setup rather than invent a weight.
+sold: never set it back to 1. This skill does not process stock requests.
+
+Use the merchant's category-average shipping weights, supplied 29 November 2026:
+
+| SKU category | Shipping weight |
+|---|---|
+| SAR — Sarees | 500 g |
+| SKZ — Salwar Kameez | 750 g |
+| MIN — Miniatures | 250 g |
+| DUP — Dupattas | 250 g |
+| JEW — Jewellery | 100 g |
+| HOM — Home Decor | Pending; retain existing weight until supplied |
+
+Write these with measurement.weight.value in grams and unit GRAMS. These are
+shipping averages, not measured product dimensions or customer-facing weight
+claims. A later explicit measured shipping weight overrides the average for that
+piece. Readymades remain on hold; do not infer a weight for an unmapped category.
 
 Attach a premium 4:5 editorial hero plus at least one genuine supporting detail.
+For sarees also prepare full-length side and back worn views, with gallery order
+hero, side, back, complementary worn detail/view. Keep the same model and styling;
+source limits for the pallu and rear angle are in the category prompts.
 Use an Indian model for apparel/jewellery and a styled product scene for objects,
-following [the category prompts](product-imagery.md). Detail crops and plain
-fabric photographs are supporting media. Preserve existing useful detail images
-when adding a hero. Inspect the sold item's colour, pattern, border and shape
+following [the category prompts](product-imagery.md). Apparel details must show
+the finished garment being worn. Preserve useful existing details that meet this
+rule when adding a hero. Inspect the sold item's colour, pattern, border and shape
 against the source; the model/setting must not introduce false product facts.
-Use stable SKU/hash filenames and descriptive alt text. Put the hero first and
+All apparel gallery images must show the model wearing the finished product;
+never use uncut-cloth presentations or fabric-only views. Apparel supporting images
+should show a distinct pose or drape that adds useful detail, not just a zoom or
+crop of the hero. Jewellery uses a close-up of an Indian model's face wearing
+the piece as hero and a product-only aesthetic tabletop image second. Use stable SKU/hash filenames and
+descriptive alt text. Put the hero first and
 verify its actual featured media ID; adding it last does not feature it. Persist
 file IDs; attach existing files using
 reference attachment, not their CDN URL, so Shopify does not make another copy.
@@ -101,11 +123,17 @@ reference attachment, not their CDN URL, so Shopify does not make another copy.
 ## Publication
 
 Before publication verify content, SEO, variant/SKU, current cost/price, inventory
-settings, quantity, at least two processed images, vendor, taxonomy, applicable
+settings, quantity, the full category image set (at least four for new sarees,
+two for other categories), vendor, taxonomy, applicable
 colour/fabric values, manual collection membership and absence of gift tags or
 gift collections. Pending out-of-stock requests or an OUT_OF_STOCK register row block intake.
 
-Set ACTIVE and publish to the Online Store only, then query the actual publication
+After the audited draft is ready, show the final image set and obtain one explicit
+user confirmation before activation/publication. READY_TO_PUBLISH is not approval.
+Reuse a recorded approval only for the same final ordered image hashes; a revised
+set requires confirmation again. Keep the listing DRAFT while waiting.
+
+With approval, set ACTIVE and publish to the Online Store only, then query the actual publication
 state using the current schema. Do not publish other sales channels implicitly.
 Build the canonical custom-domain link from the returned handle. Record the
 verification receipt only from fresh tool results, then update the register through
@@ -113,5 +141,6 @@ the helper. If activation succeeded but publication failed, keep the accurate
 partial state and resume publication rather than recreate the product.
 
 After the batch audit duplicate titles/SKUs, reused descriptions, missing product
-types and zero weights; report actual findings. Print/Add in NIIMBOT and physical
+types and weights against these defaults; report pending Home Decor weights.
+Print/Add in NIIMBOT and physical
 attachment of labels remain client actions; a generated image is not proof of print.

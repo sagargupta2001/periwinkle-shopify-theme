@@ -1,5 +1,60 @@
 # Test report
 
+## Shipping averages and draft image holds — 29 November 2026
+
+Fresh Shopify before/after reads verified SAR-004 and SAR-005 changed to DRAFT
+with Online Store publication false. All 25 launch variants with supplied
+averages match: SAR 500 g, SKZ 750 g, MIN/DUP 250 g and JEW 100 g. The five
+Home Decor weights were preserved. A field comparison verified no changes to
+prices, costs, stock, content, media IDs/order or other product/publication states.
+
+Both register rows moved to IN_PROGRESS/manualHold through logged, archived,
+recoverable transitions. Original publication times and all other row fields
+were preserved. Queue readback excludes both from automatic work, reports them
+as heldProducts and has no conflicts or pending transactions. The 77-check suite
+passed, including rejected stale/mismatched hold proof, hold retry idempotency,
+preservation of publication time after a resumed publication, and recovery at
+each write phase. Skill validation passed after the new weight/hold instructions.
+
+## Thirty-product launch catalogue — 26 November 2026
+
+The requested MIN-003–005 batch completed with one source photo and one explicit
+final-image approval per SKU. Each has a product hero and notebook lifestyle
+view with disclosed illustrative scale, no measured dimensions and no unsupported
+material or hidden-mechanism claims. Fresh Online Store publication checks and
+logged register transitions verified MIN-003 at ₹1,250/cost ₹850, MIN-004 at
+₹1,350/cost ₹850 and MIN-005 at ₹2,200/cost ₹1,200, each with one tracked piece.
+Archived legacy matches were preserved.
+
+A final read of all current active/draft standard-SKU products returned exactly
+30, all ACTIVE and Online Store published. The register has the same 30 LIVE
+rows, five per SAR/SKZ/DUP/JEW/HOM/MIN category. Prices, costs and links match;
+single default variants, inventory controls, shipping/tax settings, taxonomy,
+READY media and featured heroes passed. No duplicate/blank SKUs, duplicate
+titles, reused full descriptions, missing product types, register conflicts or
+pending transactions were found. All 30 weights remain zero pending averages.
+The unrelated MIN-007 IN_STOCK request remains pending, and MIN-006–018 remain
+NEW outside this batch. Readymades remain on hold. Original generated images,
+prompts, ordered hashes, actual approvals and audit receipts are retained
+privately; temporary source/working images were cleaned. No physical print
+check was performed as part of this batch.
+
+## Operator album menu — 26 November 2026
+
+Operator build 21 replaces free-text album entry in photo repair with the seven
+existing CATEGORY_ALBUMS choices. A simulated run for each album, using the
+same photo name in all seven albums, verified selection from only the chosen
+album, preview of that photo and metadata saved to the requested SKU. All 74
+generator checks passed with temporary PDF dependencies available.
+
+The signed Operator file was decoded and its operator-account folder binding,
+build-21 first menu and all three inlined album-menu entry points were verified.
+No manual album-name input remains in the Operator bundle. The private iCloud
+folder **Periwinkle Operator Install - Build 21 - 2026-11-26** contains the signed
+installer, instructions and SHA-256 manifest; the copied bytes match the signed
+source. Client build 20 remains the current client release. No register/photo
+metadata was changed. iPhone Replace and actual menu verification remain pending.
+
 ## Four-product batch — 24 November 2026
 
 The frozen batch completed all four submissions, one pasted source photo per

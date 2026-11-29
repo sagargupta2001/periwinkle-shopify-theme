@@ -38,16 +38,30 @@ the place to change what the skill checks. Each line points to the decision behi
 - **Quantity:** usually 1.
 - **Inventory:** keep *Track quantity* on and *Continue selling when out of stock* off
   (decision 16). Taxable off, like the rest of the store.
-- **Weight:** 0 until category averages are set, then the average for the type
-  (decision 13).
+- **Shipping weight:** use the supplied category averages: Sarees 500 g,
+  Salwar Kameez 750 g, Miniatures/Dupattas 250 g and Jewellery 100 g.
+  Home Decor remains pending. See the canonical [listing rules](../../.claude/skills/add-products/references/shopify-listing.md#price-inventory-and-media).
 - **Photos:** use the client's own piece as the factual reference. Apparel gets
-  a premium 4:5 Indian-model editorial hero; jewellery uses an appropriate model
-  detail, and objects a styled product hero. Fabric/close-up images support the
-  hero rather than lead the storefront. Use the skill's category prompts, preserve
+  a premium 4:5 Indian-model editorial hero; jewellery uses an Indian-model face
+  close-up wearing the actual piece, then a product-only aesthetic tabletop photo.
+  Objects use a styled product hero. All apparel images show the model
+  wearing the finished product; supporting
+  views use a distinct pose or drape that reveals useful details, not just a zoom
+  or crop of the hero. Never use uncut fabric presentations,
+  flat lays or folded-cloth gallery images. Use the skill's category prompts, preserve
   actual colour/pattern/border/shape, and verify the hero is the featured media.
+  For sarees add a genuine full-length side view and back view using the same
+  model and styling. Order hero, side (position 2), back (position 3), then the
+  complementary worn detail/view. Do not invent an unseen pallu or textile reverse;
+  request missing defining source details when needed.
   Editorial styling does not establish fabric, craft or unseen product facts.
-  Keep genuine supporting views/details; never use shopping-app screenshots.
+  Keep source-grounded supporting worn-product views/details for apparel and
+  genuine object details for other products; never use shopping-app screenshots.
+
+- **Image confirmation:** show the complete final image set after draft preparation
+  and obtain one explicit user confirmation before publication. Keep the listing
+  DRAFT/READY_TO_PUBLISH while waiting; reuse approval only for unchanged images.
 
 After each batch, audit for duplicate titles, shared descriptions, blank or duplicate
-SKUs, missing product types and zero weights, and record the results in
+SKUs, missing product types and weight defaults/pending categories, and record the results in
 [store-status.md](../store-status.md).

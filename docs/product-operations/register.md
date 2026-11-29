@@ -116,7 +116,9 @@ is for older records and corrections. To link an older product once:
 
 1. Register → Browse products or Find a product → select the SKU.
 2. After the details, choose **Link or change photo**.
-3. Enter the exact Shared Album name, such as **Miniatures Available**.
+3. In Operator build 21, choose one of the seven fixed **Periwinkle - …**
+   Shared Albums from the menu. No album-name typing is required. Existing
+   saved links to older albums remain valid for viewing.
 4. Select the product's photo from that album, inspect the preview, and confirm
    **Save photo link**. Use the actual Shared Album; a normal album with the
    same name would make the lookup ambiguous.

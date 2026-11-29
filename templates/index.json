@@ -127,6 +127,7 @@
     },
     "periwinkle_miniatures": {
       "type": "periwinkle-miniatures",
+      "disabled": true,
       "blocks": {
         "object_porcelain": {
           "type": "object",
@@ -238,6 +239,7 @@
     },
     "periwinkle_editorial_slider_GhtTFK": {
       "type": "periwinkle-editorial-slider",
+      "disabled": true,
       "blocks": {
         "card_t37aU9": {
           "type": "card",
@@ -314,7 +316,8 @@
         "featured_collection_3qiYUU": {
           "type": "featured_collection",
           "settings": {
-            "collection": "periwinkle-salwar-suit-sets"
+            "collection": "periwinkle-salwar-suit-sets",
+            "image_product": "cream-geometric-neckline-unstitched-salwar-suit-with-striped-dupatta"
           }
         },
         "featured_collection_wwxpCp": {
@@ -350,18 +353,17 @@
     },
     "featured_collection": {
       "type": "featured-collection",
-      "disabled": true,
       "custom_css": [
         ".collection__title {display: flex; flex-direction: column; align-items: center; text-align: center;}",
         ".collection__title .title {width: 100%; text-align: center;}",
         ".collection__title .collection__description {width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; text-align: center;}"
       ],
       "settings": {
-        "collection": "periwinkle-sarees",
+        "collection": "periwinkle-ceramics",
         "products_to_show": 4,
-        "title": "Timeless Fashion",
+        "title": "Made for the Home",
         "heading_size": "h1",
-        "description": "<p>Pieces rooted in tradition, designed for today.</p>",
+        "description": "<p>Objects that bring character to everyday spaces.</p>",
         "show_description": false,
         "description_style": "body",
         "columns_desktop": 4,
@@ -384,6 +386,7 @@
     },
     "image_with_text_CQVAmm": {
       "type": "image-with-text",
+      "disabled": true,
       "blocks": {
         "caption_JmyFpm": {
           "type": "caption",
