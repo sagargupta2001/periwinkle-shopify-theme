@@ -19,33 +19,115 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shortcutlib import HAS_VALUE, IS, IS_NOT, NO_VALUE, REPEAT_ITEM, Shortcut, attachment, named, text
+from shortcutlib import GREATER, HAS_VALUE, IS, IS_NOT, NO_VALUE, REPEAT_ITEM, Shortcut, attachment, named, text
 from label_printing import add_label_handoff
-from photo_links import capture_album_snapshot, capture_intake_photo, link_product_photo, resolve_photo_reference, save_intake_photo_link, show_linked_photo
+from photo_links import capture_album_snapshot, capture_intake_photo, link_product_photo, read_metadata_file, resolve_photo_reference, save_intake_photo_link, show_linked_photo as show_legacy_photo
+from operations_config import BUILD, CATEGORIES, ROOT_ID, ROOT_NAME, SCHEMA_VERSION, WEIGHT_DEFAULTS
+from drive_galleries import manage_source_gallery, save_source_gallery, save_submission, show_drive_gallery
 
 STATUSES = ["NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE"]
 REQUEST_STATUSES = ["PENDING", "COMPLETED", "REJECTED"]
-CATEGORIES = [("Saree", "SAR"), ("Salwar Kameez", "SKZ"), ("Miniature", "MIN"), ("Readymades", "RED"),
-              ("Dupatta", "DUP"), ("Home Decor", "HOM"), ("Jewellery", "JEW")]  # See docs/sku-codes.md
 NUMBER_RULE = r"^0*[1-9][0-9]*$"
 PAD_FIND, PAD_REPLACE = r"^0*([0-9]{3,})$", "$1"  # Applied to "00" + number: 4 -> 004, 1000 -> 1000
 FILE_RULE = r"^[a-z0-9][a-z0-9._-]*$"
 PRICE_RULE = r"^[0-9]+(\.[0-9]+)?$"
 URL_RULE = (r"^https://(www\.)?(periwinklebysherry\.com|periwinkle-by-sherry\.myshopify\.com)"
-            r"/(collections/[^/\s]+/)?products/[^\s?#]+([?#]\S*)?$")
+            r'''/(collections/[^/\s"\\]+/)?products/[^\s?#"\\]+([?#][^\s"\\]*)?$''')
 ISO = "yyyy-MM-dd'T'HH:mm:ssZZZZZ"
 ID = "yyyyMMddHHmmss"
 PURPLE, BLUE = 2071128575, 946986751  # client shortcuts, operator shortcuts
-BUILD = 21  # Shown in role menus and operation menus; raise on each release.
 STATUS_LABELS = {"NEW": "New", "IN_PROGRESS": "In progress", "READY_TO_PUBLISH": "Ready to publish", "LIVE": "Live"}
+BUILD_FIXTURE = False
+TEST_REVISION = 4
 
 
 class Store(Shortcut):
     """A shortcut that reads and writes the shared folder."""
 
-    def __init__(self, name, folder, color):
+    def __init__(self, name, folder, color, *, guard=False, preparation=False):
         super().__init__(name, color=color)
+        self.preparation = preparation
+        self.role = "client" if color == PURPLE else "operator"
         self.root = self.add("file", output="Periwinkle folder", WFFile=folder)
+        if guard and BUILD_FIXTURE:
+            self.root = self.get("testing/build-22")
+        if guard:
+            self.check_setup()
+
+    def check_setup(self):
+        """Enumerate before parsing; a missing setting must never reach a writer."""
+        self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("no")))
+        self.add("setvariable", WFVariableName="setupRootNames", WFInput=attachment(self.literal("")))
+        loop = self.each(self.add("file.getfoldercontents", output="Root files", WFFolder=attachment(self.root), Recursive=False))
+        filename = self.add("properties.files", output="Setup filename", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
+        self.add("setvariable", WFVariableName="setupRootNames", WFInput=attachment(self.compose(named("setupRootNames"), "\n", filename)))
+        match = self.add("text.match", output="Settings match", text=text(filename), WFMatchTextPattern=r"^settings(?:\.json)?$", WFMatchTextCaseSensitive=True)
+        yes = self.if_(match, HAS_VALUE)
+        self.add("setvariable", WFVariableName="settingsFile", WFInput=attachment(REPEAT_ITEM))
+        self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("yes")))
+        self.end_if(yes)
+        self.end_each(loop)
+        absent = self.if_(named("settingsFound"), IS, string="no")
+        self.alert("Operations folder needs setup", "Open the shared Periwinkle Operations folder and check sync. Ask the operator to finish migration. Nothing has been changed.")
+        self.stop()
+        self.end_if(absent)
+        settings = self.add("detect.dictionary", output="Settings", WFInput=attachment(named("settingsFile")))
+        if BUILD_FIXTURE:
+            marker = self.compose(self.field(settings, "fixtureKey"))
+            wrong = self.if_(marker, IS_NOT, string="periwinkle-build22-fixture")
+            self.alert("Test fixture is missing", "Ask the operator to prepare the isolated test folder. No production records have been changed.")
+            self.stop()
+            self.end_if(wrong)
+            self.alert("Test copy", "This shortcut uses isolated test records. Do not change Shopify or treat test SKUs as real submissions.")
+        for key, expected in [("rootId", ROOT_ID), ("schemaVersion", str(SCHEMA_VERSION))]:
+            actual = self.compose(self.field(settings, key))
+            wrong = self.if_(actual, IS_NOT, string=expected)
+            self.alert("Operations setup differs", "This shortcut needs the active Periwinkle Operations release. Check the selected folder, migration and installed build. Nothing has been changed.")
+            self.stop()
+            self.end_if(wrong)
+        mode = self.compose(self.field(settings, "mode"))
+        self.add("setvariable", WFVariableName="operationsMode", WFInput=attachment(mode))
+        permitted = self.add("text.match", output="Allowed operations mode", text=text(mode),
+                             WFMatchTextPattern=r"^(active|staging)$" if self.preparation else r"^active$",
+                             WFMatchTextCaseSensitive=True)
+        wrong = self.if_(permitted, NO_VALUE)
+        self.alert("Operations setup differs", "The selected operations folder is not ready for this action. Nothing has been changed.")
+        self.stop()
+        self.end_if(wrong)
+        minimum_text = self.compose(self.field(settings, "minimumShortcutBuild"))
+        valid_minimum = self.add("text.match", output="Minimum build number", text=text(minimum_text), WFMatchTextPattern=r"^[0-9]+$", WFMatchTextCaseSensitive=True)
+        invalid = self.if_(valid_minimum, NO_VALUE)
+        self.alert("Setup needs a build number", "Ask the operator to restore the verified settings. Nothing has been changed.")
+        self.stop()
+        self.end_if(invalid)
+        minimum = self.add("calculateexpression", output="Minimum build", Input=text(minimum_text, "+0"))
+        old = self.if_(minimum, GREATER, number=BUILD)
+        self.alert("Update this shortcut", "Install the current Client or Operator release before continuing. Nothing has been changed.")
+        self.stop()
+        self.end_if(old)
+        def require_names(variable, names):
+            for name in names:
+                found = self.add("text.match", output="Required folder", text=text(named(variable)), WFMatchTextPattern="(?m)^" + name + "$", WFMatchTextCaseSensitive=True)
+                missing = self.if_(found, NO_VALUE)
+                self.alert("Operations folder is incomplete", "A required folder is missing: ", name, ". Open the shared folder to sync it, or ask the operator to repair setup. Nothing has been changed.")
+                self.stop()
+                self.end_if(missing)
+        require_names("setupRootNames", ["products", "register", "log", "stock-requests", "galleries", "gallery-assets", "gallery-history", "views", "agent"])
+        # agent/tmp is Mac-local scratch, created on demand by Register.atomic().
+        # iCloud excludes that reserved folder name, so it must not gate phones.
+        for parent, names in [("register", STATUSES), ("stock-requests", REQUEST_STATUSES), ("agent", ["jobs", "transactions"])]:
+            self.add("setvariable", WFVariableName="setupChildNames", WFInput=attachment(self.literal("")))
+            loop = self.each(self.list_folder(parent))
+            filename = self.add("properties.files", output="Child folder", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
+            self.add("setvariable", WFVariableName="setupChildNames", WFInput=attachment(self.compose(named("setupChildNames"), "\n", filename)))
+            self.end_each(loop)
+            require_names("setupChildNames", names)
+
+    def require_active(self):
+        pending = self.if_(named("operationsMode"), IS_NOT, string="active")
+        self.alert("Product changes await cutover", "You can browse real products and prepare their Drive photos now. Prices, stock, status and new submissions become available after the client installation and shared-folder cutover.")
+        self.stop()
+        self.end_if(pending)
 
     # Files
     def get(self, *path):
@@ -89,7 +171,9 @@ class Store(Shortcut):
         name = self.add("properties.files", output="Name", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
         ok = self.add("text.match", output="Valid name", text=text(name), WFMatchTextPattern=FILE_RULE, WFMatchTextCaseSensitive=True)
         check = self.if_(ok, HAS_VALUE)
-        self.add("appendvariable", WFVariableName=variable, WFInput=attachment(name))
+        key = self.add("text.replace", output="Record key", WFInput=text(name), WFReplaceTextFind=r"\.json$",
+                       WFReplaceTextReplace="", WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+        self.add("appendvariable", WFVariableName=variable, WFInput=attachment(key))
         self.end_if(check)
         self.end_each(loop)
 
@@ -117,11 +201,31 @@ class Store(Shortcut):
         return self.add("getvalueforkey", output=key, WFInput=attachment(dictionary), WFGetDictionaryValueType="Value",
                         WFDictionaryKey=key)
 
+    def json_string_content(self, value):
+        """Escape a free-text JSON string without changing quotes or composition."""
+        result = self.compose(value)
+        for old, new in [("\\", "\\\\"), ('"', '\\"'), ("\r", "\\r"), ("\n", "\\n"), ("\t", "\\t"),
+                         ("\b", "\\b"), ("\f", "\\f")]:
+            result = self.add("text.replace", output="JSON text", WFInput=text(result),
+                              WFReplaceTextFind=old, WFReplaceTextReplace=new,
+                              WFReplaceTextRegularExpression=False, WFReplaceTextCaseSensitive=True)
+        return self.add("text.replace", output="JSON text", WFInput=text(result),
+                        WFReplaceTextFind=r"[\x00-\x1f]", WFReplaceTextReplace=" ",
+                        WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+
     def row_fields(self, file_var):
         dictionary = self.add("detect.dictionary", output="Record", WFInput=attachment(file_var))
         keys = ["sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl", "submittedAt",
-                "publishedAt", "lastStockUpdateAt", "operatorNotes"]
-        return {key: self.field(dictionary, key) for key in keys}
+                "publishedAt", "lastStockUpdateAt", "operatorNotes", "weightGrams", "weightBasis", "weightSource", "material"]
+        row = {key: self.field(dictionary, key) for key in keys}
+        # Null/missing legacy values become the literal JSON null, never zero.
+        grams = self.compose(row["weightGrams"])
+        self.add("setvariable", WFVariableName="rowWeight", WFInput=attachment(self.literal("null")))
+        present = self.if_(grams, IS_NOT, string="")
+        self.add("setvariable", WFVariableName="rowWeight", WFInput=attachment(grams))
+        self.end_if(present)
+        row["weightGrams"] = self.compose(named("rowWeight"))
+        return row
 
     def save_row(self, status_folder, lower, row):
         """row maps field names to a variable or literal string."""
@@ -130,7 +234,9 @@ class Store(Shortcut):
             ',"productStatus":"', row["productStatus"], '","stockStatus":"', row["stockStatus"],
             '","shopifyUrl":"', row["shopifyUrl"], '","submittedAt":"', row["submittedAt"],
             '","publishedAt":"', row["publishedAt"], '","lastStockUpdateAt":"', row["lastStockUpdateAt"],
-            '","operatorNotes":"', row["operatorNotes"], '"}', output="Row")
+            '","operatorNotes":"', row["operatorNotes"], '","weightGrams":', row.get("weightGrams", "null"),
+            ',"weightBasis":"', row.get("weightBasis", ""), '","weightSource":"', row.get("weightSource", "unknown"),
+            '","material":"', self.json_string_content(row.get("material", "")), '"}', output="Row")
         self.save(content, "register/", status_folder, "/", lower, ".json")
 
     def log(self, time_id, iso, lower, slug, sku, event, previous, new, source, notes=""):
@@ -138,11 +244,14 @@ class Store(Shortcut):
         new = self.compose(*new) if isinstance(new, tuple) else new
         content = self.compose('{"timestamp":"', iso, '","sku":"', sku, '","eventType":"', event,
                                '","previousValue":"', previous, '","newValue":"', new, '","source":"', source,
-                               '","notes":"', notes, '"}', output="Log entry")
+                               '","notes":"', notes, '","writerBuild":', str(BUILD), '}', output="Log entry")
         self.save(content, "log/", time_id, "-", lower, "-", slug, ".json")
 
     def find_row(self, lower):
         """Sets rowFile and rowStatus. The furthest status wins if a stale copy exists."""
+        empty = self.add("text.match", output="Empty row", text=text(""), WFMatchTextPattern=r"(?!)", WFMatchTextCaseSensitive=True)
+        for variable in ("rowFile", "rowStatus"):
+            self.add("setvariable", WFVariableName=variable, WFInput=attachment(empty))
         for status in STATUSES:
             found = self.lookup("register/" + status, lower, ".json")
             check = self.if_(found, HAS_VALUE)
@@ -150,6 +259,112 @@ class Store(Shortcut):
             value = self.literal(status)
             self.add("setvariable", WFVariableName="rowStatus", WFInput=attachment(value))
             self.end_if(check)
+
+    def require_row(self, lower, sku):
+        self.find_row(lower)
+        missing = self.if_(named("rowFile"), NO_VALUE)
+        self.alert("Current row missing", "Do not submit this product again. Ask the operator to recover its interrupted submission.")
+        self.stop()
+        self.end_if(missing)
+        row = self.row_fields(named("rowFile"))
+        actual = self.compose(row["sku"])
+        wrong = self.if_(actual, IS_NOT, string=text(sku))
+        self.alert("SKU mismatch", "The selected record does not match this SKU. Nothing has been changed.")
+        self.stop()
+        self.end_if(wrong)
+        return row
+
+    def ask_weight(self, sku, current=None):
+        code = self.compose(self.add("text.match", output="Weight category", text=text(sku),
+                            WFMatchTextPattern=r"(?<=^PBS-)[A-Z]{3}", WFMatchTextCaseSensitive=True))
+        self.add("setvariable", WFVariableName="suggestedWeight", WFInput=attachment(self.literal("")))
+        for category, grams in WEIGHT_DEFAULTS.items():
+            yes = self.if_(code, IS, string=category)
+            self.add("setvariable", WFVariableName="suggestedWeight", WFInput=attachment(self.literal(str(grams))))
+            self.end_if(yes)
+        if current is not None:
+            self.add("setvariable", WFVariableName="currentWeightDefault", WFInput=attachment(self.compose(current)))
+            absent = self.if_(named("currentWeightDefault"), IS, string="null")
+            self.add("setvariable", WFVariableName="currentWeightDefault", WFInput=attachment(self.literal("")))
+            self.end_if(absent)
+        default = named("suggestedWeight") if current is None else text(named("currentWeightDefault"))
+        answer = self.ask(text(sku, " weight: item only, in grams (or e.g. 0.5 kg). The suggested category value is an estimate. Change it, or leave blank if unknown."), default=text(default) if current is None else default)
+        cleaned = self.add("text.trimwhitespace", output="Weight entry", WFInput=text(answer))
+        self.add("setvariable", WFVariableName="weightGrams", WFInput=attachment(self.literal("null")))
+        self.add("setvariable", WFVariableName="weightBasis", WFInput=attachment(self.literal("")))
+        self.add("setvariable", WFVariableName="weightSource", WFInput=attachment(self.literal("unknown")))
+        known = self.if_(cleaned, IS_NOT, string="")
+        valid = self.add("text.match", output="Valid weight", text=text(cleaned), WFMatchTextPattern=r"^[0-9]+(?:\.[0-9]+)?\s*(?:g|kg)?$", WFMatchTextCaseSensitive=False)
+        bad = self.if_(valid, NO_VALUE)
+        self.alert("Check the weight", "Use a positive weight such as 500, 500 g or 0.5 kg. Leave blank if unknown. Nothing has been saved.")
+        self.stop()
+        self.end_if(bad)
+        number = self.add("text.match", output="Weight number", text=text(cleaned), WFMatchTextPattern=r"^[0-9]+(?:\.[0-9]+)?", WFMatchTextCaseSensitive=True)
+        self.add("setvariable", WFVariableName="weightFactor", WFInput=attachment(self.literal("1")))
+        kg = self.add("text.match", output="Kilograms", text=text(cleaned), WFMatchTextPattern=r"kg$", WFMatchTextCaseSensitive=False)
+        convert = self.if_(kg, HAS_VALUE)
+        self.add("setvariable", WFVariableName="weightFactor", WFInput=attachment(self.literal("1000")))
+        self.end_if(convert)
+        grams = self.add("calculateexpression", output="Grams", Input=text(number, "*", named("weightFactor")))
+        json_number = self.add("text.replace", output="Weight JSON number", WFInput=text(grams), WFReplaceTextFind=r"[,\s]",
+                               WFReplaceTextReplace="", WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+        self.add("setvariable", WFVariableName="weightGrams", WFInput=attachment(json_number))
+        positive = self.if_(grams, GREATER, number=0)
+        self.add("setvariable", WFVariableName="weightBasis", WFInput=attachment(self.literal("item_only")))
+        self.add("setvariable", WFVariableName="weightSource", WFInput=attachment(self.literal("entered")))
+        if current is None:
+            same = self.if_(self.compose(named("weightGrams")), IS, string=text(named("suggestedWeight")))
+            self.add("setvariable", WFVariableName="weightSource", WFInput=attachment(self.literal("category_estimate")))
+            self.end_if(same)
+        self.else_(positive)
+        self.alert("Weight must be positive", "Leave the field blank if the weight is unknown. Nothing has been saved.")
+        self.stop()
+        self.end_if(positive)
+        self.end_if(known)
+        return {key: self.compose(named(key)) for key in ("weightGrams", "weightBasis", "weightSource")}
+
+    def weight_summary(self, row):
+        self.add("setvariable", WFVariableName="weightSummary", WFInput=attachment(self.literal("Unknown (optional)")))
+        grams = self.compose(row.get("weightGrams", "null"))
+        known = self.if_(grams, IS_NOT, string="null")
+        present = self.if_(grams, IS_NOT, string="")
+        self.add("setvariable", WFVariableName="weightSummary", WFInput=attachment(self.compose(grams, " g · item only")))
+        source = self.compose(row.get("weightSource", "unknown"))
+        estimated = self.if_(source, IS, string="category_estimate")
+        self.add("setvariable", WFVariableName="weightSummary", WFInput=attachment(self.compose(grams, " g · category estimate")))
+        self.end_if(estimated)
+        self.end_if(present)
+        self.end_if(known)
+        return self.compose(named("weightSummary"))
+
+    def ask_material(self, sku, current=""):
+        answer = self.ask(text(sku, " fabric / material (optional). Examples: cotton, silk-cotton blend, wood or metal. Enter only what is known; include blend percentages only if known. Leave blank if unknown."),
+                          default=text(current))
+        cleaned = self.add("text.replace", output="Material entry", WFInput=text(answer),
+                           WFReplaceTextFind=r"[\x00-\x1f\x7f]+", WFReplaceTextReplace=" ",
+                           WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+        return self.add("text.trimwhitespace", output="Fabric / material", WFInput=text(cleaned))
+
+    def material_summary(self, row):
+        material = self.compose(row.get("material", ""))
+        self.add("setvariable", WFVariableName="materialSummary", WFInput=attachment(self.literal("Not provided")))
+        present = self.if_(material, IS_NOT, string="")
+        self.add("setvariable", WFVariableName="materialSummary", WFInput=attachment(material))
+        self.end_if(present)
+        return self.compose(named("materialSummary"))
+
+    def correct_material(self, lower, row, actor):
+        material = self.ask_material(row["sku"], current=row["material"])
+        confirm = self.pick(text(row["sku"], "\nFabric / material: ", self.material_summary({"material": material}),
+                                 "\nSave this change? Blank clears the previous value."), ["Save material", "Cancel"])
+        cancelled = self.if_(confirm, IS, string="Cancel")
+        self.stop()
+        self.end_if(cancelled)
+        iso, time_id = self.stamps()
+        self.save_row(named("rowStatus"), lower, {**row, "material": material})
+        self.log(time_id, iso, lower, "material-corrected", row["sku"], "MATERIAL_CORRECTED",
+                 self.json_string_content(row["material"]), self.json_string_content(material), actor)
+        self.alert("Material corrected", "The current register is updated. If already listed, the operator must update the Shopify description and review its title. This shortcut does not change Shopify.")
 
     # Talking to the person
     def alert(self, title, *message):
@@ -258,52 +473,64 @@ def text_pair(cost, selling):
     return ("cost ", cost, " selling ", selling)
 
 
-def new_product(folder):
-    s = Store("Periwinkle – New Product", folder, PURPLE)
-    sku, lower = s.ask_new_sku()
-    existing = s.lookup("products", lower, ".json")
-    check = s.if_(existing, HAS_VALUE)
-    record = s.add("detect.dictionary", output="Record", WFInput=attachment(existing))
-    when = s.field(record, "submittedAt")
-    s.alert("This SKU already exists", sku, " was submitted on ", when, ". Nothing has been saved.")
-    s.stop()
-    s.end_if(check)
+def show_linked_photo(s, lower, *, explain_missing=True):
+    s.find_row(lower)
+    row = s.row_fields(named("rowFile"))
+    found = show_drive_gallery(s, lower, submitted=row["submittedAt"])
+    legacy = s.if_(found, IS, string="no")
+    show_legacy_photo(s, lower, explain_missing=explain_missing)
+    s.end_if(legacy)
 
+
+def new_product(folder):
+    s = Store("Periwinkle – New Product", folder, PURPLE, guard=True)
+    sku, lower = s.ask_new_sku()
+    s.find_row(lower)
+    existing = s.if_(named("rowFile"), HAS_VALUE)
+    s.alert("This SKU has a current record", sku, ". Use Fix Product → Manage product photos to finish an interrupted photo save, or choose another number. Do not submit the same physical piece twice.")
+    s.stop()
+    s.end_if(existing)
+    product = s.lookup("products", lower, ".json")
+    orphan = s.if_(product, HAS_VALUE)
+    s.alert("Submission needs recovery", "This SKU has a submission but no current row. Ask the operator to recover it before continuing. Nothing has been changed.")
+    s.stop()
+    s.end_if(orphan)
     cost = s.ask_price(text(sku, " cost price in ₹"))
     selling = s.ask_price(text(sku, " selling price in ₹"))
+    weight = s.ask_weight(sku)
+    material = s.ask_material(sku)
     photos = s.add("selectphoto", output="Photos", WFSelectMultiplePhotos=True)
     count = s.add("count", output="Photo count", Input=attachment(photos), WFCountType="Items")
     check = s.if_(count, IS, number=0)
-    s.alert("No photos selected", "Nothing has been saved. Please start again and choose at least one photo.")
+    s.alert("No photos selected", "Nothing has been saved. Choose the complete gallery for one physical piece.")
     s.stop()
     s.end_if(check)
-
-    album, photo_name, photo_date = capture_intake_photo(s, photos, sku)
-    before_names = capture_album_snapshot(s, album)
-    caption = s.compose("SKU: ", sku, "\nCOST PRICE: ₹", cost, "\nSELLING PRICE: ₹", selling,
-                        "\nSTATUS: NEW\nSUBMITTED VIA PERIWINKLE PRODUCT INTAKE", output="Caption")
-    s.add("setclipboard", WFInput=attachment(caption), WFLocalOnly=False)
-
+    s.add("previewdocument", WFInput=attachment(photos))
+    confirmation = s.pick(text("SKU: ", sku, "\nCost: ₹", cost, "\nSelling: ₹", selling,
+                          "\nWeight: ", s.weight_summary(weight),
+                          "\nFabric / material: ", s.material_summary({"material": material}),
+                          "\nPhotos: ", count, "\nConfirm every photo belongs to this physical piece. Include its SKU label where possible."),
+                          ["Save this product and gallery", "Cancel"])
+    cancel = s.if_(confirmation, IS, string="Cancel")
+    s.stop()
+    s.end_if(cancel)
     iso, time_id = s.stamps()
     row = {"sku": sku, "costPrice": cost, "sellingPrice": selling, "productStatus": "NEW", "stockStatus": "IN_STOCK",
-           "shopifyUrl": "", "submittedAt": iso, "publishedAt": "", "lastStockUpdateAt": "", "operatorNotes": ""}
-    submission = s.compose('{"sku":"', sku, '","costPrice":', cost, ',"sellingPrice":', selling, ',"submittedAt":"', iso,
-                           '","photoCount":', count, '}', output="Submission")
-    s.save(submission, "products/", lower, ".json")
+           "shopifyUrl": "", "submittedAt": iso, "publishedAt": "", "lastStockUpdateAt": "", "operatorNotes": "", "material": material, **weight}
+    # Current row first. An interrupted asset copy remains recoverable in Fix Product.
     s.save_row("NEW", lower, row)
-    s.log(time_id, iso, lower, "submitted", sku, "PRODUCT_SUBMITTED", "", "NEW", "client")
-    save_intake_photo_link(s, lower, sku, album, photo_name, photo_date, before_names)
-
-    # Shown before the Share sheet, because the client needs it while choosing the album.
-    s.add("notification", WFNotificationActionTitle="Periwinkle",
-          WFNotificationActionBody=text("Post to ", album, " and paste the copied caption. The photo reference is saved automatically."))
+    s.log(time_id, iso, lower, "submitted", sku, "PRODUCT_SUBMITTED", "", "NEW", "client",
+          s.compose("weightGrams=", weight["weightGrams"], "; basis=", weight["weightBasis"], "; source=", weight["weightSource"]))
+    save_source_gallery(s, lower, sku, iso, photos, count)
+    save_submission(s, lower, row, count)
+    caption = s.compose("SKU: ", sku, "\nCOST PRICE: ₹", cost, "\nSELLING PRICE: ₹", selling,
+                        "\nWEIGHT: ", s.weight_summary(weight), "\nFABRIC / MATERIAL: ", s.material_summary(row), "\nPHOTOS: ", count, output="Caption")
+    s.add("setclipboard", WFInput=attachment(caption), WFLocalOnly=False)
+    label = s.pick("Product and complete gallery saved in Drive. A caption is copied if you also want to post to the album.",
+                   ["Prepare SKU label", "Finish for now", "Share a copy to album"])
+    share = s.if_(label, IS, string="Share a copy to album")
     s.add("share", WFInput=attachment(photos))
-    label = s.pick("Product saved. Once the album post is done:", ["Prepare SKU label", "Finish for now", "Photos not posted yet"])
-    not_posted = s.if_(label, IS, string="Photos not posted yet")
-    s.alert("Product saved; photos pending", "Post the photos to the named Shared Album, then use Fix Product → Finish photo linking. Do not submit the product again.")
-    s.stop()
-    s.end_if(not_posted)
-    resolve_photo_reference(s, lower, allow_choose=True, notify=True)
+    s.end_if(share)
     printing = s.if_(label, IS, string="Prepare SKU label")
     add_label_handoff(s, sku, selling)
     s.end_if(printing)
@@ -311,7 +538,7 @@ def new_product(folder):
 
 
 def print_product_label(folder):
-    s = Store("Periwinkle – Print Product Label", folder, PURPLE)
+    s = Store("Periwinkle – Print Product Label", folder, PURPLE, guard=True)
     sku, lower = s.ask_existing_sku()
     s.find_row(lower)
     missing = s.if_(named("rowFile"), NO_VALUE)
@@ -324,16 +551,22 @@ def print_product_label(folder):
 
 
 def update_stock(folder):
-    s = Store("Periwinkle – Update Stock", folder, PURPLE)
+    s = Store("Periwinkle – Update Stock", folder, PURPLE, guard=True)
     sku, lower = s.ask_existing_sku()
-    product = s.lookup("products", lower, ".json")
-    check = s.if_(product, NO_VALUE)
-    s.alert("SKU not found", "We couldn't find this SKU. Please check the code.")
+    row = s.require_row(lower, sku)
+    pending_files = s.list_folder("stock-requests/PENDING")
+    scan = s.each(pending_files)
+    filename = s.add("properties.files", output="Pending filename", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
+    valid = s.add("text.match", output="Request file", text=text(filename), WFMatchTextPattern=r"^[0-9]{14}-pbs-[a-z]{3}-[0-9]{3,}(?:\.json)?$", WFMatchTextCaseSensitive=True)
+    usable = s.if_(valid, HAS_VALUE)
+    pending = s.add("detect.dictionary", output="Pending request", WFInput=attachment(REPEAT_ITEM))
+    pending_sku = s.compose(s.field(pending, "sku"))
+    same = s.if_(pending_sku, IS, string=text(sku))
+    s.alert("Stock request already pending", "This SKU already has a pending request. Ask the operator to complete or reject it before submitting another.")
     s.stop()
-    s.end_if(check)
-
-    s.find_row(lower)
-    row = s.row_fields(named("rowFile"))
+    s.end_if(same)
+    s.end_if(usable)
+    s.end_each(scan)
     known = s.add("gettext", output="Current stock", WFTextActionText=text(row["stockStatus"]))
     requested = s.pick(text(row["sku"], " · ₹", row["sellingPrice"], "\nPublication: ", named("rowStatus"), "\nStock on record: ", known,
                             "\n\nWhat is the stock status now?"), ["OUT_OF_STOCK", "IN_STOCK"])
@@ -354,37 +587,45 @@ def update_stock(folder):
 
 
 def fix_product(folder):
-    s = Store("Periwinkle – Fix Product", folder, PURPLE)
+    s = Store("Periwinkle – Fix Product", folder, PURPLE, guard=True)
     sku, lower = s.ask_existing_sku()
-    product = s.lookup("products", lower, ".json")
-    check = s.if_(product, NO_VALUE)
-    s.alert("SKU not found", "We couldn't find this SKU. Please check the code.")
-    s.stop()
-    s.end_if(check)
-    s.find_row(lower)
-    row = s.row_fields(named("rowFile"))
+    row = s.require_row(lower, sku)
     action = s.pick(text(row["sku"], "\nCost: ₹", row["costPrice"], "\nSelling: ₹", row["sellingPrice"], "\n\nWhat needs fixing?"),
-                    ["Finish photo linking", "Correct the prices", "Wrong SKU: cancel this submission", "Leave it as it is"])
-    photos = s.if_(action, IS, string="Finish photo linking")
+                    ["Manage product photos", "Finish legacy album linking", "Correct fabric / material", "Correct weight", "Correct the prices", "Wrong SKU: cancel this submission", "Leave it as it is"])
+    photos = s.if_(action, IS, string="Finish legacy album linking")
     resolve_photo_reference(s, lower, allow_choose=True, notify=True)
     s.stop()
     s.end_if(photos)
+    gallery = s.if_(action, IS, string="Manage product photos")
+    manage_source_gallery(s, lower, row)
+    s.stop()
+    s.end_if(gallery)
     started = s.if_(named("rowStatus"), IS_NOT, string="NEW")
-    s.alert("Already being listed", "This product is ", named("rowStatus"), ", so its prices or SKU can't be changed here. Please message the operator with the correction.")
+    s.alert("Already being listed", "This product is ", named("rowStatus"), ", so its prices, weight, material or SKU can't be changed here. Please message the operator with the correction.")
     s.stop()
     s.end_if(started)
 
+    correcting_material = s.if_(action, IS, string="Correct fabric / material")
+    s.correct_material(lower, row, "client")
+    s.stop()
+    s.end_if(correcting_material)
+
+    correcting_weight = s.if_(action, IS, string="Correct weight")
+    corrected = s.ask_weight(row["sku"], current=row["weightGrams"])
+    iso, time_id = s.stamps()
+    s.save_row(named("rowStatus"), lower, {**row, **corrected})
+    s.log(time_id, iso, lower, "weight-corrected", row["sku"], "WEIGHT_CORRECTED", row["weightGrams"], corrected["weightGrams"], "client", s.compose("basis=", corrected["weightBasis"], "; source=", corrected["weightSource"]))
+    s.alert("Weight corrected", "The current register has the new item-only weight. The operator must update Shopify if this product is already listed.")
+    s.stop()
+    s.end_if(correcting_weight)
     prices = s.if_(action, IS, string="Correct the prices")
     cost = s.ask_price("Correct cost price in ₹")
     selling = s.ask_price("Correct selling price in ₹")
     iso, time_id = s.stamps()
     caption = s.compose("SKU: ", row["sku"], "\nCOST PRICE: ₹", cost, "\nSELLING PRICE: ₹", selling,
-                        "\nSTATUS: NEW\nCORRECTED VIA PERIWINKLE PRODUCT INTAKE", output="Caption")
+                        "\nWEIGHT: ", s.weight_summary(row), "\nFABRIC / MATERIAL: ", s.material_summary(row), "\nCORRECTED VIA PERIWINKLE PRODUCT INTAKE", output="Caption")
     s.add("setclipboard", WFInput=attachment(caption), WFLocalOnly=False)
     s.save_row("NEW", lower, {**row, "costPrice": cost, "sellingPrice": selling})
-    submission = s.compose('{"sku":"', row["sku"], '","costPrice":', cost, ',"sellingPrice":', selling, ',"submittedAt":"', row["submittedAt"],
-                           '","correctedAt":"', iso, '"}', output="Submission")
-    s.save(submission, "products/", lower, ".json")
     s.log(time_id, iso, lower, "price-corrected", row["sku"], "PRICE_CORRECTED",
           text_pair(row["costPrice"], row["sellingPrice"]), text_pair(cost, selling), "client")
     s.alert("Prices corrected", "The register now has the new prices, and a corrected caption is copied. To keep the album clear, add it as a new comment on the product's photo.")
@@ -404,10 +645,15 @@ def fix_product(folder):
 
 
 def work_on_product(folder):
-    s = Store("Periwinkle – Work on Product", folder, BLUE)
+    s = Store("Periwinkle – Work on Product", folder, BLUE, guard=True, preparation=True)
     START, LINK, BACK, FIX = "Start a new product", "Add or fix a Shopify link", "Move a product back", "Correct a product's prices"
-    PHOTO = "View or link product photo"
-    action = s.pick(f"What are you doing? (build {BUILD})", [START, LINK, BACK, FIX, PHOTO])
+    PHOTO = "View or manage product photos"
+    WEIGHT = "Correct a product weight"
+    MATERIAL = "Correct fabric / material"
+    action = s.pick(f"What are you doing? (build {BUILD})", [START, LINK, BACK, FIX, PHOTO, WEIGHT, MATERIAL])
+    changing_product = s.if_(action, IS_NOT, string=PHOTO)
+    s.require_active()
+    s.end_if(changing_product)
 
     branch = s.if_(action, IS, string=PHOTO)
     sku, lower = s.ask_existing_sku()
@@ -416,12 +662,28 @@ def work_on_product(folder):
     s.alert("Product not found", "No current register record exists for that category and number.")
     s.stop()
     s.end_if(missing)
-    photo_action = s.pick("Product photo", ["View photo", "Link or change photo"])
+    photo_action = s.pick("Product photo", ["View photo", "Manage product photos"])
     viewing = s.if_(photo_action, IS, string="View photo")
     show_linked_photo(s, lower)
     s.else_(viewing)
-    link_product_photo(s, lower, sku)
+    manage_source_gallery(s, lower, s.row_fields(named("rowFile")))
     s.end_if(viewing)
+    s.end_if(branch)
+
+    branch = s.if_(action, IS, string=MATERIAL)
+    sku, lower = s.ask_existing_sku()
+    row = s.require_row(lower, sku)
+    s.correct_material(lower, row, "operator")
+    s.end_if(branch)
+
+    branch = s.if_(action, IS, string=WEIGHT)
+    sku, lower = s.ask_existing_sku()
+    row = s.require_row(lower, sku)
+    corrected = s.ask_weight(row["sku"], current=row["weightGrams"])
+    iso, time_id = s.stamps()
+    s.save_row(named("rowStatus"), lower, {**row, **corrected})
+    s.log(time_id, iso, lower, "weight-corrected", row["sku"], "WEIGHT_CORRECTED", row["weightGrams"], corrected["weightGrams"], "operator", s.compose("basis=", corrected["weightBasis"], "; source=", corrected["weightSource"]))
+    s.alert("Weight corrected", "The register is updated. Update the existing Shopify variant weight too if it has been listed; do not create another product.")
     s.end_if(branch)
 
     branch = s.if_(action, IS, string=START)
@@ -527,7 +789,7 @@ def work_on_product(folder):
 
 
 def publish_products(folder):
-    s = Store("Periwinkle – Publish Products", folder, BLUE)
+    s = Store("Periwinkle – Publish Products", folder, BLUE, guard=True)
     s.names_into("ready", "register/READY_TO_PUBLISH")
     s.stop_if_empty("ready", "Nothing to publish", "No products are marked READY_TO_PUBLISH.")
 
@@ -562,6 +824,8 @@ def publish_products(folder):
 
     iso, time_id = s.stamps()
     loop = s.each(chosen)
+    already_live = s.lookup("register/LIVE", REPEAT_ITEM, ".json")
+    not_live = s.if_(already_live, NO_VALUE)
     current = s.get("register/READY_TO_PUBLISH/", REPEAT_ITEM, ".json")
     row = s.row_fields(current)
     valid = s.add("text.match", output="Valid URL", text=text(row["shopifyUrl"]), WFMatchTextPattern=URL_RULE, WFMatchTextCaseSensitive=False)
@@ -570,6 +834,10 @@ def publish_products(folder):
     s.log(time_id, iso, REPEAT_ITEM, "published", row["sku"], "PRODUCT_PUBLISHED", "READY_TO_PUBLISH", "LIVE", "operator")
     s.archive(("register/READY_TO_PUBLISH",), REPEAT_ITEM, "register/_replaced")
     s.end_if(check)
+    s.end_if(not_live)
+    stale = s.if_(already_live, HAS_VALUE)
+    s.archive(("register/READY_TO_PUBLISH",), REPEAT_ITEM, "register/_replaced")
+    s.end_if(stale)
     s.end_each(loop)
 
     skipped = s.add("calculateexpression", output="Skipped", Input=text(ok_count, "-", chosen_count))
@@ -578,19 +846,59 @@ def publish_products(folder):
 
 
 def process_stock_requests(folder):
-    s = Store("Periwinkle – Process Stock Requests", folder, BLUE)
+    s = Store("Periwinkle – Process Stock Requests", folder, BLUE, guard=True)
     s.names_into("pending", "stock-requests/PENDING")
     s.stop_if_empty("pending", "All clear", "There are no pending stock requests.")
 
-    loop = s.each(named("pending"))
-    current = s.get("stock-requests/PENDING/", REPEAT_ITEM, ".json")
+    # Process the oldest request per invocation, using tested actions only.
+    # Filename timestamps are generated by stamps(); ties across SKUs are independent.
+    s.add("setvariable", WFVariableName="oldestRequestTime", WFInput=attachment(s.literal("99999999999999")))
+    scan = s.each(named("pending"))
+    request_time = s.add("text.match", output="Request time", text=text(REPEAT_ITEM), WFMatchTextPattern=r"^[0-9]{14}(?=-)", WFMatchTextCaseSensitive=True)
+    malformed = s.if_(request_time, NO_VALUE)
+    s.alert("Request filename needs review", "A pending request has no valid timestamp. Ask the operator to review it before processing newer requests.")
+    s.stop()
+    s.end_if(malformed)
+    difference = s.add("calculateexpression", output="Earlier request", Input=text(named("oldestRequestTime"), "-", request_time))
+    earlier = s.if_(difference, GREATER, number=0)
+    s.add("setvariable", WFVariableName="oldestRequestTime", WFInput=attachment(s.compose(request_time)))
+    s.add("setvariable", WFVariableName="oldestRequest", WFInput=attachment(REPEAT_ITEM))
+    s.end_if(earlier)
+    s.end_each(scan)
+    current = s.get("stock-requests/PENDING/", named("oldestRequest"), ".json")
     request = s.add("detect.dictionary", output="Request", WFInput=attachment(current))
     sku = s.field(request, "sku")
     wanted = s.field(request, "requestedStockStatus")
     asked_at = s.field(request, "requestedAt")
+    for value, pattern, label in [(sku, r"^PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|HFR|JEW)-[0-9]{3,}$", "SKU"),
+                                  (wanted, r"^(?:IN_STOCK|OUT_OF_STOCK)$", "stock status")]:
+        valid = s.add("text.match", output="Valid request field", text=text(value), WFMatchTextPattern=pattern, WFMatchTextCaseSensitive=True)
+        invalid = s.if_(valid, NO_VALUE)
+        s.alert("Request needs review", "The request has an invalid ", label, ". Nothing has been changed.")
+        s.stop()
+        s.end_if(invalid)
     lower = s.add("text.changecase", output="SKU key", text=text(sku), WFCaseType="lowercase")
+    filename_matches = s.add("text.match", output="Request identity", text=text(named("oldestRequest")), WFMatchTextPattern=text("^[0-9]{14}-", lower, "$"), WFMatchTextCaseSensitive=True)
+    mismatch = s.if_(filename_matches, NO_VALUE)
+    s.alert("Request identity differs", "The request SKU does not match its filename. Ask the operator to review it. Nothing has been changed.")
+    s.stop()
+    s.end_if(mismatch)
     s.find_row(lower)
-    row = s.row_fields(named("rowFile"))
+    missing_row = s.if_(named("rowFile"), NO_VALUE)
+    missing_choice = s.pick(text(sku, " has no current row, possibly because its submission was cancelled."), ["Reject missing product request", "Skip for now"])
+    reject_missing = s.if_(missing_choice, IS, string="Reject missing product request")
+    iso, time_id = s.stamps()
+    rejected = s.compose('{"requestId":"', named("oldestRequest"), '","sku":"', sku, '","requestedStockStatus":"', wanted,
+                         '","requestStatus":"REJECTED","requestedAt":"', asked_at, '","processedAt":"', iso,
+                         '","operatorNotes":"No current product row; explicit operator rejection"}')
+    s.save(rejected, "stock-requests/REJECTED/", named("oldestRequest"), ".json")
+    s.log(time_id, iso, lower, "stock-rejected", sku, "STOCK_REQUEST_REJECTED", "", wanted, "operator", "No current product row")
+    s.alert("Request rejected", "No product record or Shopify stock was changed.")
+    s.archive(("stock-requests/PENDING",), named("oldestRequest"), "stock-requests/_handled")
+    s.end_if(reject_missing)
+    s.stop()
+    s.end_if(missing_row)
+    row = s.require_row(lower, sku)
 
     DONE, REJECT = "Shopify updated: complete", "Reject"
     choice = s.pick(text(sku, "\nRequested: ", wanted, "\nOn record: ", row["stockStatus"], "\nPublication: ", named("rowStatus"),
@@ -599,25 +907,24 @@ def process_stock_requests(folder):
     complete = s.if_(choice, IS, string=DONE)
     iso, time_id = s.stamps()
     s.save_row(named("rowStatus"), lower, {**row, "stockStatus": wanted, "lastStockUpdateAt": iso})
-    done = s.compose('{"requestId":"', REPEAT_ITEM, '","sku":"', sku, '","requestedStockStatus":"', wanted,
+    done = s.compose('{"requestId":"', named("oldestRequest"), '","sku":"', sku, '","requestedStockStatus":"', wanted,
                      '","requestStatus":"COMPLETED","requestedAt":"', asked_at, '","processedAt":"', iso, '","operatorNotes":""}', output="Request")
-    s.save(done, "stock-requests/COMPLETED/", REPEAT_ITEM, ".json")
+    s.save(done, "stock-requests/COMPLETED/", named("oldestRequest"), ".json")
     s.log(time_id, iso, lower, "stock-completed", sku, "STOCK_REQUEST_COMPLETED", row["stockStatus"], wanted, "operator")
-    s.archive(("stock-requests/PENDING",), REPEAT_ITEM, "stock-requests/_handled")
+    s.archive(("stock-requests/PENDING",), named("oldestRequest"), "stock-requests/_handled")
     s.end_if(complete)
 
     reject = s.if_(choice, IS, string=REJECT)
     answer = s.ask("Why is it being rejected? (optional)")
     note = s.json_safe(answer)
     iso, time_id = s.stamps()
-    done = s.compose('{"requestId":"', REPEAT_ITEM, '","sku":"', sku, '","requestedStockStatus":"', wanted,
+    done = s.compose('{"requestId":"', named("oldestRequest"), '","sku":"', sku, '","requestedStockStatus":"', wanted,
                      '","requestStatus":"REJECTED","requestedAt":"', asked_at, '","processedAt":"', iso, '","operatorNotes":"', note, '"}', output="Request")
-    s.save(done, "stock-requests/REJECTED/", REPEAT_ITEM, ".json")
+    s.save(done, "stock-requests/REJECTED/", named("oldestRequest"), ".json")
     s.log(time_id, iso, lower, "stock-rejected", sku, "STOCK_REQUEST_REJECTED", row["stockStatus"], wanted, "operator", note)
-    s.archive(("stock-requests/PENDING",), REPEAT_ITEM, "stock-requests/_handled")
+    s.archive(("stock-requests/PENDING",), named("oldestRequest"), "stock-requests/_handled")
     s.end_if(reject)
-    s.end_each(loop)
-    s.alert("Finished", "You've been through all the pending requests.")
+    s.alert("Request reviewed", "The oldest request has been reviewed. Run Process Stock Requests again for the next one.")
     return s
 
 
@@ -632,13 +939,16 @@ def register_product_details(s, lower):
     show_linked_photo(s, lower, explain_missing=False)
     s.alert(text(row["sku"]), "Status: ", named("rowStatus"), "\nStock: ", row["stockStatus"],
             "\nCost: ₹", row["costPrice"], "\nSelling: ₹", row["sellingPrice"],
+            "\nPhotos: ", named("galleryPhotoCount"), "\nCover: ", named("galleryCoverStatus"),
+            "\nWeight: ", s.weight_summary(row),
+            "\nFabric / material: ", s.material_summary(row),
             "\nSubmitted: ", row["submittedAt"], "\nPublished: ", row["publishedAt"],
             "\nStock updated: ", row["lastStockUpdateAt"], "\nShopify: ", row["shopifyUrl"],
             "\nNotes: ", row["operatorNotes"])
-    COPY, LINK, PRINT, PHOTO, DONE = "Copy SKU", "Copy Shopify link", "Prepare SKU label", "Link or change photo", "Finish"
+    COPY, LINK, PRINT, PHOTO, DONE = "Copy SKU", "Copy Shopify link", "Prepare SKU label", "Manage product photos", "Finish"
     action = s.pick("Product actions", [COPY, LINK, PRINT, PHOTO, DONE])
     branch = s.if_(action, IS, string=PHOTO)
-    link_product_photo(s, lower, row["sku"])
+    s.alert("Manage photos", "Use Client → Fix Product → Manage product photos, or Operator → Work on Product → View or manage product photos. Browsing does not change records.")
     s.end_if(branch)
     branch = s.if_(action, IS, string=COPY)
     s.add("setclipboard", WFInput=attachment(row["sku"]), WFLocalOnly=True)
@@ -711,21 +1021,36 @@ def register_browser(s):
 
 
 def register(folder):
-    s = Store("Periwinkle – Register", folder, BLUE)
+    s = Store("Periwinkle – Register", folder, BLUE, guard=True, preparation=True)
 
     def csv_rows(variable, folders, fields, source):
-        for path in folders:
+        products = "productStatus" in fields
+        s.add("setvariable", WFVariableName="exportSeen", WFInput=attachment(s.literal("")))
+        for path in reversed(folders) if products else folders:
             loop = s.each(s.list_folder(*path))
+            name = s.add("properties.files", output="Export filename", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
+            valid = s.add("text.match", output="Valid export file", text=text(name),
+                          WFMatchTextPattern=(r"^pbs-[a-z]{3}-[0-9]{3,}(?:\.json)?$" if products else FILE_RULE), WFMatchTextCaseSensitive=True)
+            usable = s.if_(valid, HAS_VALUE)
+            if products:
+                key = s.add("text.replace", output="Export key", WFInput=text(name), WFReplaceTextFind=r"\.json$", WFReplaceTextReplace="", WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+                seen = s.add("text.match", output="Exported already", text=text(named("exportSeen")), WFMatchTextPattern=text("(?m)^", key, "$"), WFMatchTextCaseSensitive=True)
+                unseen = s.if_(seen, NO_VALUE)
+                s.add("setvariable", WFVariableName="exportSeen", WFInput=attachment(s.compose(named("exportSeen"), "\n", key)))
             dictionary = s.add("detect.dictionary", output="Record", WFInput=attachment(REPEAT_ITEM))
             values = {key: s.field(dictionary, key) for key in fields}
             has_sku = s.if_(values[source], HAS_VALUE)
             parts = ['="', values[source], '"']
             for key in fields:
                 if key != source:
-                    parts += [',"', values[key], '"'] if key in ("operatorNotes", "notes") else [",", values[key]]
+                    escaped = s.add("text.replace", output="CSV value", WFInput=text(values[key]), WFReplaceTextFind='"', WFReplaceTextReplace='""', WFReplaceTextRegularExpression=False, WFReplaceTextCaseSensitive=True)
+                    parts += [',"', escaped, '"']
             line = s.compose(*parts, output="Line")
             s.add("appendvariable", WFVariableName=variable, WFInput=attachment(line))
             s.end_if(has_sku)
+            if products:
+                s.end_if(unseen)
+            s.end_if(usable)
             s.end_each(loop)
 
     def publish(header, variable, filename):
@@ -742,7 +1067,8 @@ def register(folder):
               WFApp={"BundleIdentifier": "com.apple.Numbers", "Name": "Numbers", "TeamIdentifier": "0000000000"})
 
     BROWSE, FIND, EXPORT = "Browse products", "Find a product", "Export to Numbers"
-    action = s.pick(f"Register (build {BUILD})", [BROWSE, FIND, EXPORT])
+    action = s.pick(f"Register (build {BUILD})", [BROWSE, FIND, "Cover index snapshot", "Problems snapshot", EXPORT])
+    show_register_snapshot(s, action)
     branch = s.if_(action, IS, string=BROWSE)
     register_product_details(s, register_browser(s))
     s.end_if(branch)
@@ -751,12 +1077,13 @@ def register(folder):
     register_product_details(s, lower)
     s.end_if(branch)
     exporting = s.if_(action, IS, string=EXPORT)
+    s.require_active()
     view = s.pick("Which table?", ["Products", "Stock requests", "Activity log"])
     branch = s.if_(view, IS, string="Products")
     fields = ["sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl", "submittedAt", "publishedAt",
-              "lastStockUpdateAt", "operatorNotes"]
+              "lastStockUpdateAt", "operatorNotes", "weightGrams", "weightBasis", "weightSource", "material"]
     csv_rows("rows", [("register/" + status,) for status in STATUSES], fields, "sku")
-    publish("SKU,CostPrice,SellingPrice,ProductStatus,StockStatus,ShopifyURL,SubmittedAt,PublishedAt,LastStockUpdateAt,OperatorNotes",
+    publish("SKU,CostPrice,SellingPrice,ProductStatus,StockStatus,ShopifyURL,SubmittedAt,PublishedAt,LastStockUpdateAt,OperatorNotes,WeightGrams,WeightBasis,WeightSource,Material",
             "rows", "Product Register")
     s.end_if(branch)
     branch = s.if_(view, IS, string="Stock requests")
@@ -765,17 +1092,45 @@ def register(folder):
     publish("SKU,RequestID,RequestedStockStatus,RequestStatus,RequestedAt,ProcessedAt,OperatorNotes", "rows", "Stock Requests")
     s.end_if(branch)
     branch = s.if_(view, IS, string="Activity log")
-    fields = ["sku", "timestamp", "eventType", "previousValue", "newValue", "source", "notes"]
+    fields = ["sku", "timestamp", "eventType", "previousValue", "newValue", "source", "notes", "writerBuild"]
     csv_rows("rows", [("log",)], fields, "sku")
-    publish("SKU,Timestamp,EventType,PreviousValue,NewValue,Source,Notes", "rows", "Activity Log")
+    publish("SKU,Timestamp,EventType,PreviousValue,NewValue,Source,Notes,WriterBuild", "rows", "Activity Log")
     s.end_if(branch)
     s.end_if(exporting)
     return s
 
 
-CLIENT = [new_product, update_stock, fix_product, print_product_label]
+def show_register_snapshot(s, action):
+    for label, filename, prefix in [("Cover index snapshot", r"visual-register(?:\.html)?", "visualIndex"),
+                                    ("Problems snapshot", "problems", "problemIndex")]:
+        branch = s.if_(action, IS, string=label)
+        file, found = read_metadata_file(s, "views", s.literal(filename), prefix)
+        yes = s.if_(found, IS, string="yes")
+        s.add("previewdocument", WFInput=attachment(file))
+        s.else_(yes)
+        s.alert("Snapshot not generated yet", "The operator can refresh the visual register from current data. Browse products or Find a product reads the current register directly.")
+        s.end_if(yes)
+        s.end_if(branch)
+
+
+def client_register(folder):
+    """Client browsing/details; record changes remain in the explicit edit flows."""
+    s = Store("Periwinkle – Client Register", folder, PURPLE, guard=True, preparation=True)
+    action = s.pick(f"Register (build {BUILD})", ["Browse products", "Find a product", "Cover index snapshot", "Problems snapshot"])
+    show_register_snapshot(s, action)
+    browse = s.if_(action, IS, string="Browse products")
+    register_product_details(s, register_browser(s))
+    s.end_if(browse)
+    find = s.if_(action, IS, string="Find a product")
+    _, lower = s.ask_existing_sku()
+    register_product_details(s, lower)
+    s.end_if(find)
+    return s
+
+
+CLIENT = [new_product, update_stock, fix_product, print_product_label, client_register]
 OPERATOR = [work_on_product, publish_products, process_stock_requests, register]
-CLIENT_MENU = [("New Product", new_product), ("Update Stock", update_stock),
+CLIENT_MENU = [("Register", client_register), ("New Product", new_product), ("Update Stock", update_stock),
                ("Fix Product", fix_product), ("Print Product Label", print_product_label)]
 OPERATOR_MENU = [("Register", register), ("Work on Product", work_on_product),
                  ("Publish Products", publish_products), ("Process Stock Requests", process_stock_requests)]
@@ -788,8 +1143,10 @@ def role_bundle(folder, role, color, operations):
     menu branch runs per invocation, so operation variables and Repeat Items keep
     their existing meaning. The modular builders remain the source of truth.
     """
-    s = Store(f"Periwinkle - {role}", folder, color)
-    menu = s.menu(f"Periwinkle - {role} (build {BUILD})", [label for label, _ in operations])
+    display_role = role + " Test" if BUILD_FIXTURE else role
+    s = Store(f"Periwinkle - {display_role}", folder, color)
+    revision = f" · Test {TEST_REVISION}" if BUILD_FIXTURE else ""
+    menu = s.menu(f"Periwinkle - {display_role} (build {BUILD}){revision}", [label for label, _ in operations])
     for label, builder in operations:
         child = builder(folder)
         if child.questions:
@@ -851,13 +1208,18 @@ def read_folder_reference(path):
 
 
 def main():
+    global BUILD_FIXTURE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folderref")
     parser.add_argument("output")
     parser.add_argument("--role", choices=["client", "operator", "all"], default="all")
     parser.add_argument("--only", help="build only role bundles whose name contains this text")
+    parser.add_argument("--fixture", action="store_true", help="build separately named Test copies, restricted to testing/build-22")
     args = parser.parse_args()
+    BUILD_FIXTURE = args.fixture
     folder = read_folder_reference(args.folderref)
+    if folder.get("filename") != ROOT_NAME:
+        sys.exit(f"Build {BUILD} needs an account-specific reference to Periwinkle Operations. The old folder binding cannot be renamed or reused.")
     builders = {"client": [client_bundle], "operator": [operator_bundle], "all": BUNDLES}[args.role]
     os.makedirs(args.output, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

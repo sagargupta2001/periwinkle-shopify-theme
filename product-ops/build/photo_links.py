@@ -12,6 +12,7 @@ CATEGORY_ALBUMS = {
     "RED": "Periwinkle - Readymades",
     "DUP": "Periwinkle - Dupattas",
     "HOM": "Periwinkle - Home Decor",
+    "HFR": "Periwinkle - Home Furnishing",
     "JEW": "Periwinkle - Jewellery",
 }
 

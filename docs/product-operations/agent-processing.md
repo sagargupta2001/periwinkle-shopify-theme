@@ -1,26 +1,30 @@
-# Processing products with one photo handoff per SKU
+# Processing products from Drive galleries
+
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
 
 Sagar invokes **add-products** in a fresh agent session with the Periwinkle repo,
 the iCloud operations folder, Shopify connector and image-editing tool available.
-The skill reads the actual queue and asks for one product's photo at a time.
-Sagar opens that SKU in the existing Register/Work on Product preview, copies or
-shares its image into chat, and the agent finishes that product before asking
-for the next. A count such as nine is an example, not a fixed batch size.
+The skill reads the actual queue and fetches each SKU's complete verified source
+gallery directly from Periwinkle Operations. It prepares that product's draft
+and final generated images, then Sagar approves the image set once. After
+publication and verification, it fetches the next eligible gallery automatically.
+Manual image transfer is only a fallback for missing/unusable legacy sources.
 
 ```text
 Client submits → NEW
 Agent claims current SKU → IN_PROGRESS
-Sagar pastes that SKU's image → agent checks/edits/uploads and completes draft
+Agent fetches all Drive originals → checks/generates/uploads and completes draft
 Agent records verified store URL → READY_TO_PUBLISH
 Agent shows the final images; Sagar confirms once → image approval recorded
 Agent publishes and verifies Online Store availability → LIVE
-Agent requests the next SKU's photo
+Agent fetches the next eligible SKU's Drive gallery
 ```
 
-No manual Gemini editing, Shopify image upload, URL pasting or status shortcut
-is part of the normal agent route. Physical label printing remains with the
-client. The existing two role shortcuts remain available for submission,
-preview, corrections and manual operation; no new shortcut installation is needed.
+After invoking the skill, final generated-image approval is the normal manual
+listing step. Source transfer, Shopify upload, URL recording and status updates
+are handled by the agent. Physical label printing remains with the client.
+This skill change needs no shortcut rebuild; the separately prepared build-23
+material update still requires its own installation on both phones.
 
 ## Starting a new session
 
@@ -40,12 +44,19 @@ with manualHold metadata because its status folders have no DRAFT value. Origina
 publication time, link, stock and prices are preserved. Resume only on an explicit
 request for that SKU, with approval of any refined gallery before republication.
 
-This is a phone-based photo handoff, not a proven all-iPhone execution engine.
-The session still needs access to iCloud register files and the relevant tools.
-Pasting an image into a mobile chat does not by itself give that chat access to
-the Mac's filesystem. If access is absent, the agent reports it before writing.
-For the normal pasted-photo route, Mac Photos export and an unlocked Photos UI
-are not required; the Mac/runtime hosting file access still has to be available.
+The session needs filesystem access to the shared iCloud folder and the relevant
+Shopify/image tools. A mobile chat or Shopify connector alone does not supply
+that file access. Mac Photos and Shared Album link fetching are unnecessary.
+If originals are cloud-only, request download before declaring them missing.
+An incomplete gallery, unreadable image or mixed identity needs repair for that
+SKU only. The client can finish Manage product photos in its existing record;
+do not create a duplicate submission or clear an existing identity hold.
+
+`gallery_ops.py inspect --sku SKU` returns ordered absolute `sourceFiles` plus
+their hashes and current revision. Inspect every original, use those files as
+generation references, and bind approval to the source revision/hashes. Generated
+covers are not source originals. On resume, refetch from Drive if temporary
+working files were cleaned up; avoid asking for already stored images again.
 
 Only the current SKU is claimed. Other NEW submissions stay editable until their
 turn. The agent freezes a candidate list per invocation, refreshes each row and
@@ -55,7 +66,7 @@ the skill does not process them or publish through an unresolved out-of-stock re
 
 ## What the agent completes
 
-The skill checks SKU collisions, observes product facts from the pasted source,
+The skill checks SKU collisions, observes product facts from every Drive original,
 prepares a premium 4:5 editorial hero and genuine supporting image/detail, inspects
 the files, fills the listing checklist, creates/reuses a draft, configures its
 default variant, price/cost, inventory, category/metafields, tags and collections,
@@ -65,7 +76,10 @@ the same activity-event schema used by the operator shortcuts.
 
 The hero uses an Indian model for apparel and a close-up of an Indian model's
 face wearing the actual jewellery. Jewellery's second image is product-only on
-a restrained aesthetic table. Objects use a styled product scene. All apparel gallery images show a model wearing the finished
+a restrained aesthetic table. Miniatures use a styled hero followed by a wider
+tabletop lifestyle image with notebook scale context, as in PBS-MIN-005. Disclose
+illustrative scale when dimensions are unmeasured; a close-up does not replace
+this second image. Other objects use a styled product scene. All apparel gallery images show a model wearing the finished
 product, with a complementary second pose or drape rather than a zoomed hero; never use fabric presentations or flat lays. The
 approved saree workflow adds full-length side and back worn views, ordered hero,
 side, back, complementary worn view. Keep model and styling consistent and do

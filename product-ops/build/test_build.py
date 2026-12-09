@@ -131,7 +131,7 @@ class ShortcutChecks(unittest.TestCase):
         category_menus = [a["WFWorkflowActionParameters"] for a in shortcut.actions
                           if action_name(a) == "choosefrommenu"
                           and a["WFWorkflowActionParameters"].get("WFMenuPrompt") == "Which category?"]
-        self.assertEqual(len(category_menus), 3)
+        self.assertEqual(len(category_menus), 5)
         for menu in category_menus:
             self.assertEqual(menu["WFMenuItems"], [f"{label} ({code})" for label, code in build.CATEGORIES])
 

@@ -41,7 +41,9 @@ Avoid displaying large schema dumps or re-reading every skill/reference per SKU.
 
 ## Per-product operation sequence
 
-1. Snapshot/claim only this SKU. Generate the finished worn-product hero plus a
+1. Snapshot/claim only this SKU. Miniatures use a styled product hero followed by
+   a wider tabletop lifestyle image with illustrative notebook scale, following
+   the MIN prompt. Generate the finished worn-product hero plus a
    complementary worn view with a different pose or drape for apparel. Jewellery
    uses an Indian-model face close-up wearing hero and a product-only tabletop
    image second. For sarees add genuine side and back views, ordered hero, side,
@@ -108,7 +110,7 @@ Poll the job and verify all media IDs in order, not just the featured image.
 - ProductVariantsBulkInput: price, taxable:false, inventoryPolicy:DENY and
   inventoryItem:{cost,tracked:true,requiresShipping:true,measurement:{weight}}.
   Apply the category-average grams in [listing rules](shopify-listing.md#price-inventory-and-media);
-  leave Home Decor pending until its weights are supplied.
+  use snapshot.shippingWeight and leave Home Decor/Home Furnishing pending until individual weights are supplied.
 - Existing shopify.color-pattern definition: list.metaobject_reference. Read its
   existing definition/type, reuse plain colour metaobjects and use metafieldsSet;
   compareDigest:null guards an initial write where the field was verified absent.

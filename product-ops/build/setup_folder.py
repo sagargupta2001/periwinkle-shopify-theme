@@ -5,16 +5,24 @@ import os
 import sys
 
 from build import CATEGORIES
+from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION, ROOT_NAME
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
-    "~/Library/Mobile Documents/com~apple~CloudDocs/Periwinkle Product Operations")
+    "~/Library/Mobile Documents/com~apple~CloudDocs/" + ROOT_NAME)
 FOLDERS = ["products", "log", "views", "photo-links", "photo-pending", "shortcuts",
+           "galleries", "gallery-assets", "gallery-history", "migration",
+           "Product Photo Inbox/UNCONFIRMED", "Shortcut Exchange/From Client",
+           "Shortcut Exchange/Ready to Install",
            "agent/jobs", "agent/transactions", "agent/tmp",
            "register/NEW", "register/IN_PROGRESS", "register/READY_TO_PUBLISH", "register/LIVE",
            "stock-requests/PENDING", "stock-requests/COMPLETED", "stock-requests/REJECTED",
            # Superseded records are moved here, never deleted
            "register/_replaced", "register/_cancelled", "products/_cancelled", "stock-requests/_handled"]
 SETTINGS = {
+    "schemaVersion": SCHEMA_VERSION,
+    "rootId": ROOT_ID,
+    "minimumShortcutBuild": BUILD,
+    "mode": "staging",
     "productStatuses": ["NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE"],
     "stockStatuses": ["IN_STOCK", "OUT_OF_STOCK"],
     "stockRequestStatuses": ["PENDING", "COMPLETED", "REJECTED"],

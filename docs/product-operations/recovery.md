@@ -1,36 +1,76 @@
-# Recreating and recovering product operations
+# Creating and recovering Periwinkle Operations
 
-The repository recreates the complete **folder structure, initial configuration
-and shortcut programs**. It does not contain your product records, prices,
-stock history, photo mappings, account references or Shared Album images.
-Existing operational data must come from Recently Deleted or a data backup.
-Signed-shortcut/development backups are not backups of the register itself.
+The client-owned **Periwinkle Operations** folder is authoritative. Build 22 is
+active on both phones; build 23 adds optional material and is signed/prepared,
+with device acceptance still pending. Do not recreate or activate a root just
+to install an update. See [build 22](build-22.md), [build 23](build-23.md) and
+[the current handoff](shared-handoff.md).
 
-## Recreate the complete structure
+Source code recreates the folder scaffolding and shortcut logic. Actual records,
+prices, stock, source photographs, generated covers and account bindings need a
+private data backup. Shopify media cannot recreate originals or operational
+history. See [backup options and restore acceptance](backup.md).
 
-From the repo root on the Mac:
+## Create a genuinely new operations folder from scratch
 
-```bash
-python3 product-ops/build/setup_folder.py
-```
+1. The **client** creates `Periwinkle Operations` at the top level of her iCloud
+   Drive, outside the app-owned Shortcuts folder. She shares it with the operator
+   as an invited participant who can make changes. She remains the owner.
+2. Both accounts accept/open that same folder in Files. On the operator's Mac,
+   locate its actual filesystem path. A same-name local directory is not proof
+   that it is the shared folder. Verify a disposable file written by the operator
+   is visible to the client, then remove only that probe.
+3. Scaffold the verified shared folder with an explicit destination:
 
-Or choose an explicit destination:
+   ```bash
+   python3 product-ops/build/setup_folder.py "/actual/shared/path/Periwinkle Operations"
+   ```
 
-```bash
-python3 product-ops/build/setup_folder.py "/path/to/Periwinkle Product Operations"
-```
+   The no-argument command uses the operator's default iCloud path, which does
+   **not** create client ownership/sharing. Prefer the explicit path for setup.
+   The helper adds missing directories/placeholders and creates settings/SKU
+   starts only when absent. It preserves existing records, galleries and settings.
+4. A fresh root starts with schema 2, root ID `periwinkle-operations-v2`, current
+   minimum shortcut build **23** and mode **staging**. Zero SKU starts are only
+   correct for an entirely new catalogue. Set each category's high-water mark
+   from all previously allocated identifiers, including Shopify and cancelled
+   records, before intake. Home Furnishing is HFR; it starts at 001 only if unused.
+5. On **each account's own iPhone**, export a one-action Get Contents of Folder
+   shortcut selecting this actual shared root. Use the client's export for her
+   Client installer and the operator's export for his roles. Identical filenames
+   do not make account references interchangeable. Follow
+   [building and signing](building-and-signing.md#build-all-workflows-from-scratch).
+6. Test both bound bundles in an isolated fixture, plus current-root Register
+   reads, image previews and a disposable two-way Files probe. Test intake,
+   single-photo editing, weights/material, corrections and stock/status retention
+   in the fixture. Retire older writing shortcuts before real writes. Record
+   actual phone results rather than treating generated-graph checks as device tests.
+7. Activation is an explicit operator step after evidence is reviewed. For a
+   **new empty system only**, preserve a pre-activation settings copy, set that
+   root's `settings.json.mode` to `active` and create the ignored Mac pointer
+   `product-ops/local/operations-root.json` with:
 
-The script creates every folder below with a _keep.txt placeholder, and creates
-settings.json and sku-start.json only when absent. Rerunning does not overwrite
-existing records, photo references, snapshots, settings or SKU starting values.
+   ```json
+   {"rootId":"periwinkle-operations-v2","activeRoot":"/actual/shared/path/Periwinkle Operations"}
+   ```
+
+   Keep the current schema/build guards. This is not a migration command: when
+   moving/restoring existing data, use the recovery steps below and never enable
+   empty counters over an existing catalogue. The existing live root already has
+   a valid pointer and must not be switched for routine updates.
+8. Take a verified full backup and complete an isolated restore drill before
+   relying on the new system. Record the source count, register count, hashes,
+   root selection and tested backup timestamp privately.
+
+## Scaffold created by setup
 
 ```text
-Periwinkle Product Operations/
+Periwinkle Operations/
   settings.json
   sku-start.json
-  products/
+  products/                         # original submissions
     _cancelled/
-  register/
+  register/                         # current rows + retained versions
     NEW/
     IN_PROGRESS/
     READY_TO_PUBLISH/
@@ -43,84 +83,81 @@ Periwinkle Product Operations/
     REJECTED/
     _handled/
   log/
-  views/
-  photo-links/
-  photo-pending/
-  shortcuts/
+  views/                            # derived CSV/visual snapshots
+  galleries/                        # current per-SKU manifests
+  gallery-assets/                   # original AND generated image bytes
+  gallery-history/                  # prior manifests/cover evidence
+  migration/                        # activation/reconciliation receipts
+  photo-links/                      # legacy Shared Album references
+  photo-pending/                    # legacy linking state
+  Product Photo Inbox/
+    UNCONFIRMED/                    # optional manual collection area
+  Shortcut Exchange/
+    From Client/                    # temporary account-reference handoff
+    Ready to Install/               # client-bound installer package
+  shortcuts/                        # versioned client packages
   agent/
-    jobs/
-    transactions/
-    tmp/
+    jobs/                           # Shopify/media IDs, stages, inventory keys
+    transactions/                   # logged before/after transition intents
+    tmp/                            # Mac-only scratch
 ```
 
-Timestamped archive subfolders, actual JSON records and CSV exports are created
-at runtime. Client release directories are created by stage_client_release.py.
-Operator installers and raw account references stay outside this shared folder.
+Every leaf directory gets `_keep.txt`; leave it in place. Per-SKU/revision,
+archive, release and fixture directories are created when used. `agent/tmp` is
+Mac-only: iCloud excludes directories named tmp, so phone startup must not
+require it. Operator installers/raw references stay private outside the shared
+root, apart from the client's temporary reference handoff.
 
-## What the photo folders contain
+A gallery manifest alone is not a photo backup. Back up `galleries`, all of
+`gallery-assets` and `gallery-history` together, retaining originals, generated
+images and source-bound approvals. Editing sources invalidates a generated cover;
+restoring an older cover must not silently approve newer sources. Shared Albums
+are optional legacy sources and are not the primary storage for new intake.
 
-**photo-links/<sku>.json** holds the album name, exact album photo name and Date
-Taken, plus sku/version/source metadata. Confirmed intake references have
-source shared_album_confirmed. A pending intake uses client_intake_pending;
-a manual recovery link can have no source field. verified_shared_name is the
-one-time recovery state for a name explicitly checked by the user.
+## If a file or subfolder is accidentally deleted
 
-**photo-pending/<sku>.json** initially has state pending and beforeNames: the
-album-name snapshot captured before posting. The client confirms the newly
-posted asset, then the snapshot file is overwritten with a small complete
-marker. Finish a delayed confirmation through Fix Product → Finish photo linking
-before creating another product in that album.
+1. Stop both shortcuts and agent writers. Preserve the surviving root and note
+   what disappeared and when. Do not create replacement product submissions or
+   reset counters to make startup pass.
+2. The client checks Files/iCloud.com Recently Deleted; the operator checks his
+   own account too. Apple allows recovery of eligible files deleted within
+   30 days, excluding permanently removed files. The owner and participant have
+   different shared-folder deletion behaviour; do not assume the operator's
+   empty Trash proves the owner's data is gone. See [Apple recovery](https://support.apple.com/en-qa/guide/icloud/mmae56ea1ca5/icloud)
+   and [shared deletion](https://support.apple.com/en-gb/guide/icloud/mm532b789536/icloud).
+3. Otherwise restore the selected backup into a **private directory outside
+   iCloud**. Verify hashes, row/submission identity, gallery references/assets,
+   approvals and SKU high-water marks. Compare with the surviving root before
+   copying back only reviewed missing/corrected data. Keep the pre-restore copy.
+4. Setup can repair empty structural directories, but cannot recover records or
+   image bytes. Do not let recreated empty directories mask missing data.
+5. Run register/queue checks against the restored candidate. Resolve duplicates
+   or pending transactions through the helper; preserve journal metadata and
+   inventory idempotency keys. Re-read Shopify for unfinished publications or
+   stock changes before resuming. A rollback of files does not roll back Shopify.
+6. Verify one affected product's current price, stock, cover and every original
+   on both phones, then resume writers. Regenerate derived CSV/visual views.
 
-Both folders contain metadata only. Images remain in Shared Albums. Restoring
-metadata does not restore an image deleted from an album; preview still checks
-current membership. CSVs are derived views and cannot restore all source data.
+## If the whole shared root must be replaced
 
-## If files or the whole folder were deleted
+Restore the full dataset, including settings, SKU starts, products, register and
+archives, stock requests, log, galleries/assets/history, legacy links, agent jobs
+and journals, migration evidence, inbox and exchange packages. Exclude only
+recreatable scratch/lock files. Keep it inactive until reconciliation is complete.
+The recovery candidate must retain the highest allocated SKU numbers; never
+reintroduce an older LIVE/stock state without comparing current Shopify.
 
-1. Check Files → Recently Deleted or your data backup first. Restoring the
-   original data preserves history that setup cannot reconstruct.
-2. If recreating an empty root, run setup and restore the data directories and
-   configuration from backup: products, register, stock-requests, log,
-   photo-links, photo-pending, agent, settings.json and sku-start.json. CSV views can
-   be regenerated. Rebuild installer packages rather than relying on old files.
-3. If records/counters cannot be restored, establish the highest previously
-   allocated SKU number in every category and update sku-start.json before new
-   intake. Default zeros are for a new empty register, not evidence that old
-   identifiers are unused.
-4. Share the recreated root with the client's account, with change access,
-   and have both accounts open it in Files. Create fresh account-specific
-   folder references pointing to that root. A same-name replacement has new
-   folder IDs, so old installed references must not be assumed to work.
-5. Follow [Building and signing](building-and-signing.md) to rebuild both
-   operator-account role bundles and the single client-account Client bundle.
-   Install each account's own files, choosing Replace. If restored installer directories
-   contain different signed files, stage rebuilt files in a new release directory;
-   the packaging script intentionally refuses to overwrite a different release.
-6. Keep the existing Shared Albums when they still exist, and verify both
-   accounts use the same albums listed in [New Product](new-product.md#automatic-photo-reference).
-   Operations-folder reconstruction does not recreate or delete those albums.
-7. Verify a restored SKU's prices/status and photo preview, then a dummy new
-   intake and client-to-operator handoff before resuming actual operations.
+Have the client own/share the replacement root. New folders have new identifiers,
+so export **fresh references on both accounts**, rebuild/sign and test both
+bundles. Update the private Mac pointer only after verifying the replacement.
+If the original root itself was recovered intact, verify the existing references
+before deciding whether a rebuild is needed. For legacy-to-new-folder migration,
+use [the stage/verify/activation procedure](build-22.md#migration-and-account-references);
+its historical receipt must not be replayed over today's active data.
 
-If photo links are missing without a backup, Shortcuts cannot reconstruct the
-SKU relationship from Shared Album comments automatically. Reconfirm the correct
-image once through Register → Link or change photo. If a pending snapshot was
-lost, restore it or use that same manual recovery route; do not treat every
-existing album image as a newly posted product.
-
-## What to retain privately
-
-Keep a recoverable copy of the operational data directories/configuration, plus
-the two account references while they remain valid. Keep the current signed
-release or regenerate it from source. The repository's ignored local development
-archive only preserves old installers/diagnostics and is not a complete live-data
-backup. Never put these private files in the public Git repository.
-
-Agent jobs and transaction intents contain metadata only. Preserve them with the
-register so a fresh session can resume its own unfinished products without
-duplicating Shopify listings or media. Pending transactions require the helper's
-recovery procedure; a publication recovery requires a fresh Shopify verification.
-Temporary staged metadata can remain after a crash, but is not image storage.
-See [agent processing](agent-processing.md). A deliberate future dummy-register
-reset must also clear the corresponding agent jobs/intents after backing up;
-recovery of real operational data must preserve them and SKU high-water marks.
+The current live minimum remains **22** until both phones' build-23 replacements
+are confirmed. Recovery must reconcile the restored minimum with the actual
+installed writers; do not silently lower it or infer a rollout from signed files.
+Keep operational data, signed installers, references, backup manifests and
+credentials out of this public repository. [Backup](backup.md) lists what a
+recoverable snapshot must contain and what still needs deployment.

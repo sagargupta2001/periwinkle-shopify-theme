@@ -908,3 +908,75 @@ Sagar deferred business/policy identity details while the client arranges them
 and will place/pay the MIN-003 live test order himself once ready. Gateway
 live mode, real shipping/email delivery and return/credit redemption must be
 verified separately; old paid test orders do not establish readiness.
+
+### 43. Use individual Home Decor weights; defer shortcut capture until after launch
+
+29 November 2026.
+
+Home Decor pieces vary too much to share a shipping average. Sagar supplied
+HOM-002 850 g, HOM-003 750 g and HOM-004 1,000 g; apply those exact values in
+Shopify. HOM-001/005 remain pending. This supersedes decision 41's expectation
+of Home Decor averages; other category defaults remain, with explicit per-item
+weights taking precedence. The supplied values do not establish whether
+packaging is included. Check the packed parcel's weight and dimensions before
+courier booking rather than treating Shopify's item weight as billable weight.
+
+After launch, add client weight entry/correction, authoritative register data,
+CSV/Numbers columns and the copied album caption. Implementation and phone
+rollout are deferred in [Shortcut improvements](product-operations/improvements.md#after-launch-capture-each-products-weight).
+
+
+### 44. Client-owned Drive galleries, Home Furnishing and editable item weights
+
+8 December 2026.
+
+Sagar authorized implementation of the operations tracker. Use the client-owned
+**Periwinkle Operations** shared Drive folder; migrate with a verified private
+backup and fresh, separate account references rather than renaming old bindings.
+Both roles and the Mac helper switch together after phone checks. Existing
+registers, SKU starts, stock, prices, activity and interrupted jobs are preserved.
+
+Home Furnishing uses **HFR**, starting at 001 when unused, for household textiles
+including bedding, cushion covers, table linen, curtains and rugs. Home Decor/HOM
+continues to cover decorative objects. SKU/category numbering stays editable.
+New optional weight entry means **item-only grams**, with explicit kg conversion.
+Keep approved category estimates, label them as estimates and allow overrides;
+HOM/HFR require individual values rather than an invented category average.
+Legacy packaging bases remain unproven; packed weight/dimensions are checked at
+dispatch. This implements the capture work deferred by decision 43.
+
+New intake stores all original photos in Drive per SKU/submission, with versioned
+manifests and correction history. Shared Albums are optional convenience copies.
+The approved generated Shopify hero becomes the gallery cover; draft heroes are
+labelled, and source changes invalidate image approval. Generated images never
+prove physical product identity. Keep existing identity blocks until verified.
+
+Build 22 became active on 8 December 2026 at 21:17 IST after the client confirmed
+SAR-001 cover/original viewing and Sagar confirmed old writers retired and
+authorized the switch. The private Mac pointer and both installed account-bound
+roles now use Periwinkle Operations without reinstalling. The old folder remains
+a retired archive; the cutover preserved all 149 records and 22 prepared galleries.
+See the [release and migration guide](product-operations/build-22.md) for backup
+and activation evidence and the remaining functional phone-test cases.
+
+
+### 45. Capture optional client-supplied fabric and material
+
+9 December 2026.
+
+Add optional free-text `material` to Client New Product and current Register rows
+for every category. Both roles display/preserve it, exports include it, and
+corrections follow the existing NEW-client / any-status-operator boundary.
+Missing historic values stay unknown; do not backfill from images or reset data.
+
+Listings disclose supplied wording in a labelled description line; titles use it
+when useful. No inferred blend percentages, purity, certification, nickel-free
+or hypoallergenic claims. Material entry does not establish allergy suitability.
+Recheck current material and the actual Shopify description before publication.
+The helper requires `descriptionHtml` in material-bearing verification receipts.
+
+Build 23 requires replacing every writer because build-22 serializers omit the
+new field. Prepare signed installers with the same account bindings, confirm
+both phone updates, then raise the shared minimum build to 23. Implementation
+and automated checks do not substitute for the actual device result. See
+[build 23](product-operations/build-23.md).

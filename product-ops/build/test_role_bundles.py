@@ -57,7 +57,7 @@ class RoleBundles(unittest.TestCase):
     def test_client_has_no_operator_menu_or_delete_action(self):
         bundle = build.client_bundle({"filename": "test"})
         self.assertEqual(bundle.actions[1]["WFWorkflowActionParameters"]["WFMenuItems"],
-                         ["New Product", "Update Stock", "Fix Product", "Print Product Label"])
+                         ["Register", "New Product", "Update Stock", "Fix Product", "Print Product Label"])
         self.assertNotIn("file.delete", [action_name(a) for a in bundle.actions])
 
     def test_only_the_operator_register_case_can_delete_a_derived_view(self):

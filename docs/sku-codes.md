@@ -18,6 +18,7 @@ The client sent this list on 4 November 2026.
 | RED | Readymades | Not used yet |
 | DUP | Dupatta | **Restarted at 001 in November 2026.** The old numbers are retired; see [archive/dupattas-before-rebuild-2026-11.csv](archive/dupattas-before-rebuild-2026-11.csv). |
 | HOM | Home Decor | New code, with no existing products |
+| HFR | Home Furnishing | Build 22: household textiles (bedding, cushion covers, table linen, curtains and rugs). Starts at 001 when none exist; keeps the usual editable suggestion. Separate from HOM decorative objects. |
 | JEW | Jewellery | 9 existing products use it. Where numbering continues from is to confirm, before first use. |
 
 ## Codes not on the client's list

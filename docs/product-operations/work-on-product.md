@@ -1,5 +1,9 @@
 # Periwinkle – Work on Product
 
+Build 23 adds **Correct fabric / material** for current products at any status. It records the correction while preserving photos, prices and stock; Shopify descriptions/titles need a separate authorized update. See [material rollout](build-23.md).
+
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
+
 This page describes the manual Operator-menu route. In the usual
 [agent-processing flow](agent-processing.md), the add-products skill performs
 the logged start/link/publication updates itself; the operator only supplies

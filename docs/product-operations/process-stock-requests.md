@@ -1,5 +1,7 @@
 # Periwinkle – Process Stock Requests
 
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
+
 **Who runs it:** the operator. **Source:** `process_stock_requests` in
 [`build.py`](../../product-ops/build/build.py).
 

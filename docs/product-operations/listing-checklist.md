@@ -1,5 +1,11 @@
 # Listing checklist
 
+Read optional `material` from the current Register row. Include supplied wording
+in a labelled description line and naturally in the title when useful. Preserve
+blend/uncertainty details; never infer percentages, purity or allergy suitability.
+If absent, add no material claim. The publication receipt includes the actual
+Shopify `descriptionHtml` when material is supplied.
+
 What a Shopify listing needs. The `/add-products` skill follows this list, so it's also
 the place to change what the skill checks. Each line points to the decision behind it in
 [decisions.md](../decisions.md).
@@ -40,7 +46,9 @@ the place to change what the skill checks. Each line points to the decision behi
   (decision 16). Taxable off, like the rest of the store.
 - **Shipping weight:** use the supplied category averages: Sarees 500 g,
   Salwar Kameez 750 g, Miniatures/Dupattas 250 g and Jewellery 100 g.
-  Home Decor remains pending. See the canonical [listing rules](../../.claude/skills/add-products/references/shopify-listing.md#price-inventory-and-media).
+  An explicit per-item value overrides these defaults. Home Decor uses individual
+  weights, with no category average; all five launch items are supplied, including
+  HOM-001/005 at 1,000 g each. See the canonical [listing rules](../../.claude/skills/add-products/references/shopify-listing.md#price-inventory-and-media).
 - **Photos:** use the client's own piece as the factual reference. Apparel gets
   a premium 4:5 Indian-model editorial hero; jewellery uses an Indian-model face
   close-up wearing the actual piece, then a product-only aesthetic tabletop photo.
@@ -56,7 +64,9 @@ the place to change what the skill checks. Each line points to the decision behi
   request missing defining source details when needed.
   Editorial styling does not establish fabric, craft or unseen product facts.
   Keep source-grounded supporting worn-product views/details for apparel and
-  genuine object details for other products; never use shopping-app screenshots.
+  a wider tabletop lifestyle image with notebook scale context for miniatures,
+  and genuine object details for other products. Disclose illustrative scale when
+  miniature dimensions are unmeasured; see the skill's MIN prompt. Never use shopping-app screenshots.
 
 - **Image confirmation:** show the complete final image set after draft preparation
   and obtain one explicit user confirmation before publication. Keep the listing

@@ -1,30 +1,37 @@
 # Product operations
 
+**Next update — build 23:** [Optional fabric / material](build-23.md) is implemented and signed for both roles. Device installation remains pending; replace all writers before recording material. Build 22 remains the installed predecessor.
+
+[Shared folder handoff and existing-product photo preparation](shared-handoff.md)
+explains where the client can save her folder-reference shortcut, where her
+installer is kept and how to collect real per-SKU photos in the active folder.
+
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
+
 How a new piece gets from the client to a live Shopify product, and how stock
 changes reach Shopify, using Apple Shortcuts, a shared iCloud folder, optional
 Numbers exports and the operator's agent-assisted listing workflow.
 
 These shortcuts keep the record of what's been submitted, what's being worked on,
 and what's live or out of stock. They never change Shopify. Shopify is updated by the
-operator, by hand or with the **add-products** skill. The skill now accepts one
-pasted photo per SKU and completes images, listing, publication and logged
+operator, by hand or with the **add-products** skill. The skill uses each complete verified Drive gallery, with
+pasted legacy sources as a fallback, and completes images, listing, publication and logged
 register updates through a controlled helper. This supersedes decision 24's
 read-only/manual-handoff boundary; see [agent processing](agent-processing.md)
 and [decision 37](../decisions.md#37-process-products-one-by-one-with-a-photo-handoff-and-logged-agent-updates).
 
 ## The shortcuts
 
-The current releases are **Periwinkle - Client build 20** and
-**Periwinkle - Operator build 21**. Operator build 21 replaces album-name typing
-with the fixed album menu when linking or changing a photo.
-Each starts with four operation choices below. Only Client is shared with the
+The installed releases are **Periwinkle - Client build 22** and
+**Periwinkle - Operator build 22**, using the active client-owned folder.
+Client starts with five choices (Register first); Operator has four choices. Only Client is shared with the
 client; the operator can install both for testing. One operation runs per launch.
 The generator keeps operations modular and inlines them into the two files,
 so neither file depends on other installed shortcuts.
 All three label entry points now print the selling price below the SKU. Reprints
 use the current register price; costs never appear on the label. The client has
 confirmed physical SKU-only printing on the B1; the new price layout needs a
-print check after installing build 20.
+print check with the current installed build.
 [Role shortcuts](role-shortcuts.md) covers installation, updates and migration.
 Each operation still has its own page and diagram.
 
@@ -37,16 +44,18 @@ Each operation still has its own page and diagram.
 | [Work on Product](work-on-product.md) | Operator | Start a product, record its link, move it back, correct prices |
 | [Publish Products](publish-products.md) | Operator | Mark a batch of ready products as LIVE |
 | [Process Stock Requests](process-stock-requests.md) | Operator | Complete or reject the client's stock requests |
-| [Register](register.md) | Operator | Browse/find products and optionally export tables to Numbers |
+| [Register](register.md) | Both | Browse/find products and optionally export tables to Numbers |
 
 Also here:
-- [Agent processing](agent-processing.md): invoke the skill, paste one requested
-  SKU photo at a time, and review the finished live listings.
+- [Agent processing](agent-processing.md): invoke the skill, inspect one SKU's
+  complete source gallery, approve generated images and review the live listing.
 - [Rebuild and share a release](building-and-signing.md#build-all-workflows-from-scratch):
   reproduce both role bundles and stage the client's single account-bound file in iCloud.
 - [Installation](installation.md): setting up a phone, and sharing with the client.
-- [Recovery](recovery.md): recreate the entire folder structure, restore metadata,
-  preserve SKU numbering and rebuild account references after deletion.
+- [Recovery / setup from scratch](recovery.md): client ownership/sharing, complete
+  folder scaffolding, source-image restoration, SKU numbering and account references.
+- [Backup plan](backup.md): versioned copies outside the shared folder, independent
+  encrypted storage, hydration checks and a tested restore. Deployment is pending.
 - [Mac photo export](mac-photo-export.md): verified Photos UI export, temporary
   working copies and the still-experimental command-line shortcut route.
 - [Building and signing](building-and-signing.md): recreating or changing the
@@ -95,7 +104,8 @@ pieces are one of a kind, so that's usually 1.
 
 **Client** — open Periwinkle - Client, then choose the operation.
 1. New piece: run New Product, pick the category, and tap through the suggested number.
-   Then paste the caption and post to the album. Choose **Prepare SKU label** to
+   Review its optional weight, prices and all originals; Drive saves the full
+   gallery automatically. Shared Album posting is optional. Choose **Prepare SKU label** to
    open its PDF in NIIMBOT, tap **Add**, and print the label for the piece straight
    away ([decision 25](../decisions.md#25-the-client-prints-the-sku-label-right-after-submitting)).
    For a retry, use **Print Product Label**, without submitting the product again.
@@ -106,10 +116,11 @@ pieces are one of a kind, so that's usually 1.
 **Operator** — use [agent processing](agent-processing.md) for the usual listing route.
 1. Invoke **$add-products** in a fresh Codex session in this repo, or **/add-products**
    in Claude Code. The agent reads the queue and claims only the current SKU.
-2. When it asks for that SKU's photo, open the existing Register/Work on Product
-   preview and paste the image into chat. The agent prepares images, completes
-   and publishes the listing, saves its link and records LIVE before asking for
-   the next SKU. You do not manually paste Shopify links or mark publication.
+2. The agent fetches that SKU's complete verified Drive gallery, prepares its
+   images and draft, then shows the final image set for your approval. After
+   approval it publishes, saves the link and records LIVE, then fetches the next
+   eligible gallery. Manual photo transfer is only needed for missing/unusable
+   sources; existing identity holds remain in place.
 3. Review the final product links and any blocked items. Printing/attaching labels
    remains manual for the client. Process Stock Requests remains a separate workflow.
 
@@ -119,13 +130,14 @@ writers concurrently on the same SKU. Status-only agent requests are read-only.
 
 ## Where the data lives
 
-Everything is in one iCloud Drive folder, **Periwinkle Product Operations**,
-created by hand at the top level of iCloud Drive. It can't go inside the
-`Shortcuts` folder: that one belongs to the app and reportedly can't be shared.
+Everything is in the client-owned shared **Periwinkle Operations** folder at
+the top level of her iCloud Drive. It stays outside the app-owned `Shortcuts`
+folder. The operator is invited with change access. See [setup from scratch](recovery.md)
+for the explicit scaffold, separate account references and activation boundaries.
 
 ```text
-Periwinkle Product Operations/
-  settings.json                     Valid statuses, currency, time zone
+Periwinkle Operations/
+  settings.json                     Root ID, schema, mode, minimum build and defaults
   sku-start.json                    Each category's starting number
   products/<sku>.json               What was submitted. Used to spot duplicates
   products/_cancelled/<time>/       Cancelled submissions
@@ -138,11 +150,18 @@ Periwinkle Product Operations/
   stock-requests/_handled/<time>/   The original of each processed request
   log/<time>-<sku>-<event>.json     One file per event, never changed
   views/*.csv                       Tables for Numbers, rebuilt on demand
-  photo-links/<sku>.json            Album/name/date reference only, no image bytes
+  galleries/<sku>.json              Complete source manifest and approved cover metadata
+  gallery-assets/<sku>/             Source originals and generated image bytes
+  gallery-history/<sku>/            Retained revisions and cover evidence
+  migration/                       Root activation/reconciliation receipts
+  Product Photo Inbox/             Optional manual photo collection, UNCONFIRMED area
+  Shortcut Exchange/               Client reference handoff and client-only installers
+  shortcuts/                       Versioned client packages
+  photo-links/<sku>.json            Legacy album/name/date reference only, no image bytes
   photo-pending/<sku>.json          Pending album-name snapshot, then completion marker
   agent/jobs/<sku>.json              Agent submission identity, stage and Shopify/media IDs
   agent/transactions/<uuid>.json     Recoverable before/after row and event intents
-  agent/tmp/                        Atomic metadata staging only, no photo files
+  agent/tmp/                        Mac-only scratch, not required on phones
 ```
 
 File names use the SKU in lowercase, which makes duplicate checks
@@ -158,14 +177,16 @@ submission. Photo links and pending snapshots are also updated during client
 confirmation or recovery. Only one person edits those at a time: the client while it's `NEW`, the
 operator after that.
 
-**Storage:** records are a few hundred bytes each, so thousands take a few MB.
-Photos stay in the Shared Album and never enter this folder.
+**Storage:** JSON records are small, but original photos and generated images
+now live in this folder and consume the client owner's iCloud storage. Shared
+Albums are optional. Gallery metadata and image bytes must be backed up together;
+row/version history inside the same shared folder does not survive its deletion.
 
 ### Record fields
 
 | Table | Fields |
 |---|---|
-| Product row | `sku`, `costPrice`, `sellingPrice`, `productStatus`, `stockStatus`, `shopifyUrl`, `submittedAt`, `publishedAt`, `lastStockUpdateAt`, `operatorNotes` |
+| Product row | `sku`, `costPrice`, `sellingPrice`, `productStatus`, `stockStatus`, `shopifyUrl`, `submittedAt`, `publishedAt`, `lastStockUpdateAt`, `operatorNotes`, optional `weightGrams`/`weightBasis`/`weightSource`, optional `material` |
 | Stock request | `requestId`, `sku`, `requestedStockStatus`, `requestStatus`, `requestedAt`, `processedAt`, `operatorNotes` |
 | Activity log | `timestamp`, `sku`, `eventType`, `previousValue`, `newValue`, `source`, `notes` |
 | Photo link | `version`, `sku`, `albumName`, `photoName`, `photoTakenAt`; intake also sets `source` |
@@ -196,15 +217,14 @@ Log event types: `PRODUCT_SUBMITTED`, `PRICE_CORRECTED`,
   into it changes nothing and is lost on the next refresh. Shortcuts can only
   add rows to Numbers, not read or update them, so a live workbook can't do
   duplicate checks or status changes.
-- **SKU-comment search is not used.** Build 13 can preview a manually linked
-  photo from its Shared Album by name/date. New Product (included in build 19) confirms the
-  posted reference during intake; cross-account matching still needs testing. For an unlinked photo, use the register's
-  submitted date to find photos. See [Next phase](#next-phase).
-- **Posting isn't confirmed.** The record is saved before the Share sheet opens,
-  because Shortcuts can't tell whether the client posted. If the client cancels,
-  the product stays `NEW` with no photos in the album.
-- **Captions don't update.** Shortcuts can't edit an album comment, so the
-  register is the source of truth for prices and links.
+- **Gallery identity still needs human care.** Register shows the cover followed by
+  all current originals. Photos of different physical pieces must not share one
+  SKU; an album caption is not proof. Blocked identities stay blocked until resolved.
+- **Shared Albums are optional.** New intake saves Drive originals before its
+  final submission marker. Interrupted copies need Manage product photos on the
+  same SKU. Legacy album references still require the original asset to exist.
+- **Captions don't update.** The register remains authoritative for prices,
+  weights/material and publication; an old shared caption is not current data.
 - **Sync isn't instant.** A record reaches the other phone once iCloud syncs,
   usually in seconds. Offline, a duplicate check only sees what's on that phone.
 - **Time zone.** Times use the phone's own zone. They're right for Asia/Kolkata
@@ -217,11 +237,10 @@ Log event types: `PRODUCT_SUBMITTED`, `PRICE_CORRECTED`,
   last, so a failure leaves at worst a spare copy. Fix a wrong status with
   [Move a product back](work-on-product.md).
 
-## Next phase
+## Current follow-up
 
-- **Photo lookup by SKU:** a Shared Library was tested and ruled out
-  ([decision 26](../decisions.md#26-stay-with-the-shared-album-not-a-shared-library)), so the
-  album stays. See [Finding photos](improvements.md#finding-photos) for what else could help.
-- **Existing products:** they aren't in the register, so Update Stock doesn't
-  know them. The idea of archiving them and recreating them through this system
-  is still undecided.
+Build 23 installation/material acceptance remains pending on both phones; keep
+minimum build 22 until confirmed. Remaining device checks are recorded in the
+[phone matrix](build-22-phone-tests.md). Prior identity blocks remain separate
+from successful gallery migration. The next resilience task is the
+[backup plan](backup.md); no recurring backup runner has been deployed.

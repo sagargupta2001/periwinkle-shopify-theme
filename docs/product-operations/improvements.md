@@ -1,5 +1,61 @@
 # Shortcut improvements
 
+## Current change tracker
+
+The [Periwinkle Product Operations Change Tracker](https://chatgpt.com/space/page_b947db3db62081918170642a3c4fbc91)
+is the planning tracker for the changes requested on 8 December 2026: the
+client-owned shared operations folder and account-reference migration (C01),
+Home Furnishing category (C02), editable category-default product weights (C03),
+and generated Shopify heroes as product covers (C05). It also tracks complete
+photo galleries, visual browsing, identity reconciliation and the related safety
+backlog as proposed work. Stable C01–C11 entries carry priorities, decisions,
+dependencies and completion checks. Build 22 now implements the generator/helper changes described in the
+[release guide](build-22.md). Signing, migration verification and phone rollout
+remain separate from source implementation.
+
+Keep planning status in that tracker; retain the detailed implementation context
+below and update it alongside the code when work is delivered. The former
+single-original-photo assumption is superseded by the client's multi-photo
+practice. New gallery storage is implemented for the client's shared Drive folder;
+build 22 is active on both accounts and the live gallery migration is complete.
+Build 23 material installation and remaining device tests are still pending.
+
+## Backup and restore resilience — proposed
+
+The [backup plan](backup.md) records the next resilience work: independent,
+versioned snapshots of the complete root, originals/covers/history included,
+with bounded iCloud hydration, integrity manifests, retention, stale/failure
+alerts and an isolated restore drill. Private cutover snapshots are historical,
+not a recurring live-data backup. Destination/credentials, scheduler and restore
+acceptance are pending; no backup job has been deployed. The [from-scratch and
+recovery guide](recovery.md) now matches the client-owned Drive system.
+
+## After launch: capture each product's weight
+
+- [x] **Implement weight entry to Client → New Product and weight correction to Fix
+  Product.** Implemented in the build-22 candidate; phone rollout is pending.
+  Requested by Sagar on 29 November 2026. Home Decor needs individual weights,
+  because its pieces vary substantially. Keep the other approved category
+  defaults unless an individual value is supplied.
+- [x] New entries use item-only grams (decision 44); legacy bases stay unproven.
+  Store a positive numeric value in grams with its
+  basis/source, support grams/kilograms with explicit conversion, and show it
+  in the intake confirmation. Do not silently treat an unknown as zero or a
+  category average as a measured value.
+- [x] Persist weight in the authoritative product/register JSON and activity
+  records; expose a WeightGrams column (and measurement basis) in the generated
+  Product Register CSV/Numbers view and operator details. The sheet is a
+  generated snapshot, so adding a sheet column alone will not persist intake.
+  Preserve older records and represent missing weights explicitly.
+- [x] Include the entered weight and its measurement basis in the copied Shared
+  Album caption. Feed the supplied per-item value into add-products/Shopify,
+  overriding category defaults. Corrections must update current records without
+  relying on an old, uneditable photo caption.
+- [ ] Rebuild/sign the affected Client and Operator shortcuts together, test
+  intake, correction, CSV export, copied caption and older records on iPhone,
+  then arrange reinstall. Keep packed parcel weight/dimensions in the dispatch
+  check: a product weight alone does not establish courier billable weight.
+
 ## Deferred gifting automation
 
 - [ ] **Design a separate gifting automation.** Sagar deferred gifting on
@@ -62,7 +118,7 @@ the job.
 | 12 | **Confirmation screen in New Product:** the SKU, both prices and the photo count, before anything is saved. Warn if the selling price isn't above cost, without blocking it. | The change likely to prevent the most mistakes, such as ₹280 typed for ₹2,800. |
 | 13 | **Ask whether the photos were posted,** and record the answer. | Products with no photos in the album would stand out. Test first whether a shortcut keeps running after the Share sheet is cancelled. |
 | 14 | **A short name for each piece,** such as "teal kantha". | SKUs are hard to recognise in Update Stock and Process Stock Requests. It adds one question for the client, so weigh this against 15. |
-| 15 | **Select one photo in New Product,** not several, or open the camera directly. | The client only sends one original of each piece. See [Finding photos](#finding-photos). |
+| 15 | **Superseded: limit intake to one photo.** | The client supplies several detail photos per piece. Track complete per-SKU galleries and identity confirmation in C04/C07 of the [change tracker](https://chatgpt.com/space/page_b947db3db62081918170642a3c4fbc91). |
 | 16 | Remove `STATUS: NEW` from the caption. | It goes out of date, because a caption can't be edited. |
 | 17 | Consider leaving prices out of the caption. | The register holds them, and they can go out of date in the album too. |
 
@@ -131,8 +187,13 @@ resumes pending confirmation. This replaces the assumption that original file
 names survive upload. Full intake/resume, cross-account and deletion tests
 remain rollout checks. See [Register](register.md#shared-album-photo-links).
 
-The client sends one original photo of each piece, taken on the spot. The operator uses it to make
-the Gemini images, and plans to keep it in Shopify for reference.
+The client supplies multiple source photos of a piece to show its body, border,
+pallu and other details. Intake accepts multiple selections but currently saves
+one photo reference, so a linked preview does not establish the complete gallery.
+The agent uses confirmed source photos to prepare the generated Shopify gallery.
+The [change tracker](https://chatgpt.com/space/page_b947db3db62081918170642a3c4fbc91)
+covers durable source galleries and generated hero covers in the client-owned
+shared folder; these changes have not yet been implemented.
 
 **The album also does a job for the client.** It shows each piece's photo next to its SKU, and the
 client prints that SKU on a label and sticks it on the piece. A replacement has to keep that, so the

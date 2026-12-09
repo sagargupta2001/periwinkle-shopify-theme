@@ -1,5 +1,10 @@
 # Product heroes and category prompts
 
+Use every verified original from the current Drive gallery (`sourceFiles` from
+gallery_ops.py inspect). View those originals before generation and pass their
+local paths as references. Do not ask for pasted images when the complete source
+set is available, or substitute a generated cover for an original.
+
 Use this when preparing product images. Read the matching category section;
 adapt its prompt to the actual source rather than copying product facts from a
 style example. Sagar's standing direction, clarified 24 November 2026, is premium
@@ -165,6 +170,13 @@ product-only photo provides the source-grounded design reference.
 
 ## MIN — miniatures
 
+Prepare two images in order: a clean product hero, then a wider lifestyle image
+that makes the miniature's small scale clear in a tabletop setting. Use the
+PBS-MIN-005 gallery as the established style reference. A close-up detail does
+not replace the lifestyle image.
+
+Hero:
+
 > Create a premium 4:5 product editorial still life of the ACTUAL miniature on
 > a restrained neutral surface with subtle Indian heritage material textures.
 > Preserve every visible component, count, colour, shape and surface detail.
@@ -173,7 +185,28 @@ product-only photo provides the source-grounded design reference.
 > do not add pieces, mechanisms, packaging or misleading full-size context.
 
 Prefer the supplied viewpoint if another angle would require inventing geometry.
-Do not introduce a model/hand or props that assert an unsupported physical size.
+Do not introduce a model or hand.
+
+Lifestyle:
+
+> Create a premium 4:5 lifestyle photograph of the ACTUAL miniature on a warm
+> wooden desk or table, with a plain closed notebook standing to one side and
+> slightly behind it. Use a wider composition than the hero, warm neutral plaster
+> and soft natural window light. Keep the complete miniature unobstructed and
+> sharply focused, visibly smaller than the notebook; keep the notebook softly
+> focused and clearly separate. Preserve every source-visible component, colour,
+> proportion and detail, using the same source-supported product viewpoint.
+> Use the prepared hero for product consistency and PBS-MIN-005 only for scene
+> styling; do not copy another product into the image. Add no other props, text,
+> branding, packaging, hands or people. Do not invent unseen construction.
+
+When measurements are unavailable, the notebook provides illustrative scale,
+not a measured size claim. Do not request dimensions just to prepare this view.
+State in the listing: "Includes one miniature; styling props are not included.
+The lifestyle setting and scale are illustrative, and dimensions have not been
+measured." Include the illustrative-scale qualification in the lifestyle alt text.
+If dimensions are supplied, use them to ground the relative scale and adjust the
+disclosure accordingly. Never infer product dimensions from the shipping weight.
 
 ## HOM — home decor
 
@@ -187,6 +220,18 @@ Do not introduce a model/hand or props that assert an unsupported physical size.
 For functional items, do not invent capacity, unseen openings or how they work.
 Use an existing evidenced viewpoint when the source does not establish the back.
 
+## HFR — home furnishing
+
+Use an interior/product editorial grounded in the actual household textile:
+bedding, a cushion cover, table linen, curtain or rug as evidenced by the client.
+Keep its exact pattern, border, colour placement, texture and supplied piece
+count. Show its intended use only when the product type and construction are
+known. Do not turn an ambiguous fabric panel into a finished furnishing, add
+matching pieces to a set, imply inserts are included, or invent dimensions or
+material/craft claims. Request the missing defining view if necessary. Use a
+complementary evidenced angle for the second view, keeping the textile as the
+clear subject. Its approved hero becomes the Drive gallery cover.
+
 ## Gallery and QA
 
 Order for sarees: finished worn-product hero, side view, back view, then a
@@ -194,8 +239,9 @@ complementary worn detail/view. For other apparel: hero, then a complementary wo
 view with a different pose or drape. A zoomed or cropped repeat of the hero does
 not add a useful second view. Every apparel image must show the finished product on a model.
 For jewellery: face-close-up wearing hero, then product-only aesthetic tabletop
-view. For objects, use the styled hero and a genuine object detail. One source may
-support a hero plus one detail; do not create extra filler views. Preserve useful
+view. Miniatures use the styled hero followed by the tabletop lifestyle image
+described above. Other objects use the styled hero and a genuine object detail.
+One source may support the required two-image set; do not create extra filler views. Preserve useful
 existing supporting images that meet the current imagery rule during corrections.
 Compare the hero against the source for colour, pattern, border, item geometry
 and included pieces, then check pose/anatomy and storefront thumbnail readability.

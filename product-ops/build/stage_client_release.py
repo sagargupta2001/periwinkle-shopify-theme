@@ -9,11 +9,12 @@ import hashlib
 import json
 from pathlib import Path
 
-from build import BUILD, CATEGORIES, CLIENT_MENU, client_bundle, read_folder_reference, read_workflow
-from photo_links import CATEGORY_ALBUMS
+from build import BUILD, CLIENT_MENU, client_bundle, read_folder_reference, read_workflow
+from operations_config import ROOT_NAME
 
 
 def stage(source, destination, folderref):
+    destination = Path(destination)
     expected = {client_bundle({"filename": "manifest"}).name + ".shortcut"}
     files = {file.name: file for file in source.glob("*.shortcut")}
     if set(files) != expected:
@@ -27,6 +28,8 @@ def stage(source, destination, folderref):
         if target.exists() and target.read_bytes() != content:
             raise ValueError(f"A different release already exists at {target}; use a new version folder")
     expected_folder = read_folder_reference(str(folderref))
+    if expected_folder.get("filename") != ROOT_NAME:
+        raise ValueError("Client account reference must select the new Periwinkle Operations folder")
     for name, file in files.items():
         workflow = read_workflow(str(file))
         actions = workflow["WFWorkflowActions"]
@@ -38,60 +41,82 @@ def stage(source, destination, folderref):
     manifest = {"build": BUILD, "role": "client", "files": {
         name: {"bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
         for name, content in sorted(payloads.items())}}
-    album_list = "\n".join(f"• {name}: {CATEGORY_ALBUMS[code]}" for name, code in CATEGORIES)
-    readme = f"""Periwinkle client shortcuts — build {BUILD}
+    # Account-bound installers may be handed off through Shortcut Exchange as
+    # well as the historical shortcuts/version directory.
+    parts = destination.parts
+    breadcrumb = (" → ".join(parts[parts.index(ROOT_NAME):]) if ROOT_NAME in parts else
+                  f"{ROOT_NAME} → shortcuts → {destination.name}")
+    settings_file = (Path(*parts[:parts.index(ROOT_NAME) + 1]) / "settings.json"
+                     if ROOT_NAME in parts else None)
+    active = bool(settings_file and settings_file.exists()
+                  and json.loads(settings_file.read_text()).get("mode") == "active")
+    rollout = ("The shared-folder switch is complete. Register, New Product, Update Stock,\n"
+               "Fix Product and Print Product Label are available in this installed shortcut.\n"
+               "Use Periwinkle Operations for all product work. Replace the installed Client\n"
+               "with this build. Sagar must also update his Client and Operator copies before\n"
+               "material entry begins; older writers do not preserve the new optional field."
+               if active else
+               "Register is available while Sagar finishes the shared-folder cutover. New Product,\n"
+               "Update Stock, Fix Product and Print Product Label require that cutover to be\n"
+               "complete; installing alone does not enable them. Tell Sagar when the Register\n"
+               "check passes. The same installed shortcut supports all menu actions after cutover.\n"
+               "Keep any separate older product-writing tiles unused during the handoff.")
+    launch = ("Start from the Shortcuts app tile. The current shared folder is active."
+              if active else "Start from the Shortcuts app tile. Use the remaining actions only after Sagar\nconfirms cutover is complete.")
+    readme = f"""Periwinkle client shortcut — build {BUILD}
 
 Install on the CLIENT'S iPhone from Files:
-iCloud Drive → Periwinkle Product Operations → shortcuts → {destination.name}
+iCloud Drive → {breadcrumb}
 
-Install the ONE file: Periwinkle - Client.shortcut.
-It contains New Product, Update Stock, Fix Product and Print Product Label as
-its first menu options. No separately installed operation shortcuts are needed.
-Choose one operation per run; launch the same Client shortcut for the next task.
+Install the ONE file: Periwinkle - Client.shortcut. Choose Replace when updating.
+Its first menu offers Register, New Product, Update Stock, Fix Product and
+Print Product Label. One operation runs per launch. This copy is bound to the
+CLIENT account; the operator's testing copy must remain private.
 
-Choose Replace when updating an existing Periwinkle - Client. For the first
-migration, keep the four old operational shortcuts until the new bundle passes
-phone checks. Then remove those old tiles; do not delete the operations folder.
-These files use the supplied CLIENT account folder reference. The operator's
-Client testing copy has the same name but must remain private on their account.
+FIRST CHECK AFTER INSTALLATION
+Open Periwinkle - Client → Register → Find a product → Saree → 1.
+Expect the existing lavender saree: its model cover opens first, then the one
+original photo. Product details show Photos 1 and Cover Approved hero.
+Allow access to the selected shared folder if iPhone asks.
 
-Create these as Shared Albums and invite the operator's Apple Account:
-{album_list}
+{rollout}
 
-New Product: select a category and accept/change its number, enter the prices,
-choose photos, then paste the copied caption into the category's Shared Album
-shown in the notification and post it. The shortcut automatically saves the
-target album's existing photo names before posting. After posting, choose
-Prepare SKU label or Finish for now; it then locates the newly added photo
-and shows it for confirmation. Confirm that photo: its
-actual Shared Album name/date are then saved, including upload-generated UUID
-names. The operator should not search or manually link a new submission.
-No image copy is saved in Drive. If the post is still syncing, use Fix Product
-→ Finish photo linking before creating another product in the same album.
-If Prepare SKU label was chosen, NIIMBOT then opens the PDF;
-tap Add, then Print. Print is manual. Confirm the B1 is connected in NIIMBOT
-and that its label roll matches the current 50 × 30 mm PDF.
-Build 20 prints the SKU on the first line and the selling price below it,
-for example Rs. 3500. Cost price is never printed. Rs. avoids unsupported rupee
-glyphs in the PDF font. Prices must be positive with at most two decimal places.
+New Product: accept/change the suggested category number and item-only weight,
+enter prices and optional Fabric / material, choose every useful photo of ONE physical piece, review them all,
+then confirm the SKU, prices, weight and count. Weight defaults are estimates;
+change them or leave blank if unknown. Home Furnishing (HFR) and Home Decor
+(HOM) have no fixed default. You can enter grams or e.g. 0.5 kg.
 
-Update Stock, Fix Product and Print Product Label: choose a category and
-enter only the number. Dupatta + 4 means PBS-DUP-004. Leading zeros are optional.
-Print Product Label prepares/reprints a label without submitting another product.
-It reads the current register selling price, so reprinting after a price correction
-uses the corrected price. Replace any old physical label when its price changes.
+Fabric / material is optional for every category (cotton, silk-cotton blend,
+wood, metal, etc.). Enter only what is known; leave blank if unknown. No blend
+percentages, purity or allergy-suitability claims are inferred. Register and
+exports show the value. Client → Fix Product → Correct fabric / material can
+correct or clear a NEW product; after work starts ask the operator. Material
+corrections do not alter photos, prices or stock, and do not update Shopify.
+The operator uses the supplied text in the listing description and, where useful,
+the title. Existing material-less records remain valid without a data reset.
 
-Run shortcuts by opening the Shortcuts app and tapping the tile. The previous
-client phone did not reliably start them from a Home Screen icon or widget.
+All original photos are saved in Drive. Shared Album posting is optional.
+If copying stops, use Fix Product → Manage product photos to finish that SKU;
+do not create another product. Photo corrections keep prior revisions and reset
+old generated-image approval. Confirm the physical SKU label before relinking.
 
-Operational records are independent of this installer. Live intake has begun;
-do not reset the register or create another product just to test a label.
-The client has confirmed the previous SKU-only label physically prints on the B1.
-After replacing the shortcut, test the new two-line layout through Print Product
-Label using an existing product; confirm SKU, selling price and size on the paper.
-The build-20 price layout still needs this phone/printer check.
-If products are missing on the operator's phone, open Files → Periwinkle Product
-Operations → register → NEW and let it load/download, then retry the shortcut.
+Register browses current records by status/category or finds an SKU, shows its
+photos/count, prices, weight and current stock/publication status. Once
+prepared, the generated Shopify hero is the recognisable cover; a draft image
+is labelled and does not mean the product is LIVE. Cover index/Problems are
+snapshots refreshed by the operator; Browse/Find reads the current register.
+
+Fix Product can correct a NEW product's prices/weight/material or cancel a wrong SKU.
+After work starts, ask the operator to correct prices or weight. A pending stock
+request must be completed or rejected before submitting another for that SKU.
+
+Print Product Label reads the current register selling price and prepares the
+SKU + price PDF. NIIMBOT Add and Print remain manual; verify the B1/roll and
+actual printed layout. Reprint existing products without another submission.
+Cost price never appears on the label.
+
+{launch} Installing does not reset product data.
 
 Keep this version folder for reinstalling. manifest.json records file hashes.
 """

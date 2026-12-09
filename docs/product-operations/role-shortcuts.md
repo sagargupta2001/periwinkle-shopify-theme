@@ -1,11 +1,19 @@
 # Two role shortcuts
 
-The current Operator release is **build 21**. Its Link or change photo flow
-in Register and Work on Product offers the seven fixed category albums as a
-menu, then the photo chooser, preview and save confirmation. Install it from
-the private **Periwinkle Operator Install - Build 21 - 2026-11-26** iCloud folder
-and choose Replace. Client build 20 remains current and needs no update for
-this change. The following build-20 notes describe the original two-role rollout.
+**Build 23 material update prepared:** [Fabric / material](build-23.md) requires replacing both Sagar role copies and the client’s separately bound Client copy. Build 22 remains the installed predecessor pending confirmation.
+
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
+
+Both current roles are **build 22**. Sagar's private installers are in
+**Periwinkle Install - Sagar**. The client's own-account installer is in
+**Periwinkle Operations → Shortcut Exchange → Ready to Install**. Both are
+already installed; activation requires no replacement. Client adds Register as
+its first option. See [build 22](build-22.md) for complete galleries, weights,
+Home Furnishing and the active-folder evidence.
+
+## Historical build-20/21 rollout
+
+The following menus and installation paths describe the predecessors.
 
 Build 20 packages the existing operations into two self-contained shortcuts.
 Install one tile per role instead of maintaining eight separate operation tiles.
