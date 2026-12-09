@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import fcntl
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -16,10 +17,12 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from read_register import DEFAULT_ROOT, STATUSES, read_register
+from weights import shipping_weight
+from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION
 
-SKU = re.compile(r"PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|JEW)-[0-9]{3,}")
+SKU = re.compile(r"PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|HFR|JEW)-[0-9]{3,}")
 PATCH_KEYS = {"stage", "productId", "variantId", "inventoryItemId", "handle", "imageFileIds",
-              "imageHashes", "inventoryIdempotencyKey", "inventoryInitialized", "lastError", "manualHold"}
+              "imageHashes", "inventoryIdempotencyKey", "inventoryInitialized", "lastError", "manualHold", "sourceGalleryRevision"}
 STAGES = {"awaiting_photo", "photo_received", "images_prepared", "draft_created",
           "inventory_initialized", "media_attached", "ready", "published", "blocked"}
 ROW_FIELDS = {"sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl",
@@ -40,6 +43,32 @@ def digest(data):
 
 def now():
     return datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="seconds")
+
+
+def verify_material_description(row, receipt):
+    """Known client wording must appear in the fresh Shopify description read."""
+    material = row.get("material") or ""
+    if not isinstance(material, str):
+        raise RegisterError("Fabric/material must be optional text")
+    if not material.strip():
+        return
+    description = receipt.get("descriptionHtml")
+    if not isinstance(description, str):
+        raise RegisterError("Read Shopify descriptionHtml to verify the supplied fabric/material")
+
+    class DescriptionText(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.parts = []
+
+        def handle_data(self, data):
+            self.parts.append(data)
+
+    parser = DescriptionText()
+    parser.feed(description)
+    normalize = lambda value: " ".join(value.split()).casefold()
+    if normalize(material) not in normalize(" ".join(parser.parts)):
+        raise RegisterError("Shopify description does not contain the current supplied fabric/material")
 
 
 def money(value):
@@ -121,7 +150,13 @@ class Register:
             self.atomic(relative, payload)
 
     @contextmanager
-    def lock(self):
+    def lock(self, *, staged_gallery_preparation=False):
+        if self.path("settings.json").exists():
+            settings = self.json("settings.json")
+            if settings.get("schemaVersion", 0) >= SCHEMA_VERSION and (
+                    settings.get("rootId") != ROOT_ID or settings.get("mode") not in
+                    (("active", "staging") if staged_gallery_preparation else ("active",))):
+                raise RegisterError("This operations root is staged/incompatible; complete cutover before writing")
         self.path("agent").mkdir(exist_ok=True)
         with self.path("agent/.lock").open("a") as file:
             try:
@@ -165,7 +200,18 @@ class Register:
             candidate = self.json(f"agent/jobs/{key}.json")
             if candidate.get("submittedAt") == row["submittedAt"] and candidate.get("sku") == row["sku"]:
                 job = candidate
-        return {"row": row, "sha256": digest(raw), "path": relative, "job": job}
+        result = {"row": row, "sha256": digest(raw), "path": relative, "job": job,
+                  "shippingWeight": shipping_weight(row)}
+        gallery_path = self.path(f"galleries/{key}.json")
+        if gallery_path.exists():
+            gallery = self.json(f"galleries/{key}.json")
+            if gallery.get("sku") != row["sku"] or gallery.get("submittedAt") != row["submittedAt"]:
+                raise RegisterError("Gallery submission identity differs; reconcile before processing")
+            result["gallery"] = {"sha256": digest(gallery_path.read_bytes()),
+                                 "sourceRevision": gallery.get("sourceRevision", gallery.get("revision")),
+                                 "state": gallery.get("state"), "verification": gallery.get("verification"),
+                                 "imageApproval": gallery.get("imageApproval"), "cover": gallery.get("cover")}
+        return result
 
     def queue(self):
         register = read_register(str(self.root))
@@ -206,6 +252,43 @@ class Register:
         self.stock_ready(row)
         if not isinstance(receipt, dict):
             raise RegisterError("Missing Shopify verification receipt")
+        verify_material_description(row, receipt)
+        # Recovery may temporarily have both old and new rows. Do not call
+        # snapshot() here; verify the journal's row identity against the gallery.
+        current = {"shippingWeight": shipping_weight(row)}
+        gallery_path = self.path(f"galleries/{self.key(row['sku'])}.json")
+        if gallery_path.exists():
+            manifest = self.json(str(gallery_path.relative_to(self.root)))
+            if manifest.get("sku") != row["sku"] or manifest.get("submittedAt") != row["submittedAt"]:
+                raise RegisterError("Gallery submission identity differs")
+            current["gallery"] = {**manifest, "sourceRevision": manifest.get("sourceRevision", manifest.get("revision"))}
+            for asset in manifest.get("sources", []) + manifest.get("generated", []):
+                path = asset.get("path", "")
+                if (not isinstance(path, str) or not path.startswith(f"gallery-assets/{self.key(row['sku'])}/")
+                        or any(part in (".", "..") for part in path.split("/"))
+                        or not self.path(path).is_file() or not asset.get("sha256")
+                        or digest(self.path(path).read_bytes()) != asset["sha256"]):
+                    raise RegisterError("Gallery asset bytes need verification before publication")
+        if "gallery" in current:
+            gallery = current["gallery"]
+            cover = gallery.get("cover") or {}
+            if (gallery.get("state") != "complete" or gallery.get("verification") not in {"confirmed", "client_confirmed"}
+                    or not gallery.get("sources") or len(gallery["sources"]) != gallery.get("expectedCount")
+                    or len(gallery["sources"]) != gallery.get("savedCount")
+                    or gallery.get("imageApproval") != "approved"
+                    or gallery.get("approval", {}).get("scope") == "existing_shopify_cover"
+                    or job.get("sourceGalleryRevision") != gallery.get("sourceRevision")
+                    or not cover.get("mediaId") or receipt.get("featuredMediaId") != cover["mediaId"]):
+                raise RegisterError("Current Drive gallery needs approval and verified Shopify featured media")
+        weight = current["shippingWeight"]
+        if row["sku"].split("-")[1] in {"HOM", "HFR"} and weight["weightGrams"] is None:
+            raise RegisterError("An individual Home Decor/Home Furnishing weight is required before publication")
+        if row.get("weightGrams") not in (None, ""):
+            if (receipt.get("weightUnit") != "GRAMS"
+                    or money(receipt.get("weightGrams", "0")) != Decimal(str(weight["weightGrams"]))):
+                raise RegisterError("Shopify weight does not match the current per-item register value")
+        if not isinstance(receipt, dict):
+            raise RegisterError("Missing Shopify verification receipt")
         try:
             checked = datetime.fromisoformat(receipt["checkedAt"])
             age = datetime.now(timezone.utc) - checked.astimezone(timezone.utc)
@@ -242,6 +325,8 @@ class Register:
             raise RegisterError("Fresh Shopify draft-hold verification is incomplete or mismatches the row")
 
     def transition(self, action, sku, expected, url=None, receipt=None):
+        if self.path("settings.json").exists() and self.json("settings.json").get("fixtureKey"):
+            raise RegisterError("Phone test records cannot enter the agent listing workflow")
         with self.lock():
             if self.pending(sku):
                 raise RegisterError("Recover the pending transaction for this SKU first")
@@ -267,6 +352,11 @@ class Register:
                 after["productStatus"] = "IN_PROGRESS"
                 job = {"version": 1, "sku": row["sku"], "submittedAt": row["submittedAt"],
                        "startedAt": timestamp, "stage": "awaiting_photo"}
+                if "gallery" in snapshot:
+                    if (snapshot["gallery"].get("state") != "complete"
+                            or snapshot["gallery"].get("verification") not in {"confirmed", "client_confirmed"}):
+                        raise RegisterError("Complete the interrupted source gallery before starting")
+                    job["sourceGalleryRevision"] = snapshot["gallery"]["sourceRevision"]
                 event_type, previous, new = "PROCESSING_STARTED", "NEW", "IN_PROGRESS"
             elif action == "hold" and status == "LIVE" and job:
                 self.hold_receipt(row, job, receipt)
@@ -292,6 +382,7 @@ class Register:
                 raise RegisterError("Unsupported transition or product not owned by this agent workflow")
             event = {"timestamp": timestamp, "sku": row["sku"], "eventType": event_type,
                      "previousValue": previous, "newValue": new, "source": "operator",
+                     "writerBuild": BUILD,
                      "notes": "Agent /add-products; transaction " + transaction_id
                               + ("; " + receipt["reason"] if action == "hold" else "")}
             before_bytes = self.path(snapshot["path"]).read_bytes()
@@ -394,6 +485,9 @@ class Register:
         if "imageHashes" in patch and (not isinstance(patch["imageHashes"], list) or
                 any(not isinstance(h, str) or not re.fullmatch(r"[a-f0-9]{64}", h) for h in patch["imageHashes"])):
             raise RegisterError("Image hashes must be SHA-256 values, not image data")
+        if "sourceGalleryRevision" in patch and (not isinstance(patch["sourceGalleryRevision"], str)
+                or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", patch["sourceGalleryRevision"])):
+            raise RegisterError("Invalid source gallery revision")
         with self.lock():
             if self.pending(sku):
                 raise RegisterError("Recover the pending transaction first")
@@ -401,6 +495,8 @@ class Register:
             self.assert_fresh(snapshot, expected)
             if not snapshot["job"]:
                 raise RegisterError("Start this product through the agent helper first")
+            if "sourceGalleryRevision" in patch and patch["sourceGalleryRevision"] != snapshot.get("gallery", {}).get("sourceRevision"):
+                raise RegisterError("Source revision does not match the current gallery")
             if ("productId" in patch and snapshot["job"].get("productId")
                     and snapshot["job"]["productId"] != patch["productId"]):
                 raise RegisterError("Shopify product identity cannot change on retry")

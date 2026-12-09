@@ -1,5 +1,37 @@
 # Installation
 
+**Build 23 material update prepared:** follow [the material release instructions](build-23.md) to replace the same-name Client/Operator files. Existing account references and product data stay intact; device installation is not yet confirmed.
+
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
+
+## Current installation / reinstall
+
+Both parties have build 22 installed, and the client confirmed SAR-001's cover
+and source open in Register. The 8 December activation needs no reinstall.
+If reinstalling, Sagar uses the two files in private **Periwinkle Install - Sagar**;
+the client uses **Periwinkle Operations → Shortcut Exchange → Ready to Install →
+Periwinkle - Client.shortcut**, choosing Replace. Allow Files access if asked.
+Never exchange the two account bindings. The client owns and shares the active
+folder; do not recreate it or run old-folder setup instructions for this rollout.
+
+All originals live in per-SKU Drive galleries. Shared Albums are optional.
+The current startup check reads root ID, schema, active mode, minimum build
+and required shared directories; `agent/tmp` is Mac-only. See
+[build 22](build-22.md) for setup/recovery and remaining device checks.
+
+## New installation or recovery today
+
+Follow [Creating and recovering Periwinkle Operations](recovery.md) for the
+client-owned root, current complete scaffold, SKU high-water marks, staging,
+separate references and activation checks. Then use the current
+[build/sign/package commands](building-and-signing.md#build-all-workflows-from-scratch).
+Gallery bytes now consume the client's iCloud storage, so capacity planning
+must include originals and generated images, not just small JSON files.
+Before relying on a new installation, establish the [backup and restore plan](backup.md).
+The historical instructions below do not apply to the active folder.
+
+## Historical build-20/21 installation (do not use for the current rollout)
+
 **Operator update, 26 November:** Open Files → iCloud Drive →
 **Periwinkle Operator Install - Build 21 - 2026-11-26** →
 **Periwinkle - Operator.shortcut** and choose Replace. Its photo-repair flow

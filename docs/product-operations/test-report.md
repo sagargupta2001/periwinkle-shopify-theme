@@ -1,5 +1,356 @@
 # Test report
 
+## 9 December 2026 PR checkpoint
+
+The bundled Python runtime ran the complete `product-ops/build` unittest suite:
+**139 tests passed**. After extending setup, both folder-setup tests passed again,
+including schema/root/staging/HFR checks, inbox/exchange/gallery directories and
+preservation of existing originals, gallery history and client-reference files.
+Local documentation file links and `git diff --check` pass. These checks do not
+establish phone installation, physical printing or a real backup restore.
+
+MIN-031 and MIN-032 each received explicit approval of their exact final image
+pair, then fresh Shopify reads verified ACTIVE, Online Store publication, prices,
+variant/inventory settings, READY media and featured heroes. Register transitions
+recorded LIVE and the matching approved covers; source originals are retained.
+No next miniature was claimed while preparing this PR at Sagar's request.
+
+The current [recovery guide](recovery.md) documents client-owned setup and image-
+complete restore. The [backup plan](backup.md) is proposed: no scheduler, new
+remote repository or restore drill has been deployed/performed. Build 23 remains
+signed/prepared, with both-phone material installation/acceptance pending; the
+active root's minimum stays 22.
+
+## Drive-native product processing skill
+
+9 December 2026. The skill's opening, source retrieval, resume and advancement
+now use complete verified Drive galleries by default. Ordinary listing review
+requires final generated-image approval, without pasted photos or preview/link
+handoff. A missing/unusable or ambiguous gallery remains an explicit exception;
+existing identity holds are not cleared. Cloud-only files are downloaded before
+asking for sources, and temporary cleanup is recovered from durable originals.
+
+`gallery_ops.py inspect` now returns ordered absolute `sourceFiles` for original
+assets only, alongside source hashes/revision. A new fixture test verifies order,
+readable hashes and exclusion of generated covers. All **35 gallery/migration
+checks pass**. A read-only PBS-SAR-001 inspection resolves its current original
+from Drive and excludes the approved cover. No generation, processing transition,
+product write, shortcut rebuild or Shopify mutation was performed for this skill
+update. Build-23 material phone installation remains separately pending.
+
+## Build 23 optional material implemented and signed
+
+9 December 2026. New Product captures optional fabric/material after weight and
+stores it in submission/current rows, confirmation and copied caption. Register,
+CSV and the searchable index display it. Client NEW/operator any-status corrections
+support confirmation, cancellation and clearing, with valid JSON audit events.
+All row writers retain supplied values; missing legacy material stays unknown.
+The add-products skill requires a labelled description disclosure when supplied,
+uses material in titles when useful and avoids inferred composition/allergy claims.
+Publication rejects a missing/stale material in actual `descriptionHtml`.
+
+The full suite passes **138 checks** (128 prior plus ten material tests). Tests
+execute supplied/blank intake, quoted/backslash text, serializer preservation,
+client/operator correction boundaries, clearing/cancellation, view/CSV and
+publication transitions. Seven packaging checks separately pass after README
+changes. All actions use previously phone-tested identifiers; the new field flow
+itself remains pending phone acceptance.
+
+Both Sagar files (Client 3,839 actions; Operator 4,830) and the client-account
+Client (3,839) are Apple-signed. Their complete decoded graphs match source and
+their distinct account bindings match the retained references. Current iCloud
+installer packages were backed up privately, then replaced with verified build-23
+copies. All **866 baseline product/register/gallery/album/stock JSON files** and
+shared settings remain byte-identical; 149 records and 53 cover links remain.
+The visual index alone was refreshed to show/search optional material.
+
+No Shopify writes or record backfill/reset occurred. Shared minimum build remains
+22 while phone installation is pending. Both phones must replace all writers
+before material use, then minimum build 23 can block stale serializers. See
+[build 23](build-23.md). Private proof:
+`product-ops/local/releases/build-23/verification-receipt.json`.
+
+## All 53 live product galleries and covers migrated
+
+8 December 2026, 23:19 IST. The user completed all 26 LIVE miniature photo saves.
+Each manifest has one original, complete expected/saved counts and the current
+SKU/submission identity. All originals hydrated, hashed and decoded; comparison
+sheets were inspected against the current Shopify heroes. Fresh Shopify reads
+matched all 26 exact single-variant SKUs, LIVE row URLs, ACTIVE products and READY
+featured-media IDs. Their 26 existing covers were attached using scoped approval.
+Source hashes, paths and asset IDs stayed unchanged, as did every business record.
+The complete source audit found no identical-byte assignment across live galleries.
+
+All **53 LIVE products now have verified Drive galleries and Shopify covers**,
+with **62 originals preserved**. The refreshed cover index has 53 approved covers;
+149 register products remain with no reader problems. Eight existing identity
+blocks/draft holds remain unchanged and are outside this LIVE migration. This
+is completion of the live-photo checklist, not a claim of a full device-matrix
+pass. No Shopify mutations, publication changes or installer changes.
+Private evidence: `product-ops/local/releases/build-22/live-product-photo-migration/miniature-covers-20261208-231833/verification-receipt.json` and comparison sheets.
+
+## Five Home Decor galleries and covers verified
+
+8 December 2026, 22:28 IST. At the user's request, PBS-HOM-001–005 received their
+current Shopify featured covers. Fresh reads matched the exact single variant
+SKU, LIVE row URL, ACTIVE product and READY featured-media ID. All five covers
+were downloaded, decoded, inspected and attached using scoped existing-cover
+approval. Six original files (two for HOM-001, one each for HOM-002–005) retained
+their hashes, paths and asset IDs. All business records stayed byte-identical;
+149 products remain, with no reader problems. The refreshed index has 27 linked
+galleries, 36 originals and 27 approved covers. No Shopify mutations or installer
+changes. The checklist records 27 of 53 complete, with 26 miniatures remaining.
+Private evidence: `product-ops/local/releases/build-22/live-product-photo-migration/home-covers-20261208-222731/verification-receipt.json`.
+
+## Completed-product covers linked and phone demo removed
+
+8 December 2026, 21:55 IST. The live-photo Page had 22 products checked Uploaded
+and Linked: seven sarees and five each of SKZ, DUP and JEW. Fresh Shopify reads
+matched each exact SKU, current LIVE URL, ACTIVE product and READY featured-media
+ID. Fifteen missing covers were downloaded, format-checked and attached with
+scoped existing-Shopify-cover approval; the seven matching saree covers and
+manifests were retained. All 30 original hashes/paths and all real product rows,
+prices, stock, submissions and legacy links stayed unchanged. The refreshed
+149-row cover index has 22 approved covers; its eight existing holds remain.
+No Shopify mutations or shortcut rebuilds were needed.
+
+At the user's explicit request, PBS-SAR-067 was removed: the 100/200 NEW demo
+submitted at 21:25:50, with no Shopify URL or matching Shopify listing. Its row,
+submission, gallery, gallery history, four stored image versions (three current
+sources plus the replaced original) and two demo activity entries were removed
+from the shared folder; one deletion audit event remains. All image bytes and
+available records were privately backed up. Three cloud-only history JSON files
+could not be read; their paths/sizes/flags are recorded in the private removal
+plan. No unrelated record was removed or modified. The register is back to 149
+products with zero reader problems.
+
+Evidence: `product-ops/local/releases/build-22/live-product-photo-migration/completed-covers-20261208-215108/verification-receipt.json`, `demo-removal-plan.json` and
+`removed-demo-backup/` (private). The Page checkbox states were preserved.
+
+## Production folder switch completed
+
+8 December 2026, 21:17 IST. The user confirmed the client installed her own-account
+Client role and viewed PBS-SAR-001's cover and original on her phone. He then
+explicitly confirmed old writers stopped/retired and authorized the switch.
+Cutover `04f3cd3395b64f52a60b1d8608c68c09` completed with a private 1,643-file source backup
+and preparation backup. All 149 records compare equal, with zero reader problems
+or pending stock requests; 102 prepared files and 22 galleries/30 originals/seven
+covers retained their hashes. Mac default root resolves to Periwinkle Operations;
+its writer lock accepts active mode and the retired root rejects writes.
+
+All three installed signed files retain their exact hashes. Only installer
+instructions were refreshed for active use; no reinstall or Shopify mutation.
+The earlier full suite passed 127 checks; the updated packaging suite passes
+seven checks, including active versus staged instructions. Remaining functional
+phone cases are still pending in [the matrix](build-22-phone-tests.md).
+Evidence: `product-ops/local/migrations/build-22-cutover-20261208-211117/activation-receipt.json` and `post-activation-check.json`;
+shared `migration/activation.json`. Sections below retain their historical
+pre-activation scope and counts.
+
+## Client account installer prepared from her shared-folder export
+
+8 December 2026. The client saved `Get Contents of Folder.shortcut` in
+`Shortcut Exchange/From Client`. Its single action selects Periwinkle Operations;
+the binding is distinct from Sagar's. The exact signed export was copied privately
+as `client-folderref-build-22.shortcut` and retained with its hash receipt.
+
+The permanent Client role was built and Apple-signed using that client reference.
+The complete decoded 3,678-action graph matches source and contains no fixture
+redirection. Its menu is Register, New Product, Update Stock, Fix Product and
+Print Product Label. The client-only installer is staged at
+**Periwinkle Operations → Shortcut Exchange → Ready to Install**, with README
+and a verified hash manifest. No operator-account installer is in that package.
+
+All **127 automated checks pass**, including the actual handoff breadcrumb and
+first-client-check instructions. Install/replace on her own phone, then use
+Register → Find a product → Saree → 1 to verify the existing model cover and
+one source photo. Her actual phone result is pending. The new root remains
+staging; installing does not activate it or enable New Product/stock/correction
+writers. The same file supports those actions after coordinated cutover. No
+product/gallery data, Shopify state or active Mac root was changed for packaging.
+
+## Seven live saree galleries and covers migrated
+
+8 December 2026. Sagar completed Operator photo preparation for all seven live
+sarees: PBS-SAR-001/002/003/006/007/008/010. All manifests are complete and match
+their original submissions; all JPEGs decode, and duplicate-owner checks pass.
+Original counts are **1, 1, 1, 2, 2, 4, 4**, respectively: **15 originals**.
+
+Fresh Shopify reads verified the exact ACTIVE products, SKUs and READY featured
+media. SAR-001's correct existing cover was retained; the other six current
+featured covers were copied and linked using scoped existing-cover approval.
+Every gallery's source paths and hashes are unchanged. All seven LIVE rows,
+submission markers and Shared Album links remain byte-identical to the old root.
+Saved-manifest viewer execution confirms Approved hero first, then the correct
+original count for each SKU. No Shopify mutation, activation or installer change
+was performed. The checklist is **7 of 53 uploaded and linked**; phone cover
+checks remain unconfirmed. Detailed before/after and preservation receipts are
+stored under ignored `live-product-photo-migration/saree-covers-20261208-181801/`.
+
+## First real Operator migration and existing Shopify cover
+
+8 December 2026. Sagar completed the permanent Operator flow for PBS-SAR-001.
+Its complete manifest has one readable JPEG, 2268 × 4032, with matching SKU and
+original submission identity. Current LIVE row, submission marker and Shared
+Album link remain byte-identical to the original root. The source visually
+matches the lavender body with black-outlined pink motifs in the current cover.
+
+The actual Shopify read verified ACTIVE product `9101775437847`, exact variant
+SKU, and READY featured image `30353183801367`. Its CDN response is JPEG despite
+the PNG URL suffix; bytes were preserved with the correct extension. The cover
+was saved durably, its verification/source hashes archived, and the previous
+manifest retained. `existing_shopify_cover` approval is limited to reusing this
+live cover; it cannot authorize a new generated-gallery publication. Staged Mac
+gallery preparation is explicit; other writer locks remain active-only.
+
+The exact saved manifest executes through the existing viewer with the cover
+first and the original second, no writes, **Photos 1 / Cover Approved hero**.
+Phone confirmation of that cover flow is pending; no installer change is needed.
+The full suite has **126 passing tests**, including stale/wrong-SKU rejection,
+unchanged business/album records, scoped publication rejection, source-edit
+invalidation and retaining a verified cover across preparation reconciliation
+and migration refresh. No Shopify mutation was performed.
+
+## Permanent Sagar role shortcuts and staged photo preparation
+
+8 December 2026. Sagar deleted the Test app tiles and requested permanent Client
+and Operator shortcuts. The normal-name bundles now browse the real staged root;
+Operator's photo-management branch can prepare source galleries there. Other
+writers and register exports require active mode. Staged gallery saves write no
+register rows, submission markers or production activity entries. No Shopify
+change or migration activation was performed.
+
+The explicit preparation-reconciliation command backs up the prior receipt and
+changed handoff/gallery files, validates source submission identity and counts/
+paths/hashes, rejects other record changes and altered immutable assets, and
+accepts only explicit old-client installer deletions absent from both roots.
+Refresh preserves reconciled galleries, including a prepared manifest replacing
+an unchanged legacy source manifest. Source-gallery conflicts stop for review.
+The old root remains authoritative until the actual account checks and cutover.
+
+Automated coverage includes first-gallery saving and replace-one in staging,
+unchanged current records, refused price/weight/status/stock/new-submission and
+export writes, Client Register reads, preparation preservation across refresh,
+changed-submission rejection, row tampering rejection and immutable-file rejection.
+Full suite: **122 tests pass**. Signed workflow graphs/account bindings and copied
+file hashes are checked for the permanent release. Staged preparation itself
+still needs its first phone use; earlier phone passes cover the Test flows.
+
+## Client Register phone pass and installer cleanup
+
+8 December 2026. Sagar confirmed Client Test 4 Register works (P03C).
+Other pending cases retain their individual states in the phone checklist.
+At his request, six superseded private iCloud installation directories and the
+old client-build-20 package in both operations roots were removed after all
+28 files were copied and hash-verified in the ignored local archive
+`product-ops/local/releases/build-22/icloud-installer-cleanup-2026-12-08`.
+Current Client Test 4 and Operator Test 3 exports are consolidated in the private
+iCloud folder **Periwinkle Current Phone Tests - Build 22**. Installed Shortcuts
+app tiles were not changed by this exported-file cleanup. Product data, source
+images, gallery history and folder references were retained. Refresh/reverify
+the staged production copy before cutover, including these installer removals.
+
+The remaining account-reference input is a one-action Get Contents of Folder
+shortcut exported on the client's own iPhone, selecting the shared Periwinkle
+Operations folder. Sagar's binding cannot replace hers. Outstanding phone cases,
+client installation/permissions/two-account sync and coordinated migration
+activation still precede production release.
+
+## Test 3 phone pass and Client Test 4 Register
+
+8 December 2026. Sagar confirmed both Test 3 checks passed: count/inline cover
+display and replacing one source photo. The current PBS-SAR-001 gallery revision
+is `20261208165932911`, with three sources. Photo 1 changed; photos 2/3 retain
+their exact paths and byte hashes. The register row is byte-identical to the
+Test 2 baseline. The prior manifest is archived byte-identically, and the old
+Photo 1 remains. Original submission identity/values agree; its byte equality
+cannot be established without a prior file hash. Cover is null and image approval
+pending after the change. The private receipt is
+`operator-phone-evidence/test-3-display-replace-one.json`.
+
+Client Test 4 renames Product Gallery to **Register**, puts it first in the
+Client menu, and retains Browse/Find plus cover/Problems snapshots. Browse/Find
+read current details and sources without record writes. Two execution tests cover
+these routes; **113 automated tests pass**. Operator Test 3 remains suitable.
+The user reports faster image loading than Shared Albums; no timings were measured.
+Client Register phone verification, remove/add/full replacement, remaining matrix
+and later client-account installation/sync are pending.
+
+## Test 2 initial phone pass and Test 3 photo management
+
+Sagar confirmed both initial phone tests passed and all three images appeared.
+The supplied screenshot shows PBS-SAR-001, NEW/IN_STOCK, cost 100, selling 200
+and 500 g category estimate, submitted 8 December 2026 at 16:16:45 India time.
+Mac inspection confirms the complete manifest (expected/saved 3), three distinct
+valid PNG/JPEG files and matching row/submission. P01–P03 passed on Test 2.
+The private evidence receipt retains the original file hashes for later comparison.
+HEIC, further workflow cases and client-account sync are not established by this.
+
+Test 3 adds current photo count and inline cover status in product details,
+removes the absent-cover popup, and adds replace-one/remove-one/add operations.
+Unchanged source paths/hashes are retained and only new files are copied; prior
+manifests/assets survive, cancelled edits keep approval, and committed source
+changes reset cover approval. Revision/submission checks reject stale commits.
+All 111 automated tests pass, including replacement under both roles, add/remove,
+last-photo pending state, cancellation, concurrent revision changes, retained
+submission/history and accurate displayed counts. At packaging those phone behaviours
+were pending; the later Test 3 results are recorded above. Shared Albums are optional copies for new intake;
+Drive is authoritative, and legacy albums/links remain available.
+
+
+## Build 22 Test 2 startup correction
+
+Sagar reported **A required folder is missing: tmp** during Test 1 startup.
+Mac inspection confirmed agent/tmp exists with its placeholder. Folders named
+`tmp` are excluded from iCloud sync, and the phone workflows never use this
+helper scratch directory. Requiring it in phone preflight was incorrect.
+
+Test 2 removes only that phone requirement and adds Test 2 to the role menus.
+Both corrected Test 2 files are Apple-signed and their decoded action graphs
+and account binding match source; copied hashes are verified in the private
+Test 2 iCloud installation folder. The regression runs startup with no tmp directory, then proves missing shared
+jobs/transactions still stops the flow. All **104 automated tests pass**;
+`git diff --check` passes. P01 was Retest required at packaging time; the later Test 2 phone pass is
+recorded above. The original package checks alone did not establish that pass.
+
+Reference: [iCloud filename exclusion behaviour](https://www.idownloadblog.com/2019/08/06/icloud-drive-file-folder-name-exclusion-list/).
+
+
+## Build 22 operator phone package 8 December 2026
+
+Sagar supplied a one-action Get Contents of Folder export pointing to Periwinkle
+Operations. Both Client Test and Operator Test were built and Apple-signed with
+that operator-account binding. Decoded signed action graphs and binding match
+the generated source exactly. All writes target the isolated testing/build-22
+namespace. No client-account installer has been created from Sagar's binding.
+
+Sagar requested complete testing of both roles on his phone before the client
+call. The [phone checklist](build-22-phone-tests.md) records every case as Pending
+until actual phone and saved-file evidence arrives. Signing is not a phone pass.
+
+## Build 22 implementation candidate 8 December 2026
+
+103 automated tests pass using the bundled Python runtime. `git diff --check`
+passes. Tests cover source-gallery copies/history/submission recovery, optional
+weights and kg conversion, value retention and Shopify receipt mismatch rejection,
+HFR SKU acceptance, root/build/directory guards, stale-row stock safety and oldest
+request selection, source identity/hash/review changes, duplicate assignments,
+cover durability, private snapshot rendering, migration/refresh, activation rollback
+and isolation of Test-shortcut writes. These are generator/fixture results.
+
+Actual migration staging: 1,646 files backed up and copied; original and staged
+registers compare equal at 149 products (53 LIVE, 8 IN_PROGRESS, 88 NEW), no
+pending stock requests or register-reader problems. The Mac write/read probe
+passed. Sagar confirmed the client saw his test folder on her phone. Neither
+proves all new shortcut actions/parameters work on both phones.
+
+New account references, signing, Test-copy installation, phone JPEG/HEIC extension
+handling, full intake/resume/correction/status/stock checks and final cutover are
+pending. No new phone result or actual printer result is claimed. See
+[build 22](build-22.md) for fixture/cutover steps. Installed predecessors remain
+Client 20 / Operator 21; original activity and identity blocks are preserved.
+
+
 ## Shipping averages and draft image holds — 29 November 2026
 
 Fresh Shopify before/after reads verified SAR-004 and SAR-005 changed to DRAFT

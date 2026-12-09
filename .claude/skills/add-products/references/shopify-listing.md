@@ -35,6 +35,13 @@ their actual content before recovering ownership. Ambiguity blocks the SKU.
 - Description: one or two short HTML paragraphs, grounded in the photo and
   client facts. Fabric, dimensions, dye, origin and care claims need evidence;
   leave optional unknowns out instead of guessing.
+- Read optional `material` from the current register row. When supplied, add a
+  clearly labelled Fabric / material line with the client's wording escaped as
+  HTML. Use it in the title where it helps identify the item. Preserve blend
+  wording, uncertainty and component/coating distinctions; never infer exact
+  percentages, purity, certifications, nickel-free or allergy-safe properties.
+  Blank legacy/new values add no material claim. Conflicting composition needs
+  clarification. A supplied material is not an allergy-suitability guarantee.
 - SEO: plain description of 140–155 characters, without price or “buy now”.
   Leave SEO title empty so Shopify uses the product title. Derive the handle
   from the final title and inspect Shopify's actual returned handle.
@@ -85,7 +92,7 @@ per-job idempotency key, and activate inventory at the location when needed.
 Checkpoint inventoryInitialized after success. A resumed ACTIVE listing may have
 sold: never set it back to 1. This skill does not process stock requests.
 
-Use the merchant's category-average shipping weights, supplied 29 November 2026:
+Use the merchant's shipping defaults and per-item overrides, supplied 29 November 2026:
 
 | SKU category | Shipping weight |
 |---|---|
@@ -94,14 +101,29 @@ Use the merchant's category-average shipping weights, supplied 29 November 2026:
 | MIN — Miniatures | 250 g |
 | DUP — Dupattas | 250 g |
 | JEW — Jewellery | 100 g |
-| HOM — Home Decor | Pending; retain existing weight until supplied |
+| HOM — Home Decor | Per-item value required; do not use a category average |
+| HFR — Home Furnishing | Household textiles; individual weight required, no fixed average |
 
-Write these with measurement.weight.value in grams and unit GRAMS. These are
-shipping averages, not measured product dimensions or customer-facing weight
-claims. A later explicit measured shipping weight overrides the average for that
+Write these with measurement.weight.value in grams and unit GRAMS. The category
+defaults are shipping averages, not measured product dimensions or customer-facing
+weight claims. A later explicit measured shipping weight overrides the average for that
 piece. Readymades remain on hold; do not infer a weight for an unmapped category.
+For Home Decor, use the client's explicit weight for that SKU; current supplied
+values and outstanding SKUs are recorded in
+[store status](../../../../docs/store-status.md). Retain an existing verified
+individual value on retries. If missing, report it as pending and obtain it
+before a new Home Decor listing is published; do not invent a weight. Record
+whether a supplied value is item-only or packed when known, and do not assume
+packaging is included. Packed shipment weight and dimensions still need checking
+at dispatch. Build 22 implements optional item-only weight capture and correction;
+use the current register value (snapshot.shippingWeight) over any default. Its
+[phone rollout](../../../../docs/product-operations/build-22.md) remains separate
+from source implementation. For new Drive-backed publication receipts include
+weightGrams/weightUnit and featuredMediaId, bound to the approved current cover.
 
-Attach a premium 4:5 editorial hero plus at least one genuine supporting detail.
+Attach a premium 4:5 editorial hero plus the category's supporting image. Miniatures
+require a wider tabletop lifestyle image with notebook scale context, following
+the MIN prompt; disclose illustrative scale when dimensions are unmeasured.
 For sarees also prepare full-length side and back worn views, with gallery order
 hero, side, back, complementary worn detail/view. Keep the same model and styling;
 source limits for the pallu and rear angle are in the category prompts.
@@ -127,6 +149,10 @@ settings, quantity, the full category image set (at least four for new sarees,
 two for other categories), vendor, taxonomy, applicable
 colour/fabric values, manual collection membership and absence of gift tags or
 gift collections. Pending out-of-stock requests or an OUT_OF_STOCK register row block intake.
+When `material` is present, verify it against the actual Shopify description and
+include that read's `descriptionHtml` in the publication receipt. A title alone
+does not replace the labelled description disclosure. Recheck the current row
+after corrections; preserve the established handle for an existing listing.
 
 After the audited draft is ready, show the final image set and obtain one explicit
 user confirmation before activation/publication. READY_TO_PUBLISH is not approval.

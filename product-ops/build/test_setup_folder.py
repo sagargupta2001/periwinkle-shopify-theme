@@ -14,15 +14,22 @@ class FolderSetup(unittest.TestCase):
 
     def test_recreates_the_entire_empty_operations_structure(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / "Periwinkle Product Operations"
+            root = Path(temporary) / "Periwinkle Operations"
             self.run_setup(root)
             for folder in ["products", "products/_cancelled", "log", "views", "photo-links", "photo-pending", "shortcuts",
-                           "agent/jobs", "agent/transactions", "agent/tmp",
+                           "galleries", "gallery-assets", "gallery-history", "migration",
+                           "Product Photo Inbox/UNCONFIRMED", "Shortcut Exchange/From Client",
+                           "Shortcut Exchange/Ready to Install", "agent/jobs", "agent/transactions", "agent/tmp",
                            "register/NEW", "register/IN_PROGRESS", "register/READY_TO_PUBLISH", "register/LIVE",
                            "register/_replaced", "register/_cancelled", "stock-requests/PENDING",
                            "stock-requests/COMPLETED", "stock-requests/REJECTED", "stock-requests/_handled"]:
                 self.assertTrue((root / folder / "_keep.txt").is_file(), folder)
             self.assertEqual(json.loads((root / "settings.json").read_text())["defaultCurrency"], "INR")
+            settings = json.loads((root / "settings.json").read_text())
+            self.assertEqual(settings["schemaVersion"], 2)
+            self.assertEqual(settings["rootId"], "periwinkle-operations-v2")
+            self.assertEqual(settings["mode"], "staging")
+            self.assertIn("HFR", json.loads((root / "sku-start.json").read_text()))
             self.assertTrue(all(value == 0 for value in json.loads((root / "sku-start.json").read_text()).values()))
 
     def test_rerun_preserves_records_photo_references_and_sku_high_water_marks(self):
@@ -37,6 +44,10 @@ class FolderSetup(unittest.TestCase):
                 "photo-pending/pbs-min-1001.json": '{"state":"pending","beforeNames":"␟existing␟"}',
                 "agent/jobs/pbs-sar-409.json": '{"sku":"PBS-SAR-409","stage":"draft_created"}',
                 "agent/transactions/test.json": '{"state":"pending"}',
+                "galleries/pbs-sar-409.json": '{"revision":"original","cover":{"path":"hero.png"}}',
+                "gallery-assets/source.jpeg": 'original photo bytes',
+                "gallery-history/previous.json": '{"revision":"previous"}',
+                "Shortcut Exchange/From Client/reference.shortcut": 'private client reference',
             }
             for name, content in payloads.items():
                 (root / name).write_text(content)

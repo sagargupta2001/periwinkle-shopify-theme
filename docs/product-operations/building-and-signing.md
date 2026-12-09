@@ -1,9 +1,15 @@
 # Building and signing
 
-The current signed Operator release is **build 21**, staged privately for phone
-installation. It replaces photo-repair album typing with the fixed category menu.
-The client's current signed release remains **build 20**; its price-label phone
-rollout is pending. Preserve build 20 as the Operator predecessor.
+**Build 23 material update prepared:** [Fabric / material](build-23.md) changes both role bundles. Replace every writer before using it; build 22 remains the installed predecessor until phone confirmation. Existing account folder references are reused.
+
+**Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
+
+The current signed roles are **build 22**, installed with distinct client and
+operator account references to the active Periwinkle Operations root.
+Sagar's package is private **Periwinkle Install - Sagar**; the client's package
+is shared **Shortcut Exchange → Ready to Install**. Activation preserved the
+signed files, so neither phone needs a reinstall. Older build commands below
+are historical; current build commands are in [build 22](build-22.md).
 Change the generators, not the installed shortcut: app-only edits disappear on
 rebuild. Every operational workflow can
 be recreated from source plus the two private account-specific folder references.
@@ -15,7 +21,11 @@ See [Recovery](recovery.md) before recreating a deleted operations folder.
 |---|---|
 | `build.py` | Modular operation builders, two role bundles, account binding and Apple signing |
 | `shortcutlib.py` | Plist actions, variables, menus and control flow |
-| `photo_links.py` | Category albums, uploaded-photo confirmation, pending snapshots and previews |
+| `photo_links.py` | Legacy category albums, confirmation and pending snapshots |
+| `drive_galleries.py`, `gallery_ops.py` | Complete Drive originals, manifests, revision edits and durable generated covers |
+| `operations_config.py`, `weights.py` | Shared root/build/category constants and per-item/default weights |
+| `migrate_operations.py`, `prepare_fixture.py` | Verified staged migration/activation and isolated phone fixtures |
+| `visual_register.py` | Derived offline cover index and Problems snapshot |
 | `label_printing.py` | SKU + selling-price PDF generation and NIIMBOT handoff |
 | `setup_folder.py` | Complete folder structure and non-overwriting initial settings/SKU starts |
 | `stage_client_release.py` | Client-only installer package, README and verified hash manifest |
@@ -30,51 +40,55 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Use a Mac with Shortcuts, Python 3, internet for Apple's signing service, and a
-saved reference for each account. From the repo root:
+Current source is **build 23**. Build 22 remains installed until both phones'
+material update is confirmed. Use a Mac with Shortcuts, Python 3 and internet
+for Apple's signing service. For a new system, create/share/scaffold the actual
+client-owned root using [Recovery / setup](recovery.md) first; rerunning setup
+is not a data restore or an activation.
+
+On each account's own iPhone, export a one-action Get Contents of Folder shortcut
+selecting the actual Periwinkle Operations root. Retain the two distinct exports
+privately as shown below. Source code alone cannot reconstruct these bindings.
+From the repository root, choose fresh output directories:
 
 ```bash
-python3 product-ops/build/setup_folder.py
-python3 product-ops/build/build.py product-ops/local/operator-folderref.shortcut product-ops/local/releases/build-21/operator --role operator
+python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-23/operator-new --role all
+python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-23/client-new --role client
 ```
 
-This release produces only **Periwinkle - Operator.shortcut**, bound to the
-operator's account. No Client update is needed for the album-menu change. The
-existing client build-20 package remains valid. For a future Client change,
-build with its own client-folderref.shortcut into a new version directory and
-stage it with the client packaging command below. Never reuse the operator's
-account binding for the client.
+The build-22-named references remain valid for build 23 while that root/account
+is unchanged; recreated roots require fresh exports. `--role all` creates the
+operator account's Client testing bundle and Operator bundle. `--role client`
+creates only the client's own Client bundle. `--role operator` produces only
+Operator. `--only` filters bundle names, not operation names. There are no
+separately installed helper dependencies; operations are inlined into each role.
+The builder signs outputs using Apple's signing service; verify decoded action
+graphs, account binding and output hashes before installation.
 
-`--role operator` produces only Operator; `--role client` produces only Client.
-`--only` filters role bundle names, not operation names. Each operation remains
-an independent builder in source, then is inlined beneath the role's first menu.
-There are no Run Shortcut dependencies or separately installed helpers. See
-[Role shortcuts](role-shortcuts.md) for the menu map and migration checks.
-
-The Operator installer belongs in a **private iCloud Drive folder outside
-the shared operations root**, such as **Periwinkle Operator Install - Build 21 -
-2026-11-26**. Use the canonical filename; no filename aliases are needed.
-Do not distribute this account-bound copy to the client. Keep the preceding
-release privately until the new bundle passes phone checks.
+Keep operator files in private **Periwinkle Install - Sagar**, outside the shared
+root. Retain signed predecessors privately. Current installed tiles keep their
+canonical names; choose Replace rather than creating numbered duplicates.
 
 ## Package the client's file
 
 ```bash
-python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-20/client "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Periwinkle Product Operations/shortcuts/client-build-20" --folderref product-ops/local/client-folderref.shortcut
+python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-23/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-23-new" --folderref product-ops/local/client-folderref-build-22.shortcut
 ```
 
-Only the single signed Client file is accepted. The script decodes it and
-checks its folder binding against the supplied client reference, its current
-build/menu, missing/extra files, unsigned plists and overwriting different
-existing files. It writes README.txt and manifest.json, then verifies copied
-bytes. Use a new release folder for a later build. Operator-account files and
-raw folder references never go into this shared package.
+Use the actual root path. Only the single signed Client file is accepted. The
+packager checks the supplied client binding, current build/menu, missing/extra
+files and signed bytes; a different existing package is never overwritten.
+It writes README.txt and a verified hash manifest. This versioned package can
+be handed off through **Shortcut Exchange → Ready to Install** as described in
+[the handoff](shared-handoff.md). Do not copy raw account references or Operator
+installers into that client package. An active root gives active-use instructions;
+a staged root's README describes the limited pre-activation phase accurately.
 
-The client opens **Files → iCloud Drive → Periwinkle Product Operations →
-shortcuts → client-build-20 → Periwinkle - Client.shortcut** and taps Add Shortcut.
-For future releases choose Replace. During the first migration, keep the four
-old client tiles until phone checks pass, then remove those tiles only.
-Installation never resets the register or changes photo links.
+The client opens the client-bound file from Files and chooses Replace. Sagar
+replaces both his Client and Operator copies. Complete the [build-23 acceptance](build-23.md)
+before raising shared minimumShortcutBuild to 23; source generation/signing is
+not proof of phone installation. These commands rebuild installers, not records,
+photo galleries or a backup. They do not activate a staged folder.
 
 ## Test and install a change
 
@@ -126,9 +140,10 @@ reused only while they still point to the intended folder.
 
 ## Adding an SKU category
 
-Add the code to CATEGORIES and its exact Shared Album name to CATEGORY_ALBUMS,
-create/share that album, then rebuild. An unmapped future category prompts for
-an album name. Set sku-start.json to the highest previously used number when
+Add the code to operations_config.CATEGORIES and, if a legacy album route is
+needed, its exact Shared Album name to CATEGORY_ALBUMS. Drive galleries do not
+require a Shared Album. Create/share an album only for an optional legacy route,
+then rebuild. An unmapped legacy route can prompt for an album name. Set sku-start.json to the highest previously used number when
 numbers already exist outside the register; do not reset it during recovery.
 
 ## Signing

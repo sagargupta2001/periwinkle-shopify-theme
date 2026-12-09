@@ -19,9 +19,17 @@ class PreviewHarness:
         self.root = {"name": "root", "children": children}
         self.variables = dict(variables or {})
         self.outputs, self.searches, self.alerts, self.saves = {}, [], [], []
+        self.alert_details = []
+        self.menu_prompts = []
+        self.moves = []
         self.photos, self.previews = list(photos or []), []
         self.menu_choices = list(menu_choices or [])
         self.exited = False
+        self.answers = list(self.variables.get("answers", []))
+        self.list_choices = list(self.variables.get("listChoices", []))
+        self.photo_selections = list(self.variables.get("photoSelections", []))
+        self.before_menu = None
+        self.clipboard = None
 
     def value(self, item):
         if not isinstance(item, dict):
@@ -64,6 +72,9 @@ class PreviewHarness:
                 a = actions[index]; p = a["WFWorkflowActionParameters"]; name = action_name(a)
                 out = None
                 if name == "choosefrommenu":
+                    if self.before_menu:
+                        self.before_menu(p)
+                    self.menu_prompts.append(self.value(p["WFMenuPrompt"]))
                     _, finish = blocks[index]
                     choice = self.menu_choices.pop(0) if self.menu_choices else p["WFMenuItems"][0]
                     assert choice in p["WFMenuItems"], choice
@@ -77,10 +88,15 @@ class PreviewHarness:
                     condition = p["WFCondition"]
                     if condition == 4:
                         passed = actual == expected
+                    elif condition == 5:
+                        passed = actual != expected
+                    elif condition == 2:
+                        passed = float(actual) > float(expected)
                     elif condition == 99:
                         passed = expected in actual
                     else:
-                        passed = actual is not None if condition == 100 else actual is None
+                        has_value = actual is not None and actual != []
+                        passed = has_value if condition == 100 else not has_value
                     if passed:
                         execute(index + 1, middle if middle is not None else finish, repeat_depth)
                     elif middle is not None:
@@ -101,24 +117,51 @@ class PreviewHarness:
                     continue
                 if name == "file":
                     out = self.root
+                elif name == "documentpicker.open":
+                    out = self.value(p["WFFile"])
+                    for part in self.value(p["WFGetFilePath"]).split("/"):
+                        if not part:
+                            continue
+                        out = next((f for f in (out or {}).get("children", []) if f["name"] == part), None)
                 elif name == "file.getfoldercontents":
                     out = self.value(p["WFFolder"])["children"]
                 elif name == "properties.files":
-                    out = self.value(p["WFInput"])["name"]
+                    value = self.value(p["WFInput"])
+                    prop = lambda item: item.get("extension", "jpg") if p["WFContentItemPropertyName"] == "File Extension" else item["name"]
+                    out = [prop(item) for item in value] if isinstance(value, list) else prop(value)
+                elif name == "date":
+                    out = "2026-12-08T16:00:00.001+05:30"
+                elif name == "calculateexpression":
+                    expression = self.value(p["Input"])
+                    assert re.fullmatch(r"[0-9. +*\-]+", expression), expression
+                    expression = re.sub(r"(?<![\d.])0+(?=\d)", "", expression)
+                    out = eval(expression, {"__builtins__": {}}, {})
+                elif name == "ask":
+                    out = self.answers.pop(0) if self.answers else self.value(p.get("WFAskActionDefaultAnswer", ""))
+                elif name == "text.trimwhitespace":
+                    out = self.value(p["WFInput"]).strip()
                 elif name == "properties.images":
                     photo = self.value(p["WFInput"])
                     key = "name" if p["WFContentItemPropertyName"] == "Name" else "date"
                     out = [item[key] for item in photo] if isinstance(photo, list) else photo[key]
                 elif name == "format.date":
-                    out = self.value(p["WFDate"])
+                    out = {"yyyyMMddHHmmssSSS": "20261208160000001", "yyyyMMddHHmmss": "20261208160000"}.get(p["WFDateFormat"], self.value(p["WFDate"]))
                 elif name == "gettext":
                     out = self.value(p["WFTextActionText"])
+                elif name == "text.changecase":
+                    value = self.value(p["text"])
+                    out = value.lower() if p["WFCaseType"] == "lowercase" else value.upper()
                 elif name == "setvariable":
                     out = self.value(p["WFInput"]); self.variables[p["WFVariableName"]] = out
                 elif name == "text.match":
                     out = re.findall(self.value(p["WFMatchTextPattern"]), self.value(p["text"]) or "")
                 elif name == "text.replace":
-                    out = re.sub(self.value(p["WFReplaceTextFind"]), self.value(p["WFReplaceTextReplace"]), self.value(p["WFInput"]))
+                    find, replacement, value = self.value(p["WFReplaceTextFind"]), self.value(p["WFReplaceTextReplace"]), self.value(p["WFInput"])
+                    if p.get("WFReplaceTextRegularExpression"):
+                        replacement = re.sub(r"\$([0-9]+)", lambda m: r"\g<" + m[1] + ">", replacement)
+                        out = re.sub(find, replacement, value, flags=0 if p.get("WFReplaceTextCaseSensitive", True) else re.I)
+                    else:
+                        out = value.replace(find, replacement)
                 elif name == "text.combine":
                     separator = p.get("WFTextCustomSeparator", "\n") if p.get("WFTextSeparator") == "Custom" else "\n"
                     out = separator.join(self.value(p["text"]) or [])
@@ -130,9 +173,19 @@ class PreviewHarness:
                     value = self.value(p["Input"])
                     out = len(value) if isinstance(value, list) else (0 if value is None else 1)
                 elif name == "detect.dictionary":
-                    out = self.value(p["WFInput"])["data"]
+                    value = self.value(p["WFInput"])
+                    out = json.loads(value) if isinstance(value, str) else value.get("data", value)
                 elif name == "getvalueforkey":
-                    out = self.value(p["WFInput"]).get(p["WFDictionaryKey"], "")
+                    out = self.value(p["WFInput"]).get(self.value(p["WFDictionaryKey"]), "")
+                elif name == "statistics":
+                    def flatten(value):
+                        return [number for item in value for number in flatten(item)] if isinstance(value, list) else [float(value)]
+                    assert p["WFStatisticsOperation"] == "Maximum"
+                    out = max(flatten(self.value(p["Input"])))
+                elif name == "setclipboard":
+                    self.clipboard = self.value(p["WFInput"])
+                elif name == "openin":
+                    out = self.value(p["WFInput"])
                 elif name == "filter.photos":
                     self.searches.append(p)
                     rows = p["WFContentItemFilter"]["Value"]["WFActionParameterFilterTemplates"]
@@ -143,9 +196,16 @@ class PreviewHarness:
                     preview = self.value(p["WFInput"])
                     self.previews.append(preview if isinstance(preview, list) else [preview])
                 elif name == "choosefromlist":
-                    out = self.value(p["WFInput"])[0]
+                    choices = self.value(p["WFInput"])
+                    out = self.list_choices.pop(0) if self.list_choices else choices[0]
+                    assert out in choices
+                elif name == "selectphoto":
+                    out = self.photo_selections.pop(0) if self.photo_selections else []
                 elif name == "setitemname":
-                    out = {"name": p["WFName"], "data": self.value(p["WFInput"])}
+                    value = self.value(p["WFInput"])
+                    if isinstance(value, dict) and "data" in value and "name" in value:
+                        value = value["data"]
+                    out = {"name": self.value(p["WFName"]), "data": value}
                 elif name == "documentpicker.save":
                     out = self.value(p["WFInput"])
                     path = self.value(p["WFFileDestinationPath"])
@@ -159,25 +219,52 @@ class PreviewHarness:
                     file = next((f for f in folder["children"] if f["name"] == parts[-1]), None)
                     if file is None:
                         file = {"name": parts[-1]}; folder["children"].append(file)
-                    file["data"] = json.loads(out["data"])
+                    try:
+                        file["data"] = json.loads(out["data"]) if isinstance(out["data"], str) else out["data"]
+                    except json.JSONDecodeError:
+                        file["data"] = out["data"]
+                elif name == "file.move":
+                    item, target = self.value(p["WFFile"]), self.value(p["WFFolder"])
+                    def detach(folder):
+                        if any(child is item for child in folder.get("children", [])):
+                            folder["children"] = [child for child in folder["children"] if child is not item]
+                            return True
+                        return any(detach(child) for child in folder.get("children", []))
+                    assert detach(self.root)
+                    target["children"].append(item)
+                    self.moves.append(item["name"])
                 elif name == "alert":
                     self.alerts.append(self.value(p["WFAlertActionTitle"]))
+                    self.alert_details.append({"title": self.value(p["WFAlertActionTitle"]), "message": self.value(p["WFAlertActionMessage"])})
+                elif name == "exit":
+                    self.exited = True
+                    raise StopIteration()
                 else:
                     raise AssertionError(f"Unexpected executed action: {name}")
                 self.outputs[p["UUID"]] = out
                 index += 1
-        execute(0, len(actions))
+        try:
+            execute(0, len(actions))
+        except StopIteration:
+            pass
 
 
 class PhotoLinks(unittest.TestCase):
-    def test_new_product_saves_reference_before_sharing_without_another_photo_picker(self):
+    def test_new_product_saves_complete_drive_gallery_before_optional_sharing(self):
         actions = new_product({"filename": "test"}).actions
         share = next(i for i, a in enumerate(actions) if action_name(a) == "share")
-        writes = [i for i, a in enumerate(actions) if action_name(a) == "documentpicker.save"
-                  and a["WFWorkflowActionParameters"]["WFFileDestinationPath"]["Value"]["string"].startswith("photo-links/")]
-        self.assertTrue(any(i < share for i in writes))
-        self.assertTrue(any(i > share for i in writes))
-        self.assertNotIn("choosefromlist", [action_name(a) for a in actions[:share]])
+        writes = [(i, a["WFWorkflowActionParameters"]["WFFileDestinationPath"]["Value"]["string"])
+                  for i, a in enumerate(actions) if action_name(a) == "documentpicker.save"]
+        asset_paths = [i for i, a in enumerate(actions) if action_name(a) == "gettext"
+                       and a["WFWorkflowActionParameters"]["WFTextActionText"]["Value"]["string"].startswith("gallery-assets/")]
+        self.assertTrue(asset_paths and all(i < share for i in asset_paths))
+        self.assertTrue(any(i < share and path.startswith("galleries/") for i, path in writes))
+        marker = next(i for i, path in writes if path.startswith("products/"))
+        gallery = next(i for i, path in writes if path.startswith("galleries/"))
+        row = next(i for i, path in writes if path.startswith("register/NEW/"))
+        self.assertLess(row, gallery)
+        self.assertLess(gallery, marker)
+        self.assertNotIn("filter.photos", [action_name(a) for a in actions])
 
     def test_intake_automatically_saves_first_photo_reference_for_every_category(self):
         self.assertEqual(set(CATEGORY_ALBUMS), {code for _, code in CATEGORIES})

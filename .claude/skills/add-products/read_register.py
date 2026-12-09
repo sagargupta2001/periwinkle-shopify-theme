@@ -12,8 +12,11 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
-DEFAULT_ROOT = "~/Library/Mobile Documents/com~apple~CloudDocs/Periwinkle Product Operations"
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "product-ops/build"))
+from operations_config import operations_root
+DEFAULT_ROOT = operations_root()
 STATUSES = ["NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE"]
 RECORD_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.json$")  # The same names the shortcuts accept
 SKIPPED = {"_keep.txt", ".DS_Store"}

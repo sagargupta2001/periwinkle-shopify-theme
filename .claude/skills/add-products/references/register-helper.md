@@ -44,8 +44,9 @@ patch register fields through the checkpoint command.
 
 Jobs live in agent/jobs/<sku>.json. A fresh queue resumes only a job matching the
 current row's submission identity; unrelated operator-owned IN_PROGRESS rows are
-not automatically adopted. Missing source files on resume mean requesting only
-the unfinished SKU's photo again. Verified existing Shopify media can be reused.
+not automatically adopted. On resume, recover missing temporary originals from
+the current durable Drive gallery before requesting user help. Verified existing
+Shopify media can be reused. Only a missing/unusable durable source needs repair.
 A completed published job moved back by an operator is reported for explicit
 rework; it is not automatically republished by a later default batch.
 
@@ -91,6 +92,21 @@ Save this JSON from the actual final Shopify read/checks, with real values:
   "contentVerified": true
 }
 ```
+
+For a Drive-backed product, also record the actual `featuredMediaId`; it must
+match the approved durable hero, and the job's `sourceGalleryRevision` must match
+the current source revision. The helper rechecks every durable source/generated
+asset hash. A supplied per-item weight requires actual `weightGrams` and
+`weightUnit: "GRAMS"` from the final Shopify read. HOM/HFR cannot publish without
+an individual value. `snapshot.shippingWeight` resolves per-item overrides and
+legacy category estimates without rewriting unknown register weights.
+
+Build 23 adds optional `row.material` text. Existing missing/blank values remain
+unknown; transitions retain a supplied value. If material is supplied, include
+the actual final Shopify `descriptionHtml` in the receipt. The helper checks its
+visible, entity-decoded text contains the current material wording (ignoring
+case/whitespace); a stale or missing disclosure rejects publication. This check
+does not establish purity, blend percentages or allergy suitability.
 
 The example is documentation, not a ready-to-use verification. Use a timezone-aware
 checkedAt from the current check (valid for ten minutes), exact row SKU/prices,

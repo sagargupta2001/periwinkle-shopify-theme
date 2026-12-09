@@ -4,27 +4,305 @@ A living snapshot of the Periwinkle store: what is still open before and after
 launch, and how the store is set up today. Rewrite it as things change. For
 *why* the store is set up this way, see [decisions.md](decisions.md).
 
-Last updated: 29 November 2026 (28 live launch products; SAR-004/005 held as drafts;
+Last updated: 9 December 2026 (55 live products; SAR-004/005 held as drafts;
 older findings below retain their stated audit dates).
+
+Build 23's optional Fabric / material update is implemented, tested (138 checks),
+Apple-signed and staged for both accounts. Device installation/material acceptance
+are pending. At that build handoff, the 149 records, 53 LIVE galleries/covers
+and shared settings were unchanged; no material was inferred/backfilled and
+Shopify was not modified by the build update.
+All writers must update before recording material, then the shared minimum build
+must be raised to 23 after both-phone confirmation. See
+[build 23](product-operations/build-23.md).
+
+Product operations build 22 is active in the client-owned **Periwinkle
+Operations** shared folder as of 8 December, 21:17 IST. The client confirmed
+SAR-001 cover/original viewing; Sagar authorized switching after old writers were
+retired. Both installed roles and Mac helpers use the new root without a
+reinstall. The cutover preserved 149 records, 22 galleries, 30 originals and seven
+covers; the old folder is a retired archive, with private backups retained.
+No Shopify data changed. The [release guide](product-operations/build-22.md)
+records activation evidence and the remaining phone-test cases.
+
+By 21:55 IST, all 22 completed photo migrations had their current Shopify hero
+linked as the Register cover: seven sarees and five each of SKZ, DUP and JEW,
+with all 30 originals preserved. The explicit client-phone demo PBS-SAR-067
+was removed from the shared register, including its gallery/images; readable
+files were backed up privately. The active register again has 149 records.
+Shopify listings were unchanged by this cover/demo cleanup.
+
+By 22:28 IST, PBS-HOM-001–005 had verified Drive galleries and current Shopify
+covers linked, preserving their six originals. Photo migration stands at
+27 of 53 live products, 36 originals and 27 covers; 26 miniatures remain.
+The 149 register rows and Shopify listings were unchanged by this cover linking.
+
+At 23:19 IST on 8 December, live-product photo migration completed: all 53 LIVE
+products have verified Drive galleries and current Shopify covers, with 62
+originals preserved. The final 26 miniature originals and covers passed checks.
+The register remains at 149 products. No Shopify listings, prices, stock or
+publication states changed; separate identity blocks/draft holds remain intact.
+
+The 9 December miniature batch is MIN-031–066, frozen as 34 eligible products:
+031–035, 037–048 and 050–066. MIN-036/049 stay blocked for missing source photos.
+All eligible SKUs have linked complete Drive gallery manifests. PBS-MIN-031 is
+LIVE after approval of its exact hero/notebook lifestyle pair. “Burgundy Oval
+Miniature Table with Curved Legs” is ₹500 selling / ₹350 cost, stock one and
+250 g shipping estimate. Fresh Shopify verification confirmed ACTIVE and Online
+Store publication, correct fields and both READY images with the hero featured.
+The Register recorded LIVE; its approved durable cover matches Shopify and the
+original is retained. [View MIN-031](https://periwinklebysherry.com/products/burgundy-oval-miniature-table-with-curved-legs).
+
+PBS-MIN-032 is LIVE after approval of its exact piano-and-bench hero and notebook
+lifestyle pair. “Black Miniature Piano with Pink Bench” is ₹750 selling / ₹250
+cost, stock one and 250 g shipping estimate. Fresh Shopify verification confirmed
+ACTIVE and Online Store publication, both READY images and the correct featured
+hero, variant/settings and Miniatures membership. Its durable approved cover
+matches Shopify; the original is retained. [View MIN-032](https://periwinklebysherry.com/products/black-miniature-piano-with-pink-bench).
+
+Thirty-two eligible products remain, with MIN-033 next. At Sagar's request,
+product processing is deferred here while the operations PR is prepared;
+MIN-033 has not been claimed. MIN-036/049 remain blocked. Cover completion is
+explicit in the skill; no separate manual linking step is needed. The visual
+Register was refreshed; later iCloud source-download delays are recorded without
+removing galleries or changing their status. Recovery/scaffolding docs now cover
+the client-owned Drive root; [backup recommendations](product-operations/backup.md)
+are documented, with scheduling/remote backup/restore acceptance not yet deployed.
+
+The 8 December five-saree batch is SAR-009–013. SAR-009 remains IN_PROGRESS
+with agent stage blocked because Sagar cannot find its album source images; await
+confirmed usable photos and do not revisit it within this batch. SAR-010 is LIVE.
+PBS-SAR-011 is IN_PROGRESS with agent stage blocked at ₹13,999 selling / ₹9,000
+cost: its eight supplied photos are all album-labelled SAR-011 but show two
+visually distinct design groups. Await client verification against the physical
+piece and its label; do not infer either group belongs to SAR-012. No current or
+legacy Shopify SKU match was found. SAR-012/013 remain NEW until their
+turns. The frozen batch record is retained in ignored local processing metadata.
+
+On 8 December, PBS-SAR-010 completed intake after Sagar approved its exact
+four-image gallery (“Approved”). Shopify ACTIVE and Online Store publication true
+were verified; POS publication is false. The helper recorded LIVE at 12:08:01 IST.
+“Blue Violet Motif Saree with Teal Floral Pallu” is ₹13,000 selling / ₹9,000 cost,
+stock one, 500 g shipping weight, with Blue category value and Periwinkle Sarees
+membership. Four READY media are ordered hero, side, back, seated worn view; hero
+is featured. Product URL:
+https://periwinklebysherry.com/products/blue-violet-motif-saree-with-teal-floral-pallu.
+The archived legacy PBS/sar/010 remains unchanged. The fresh 53-product active
+catalogue audit found no duplicate titles, descriptions or SKUs, no blank product
+types/SKUs, correct category shipping defaults and no missing Home Decor weights.
+No pending transaction or out-of-stock request affected SAR-010 at publication.
+Approval, ordered hashes, media IDs and verification receipt remain local; completed
+job source/generated workspace images were cleaned after verification. Physical
+label printing and dispatch weight/dimensions checks remain client actions.
+
+On 8 December, PBS-SAR-008 completed intake after Sagar approved its exact
+four-image gallery (“Approved”). Shopify ACTIVE and Online Store publication true
+were verified; POS publication is false. The helper recorded LIVE at 11:41:27 IST.
+“Slate Grey Motif Saree with Multicoloured Pallu” is ₹24,000 selling / ₹19,000 cost,
+stock one, 500 g shipping weight, with Grey category value and Periwinkle Sarees
+membership. READY images are ordered hero, side, back, seated worn view; hero is
+featured. The side view was corrected to keep triangular teeth on the grey body
+border and plain dark edging on the patterned pallu; fringe is confined to its
+terminal edge. Product URL:
+https://periwinklebysherry.com/products/slate-grey-motif-saree-with-multicoloured-pallu.
+The archived legacy pbs/sar/008 remains unchanged. The fresh 52-product active
+catalogue audit found no duplicate titles, descriptions or SKUs, no blank product
+types/SKUs, correct category shipping defaults and no missing Home Decor weights.
+No pending transaction or out-of-stock request affected SAR-008 at publication.
+Approval, ordered hashes, media IDs and verification receipt are retained locally;
+temporary workspace source/generated images were cleaned after verified publication.
+Physical label printing and dispatch weight/dimensions checks remain client actions.
+
+On 5 December, PBS-SAR-007 completed intake after Sagar approved its exact
+four-image gallery (“Approved”). Shopify ACTIVE and Online Store publication true
+were verified; POS publication is false. The helper recorded LIVE at 13:53:59 IST.
+“Royal Blue Motif Saree with Red Floral Pallu” is ₹13,000 selling / ₹9,000 cost,
+stock one, 500 g shipping weight, with Blue/Red category values and Periwinkle
+Sarees membership. READY images are ordered hero, side, back, seated worn view;
+hero is featured. The initial reversed pallu layout was rejected and corrected
+before deriving final images; the approved pallu ends in red. Product URL:
+https://periwinklebysherry.com/products/royal-blue-motif-saree-with-red-floral-pallu.
+The fresh 51-product active catalogue audit found no duplicate titles, descriptions
+or SKUs, no blank product types/SKUs, correct category shipping defaults and no
+missing Home Decor weights. This invocation covered only SAR-007. Its preflight
+found 97 queued products, so 96 remain after this publication, including the four
+existing blocked miniature jobs; SAR-004/005 remain on manual hold. Preflight found
+no pending transactions/stock requests or register problems. Approval, ordered
+hashes, media IDs and verification receipt are retained locally; temporary
+workspace image copies were cleaned after verified publication. Physical label
+printing and dispatch weight/dimensions checks remain client actions.
+
+On 5 December, PBS-SAR-006 completed intake after Sagar approved its exact
+four-image gallery (“Approved”). Shopify ACTIVE and Online Store publication
+true were verified; POS publication is false. The register helper recorded LIVE
+at 12:44:34 IST. “Black Motif Saree with Deep Red Paisley Pallu” is ₹15,999 selling /
+₹9,000 cost, stock one, 500 g shipping weight, with Black/Red category values and
+Periwinkle Sarees membership. READY images are ordered hero, side, back, seated
+worn view, with the hero featured. Product URL:
+https://periwinklebysherry.com/products/black-motif-saree-with-deep-red-paisley-pallu.
+The archived historical PBS-SAR-006 remains unchanged. The fresh 50-product active
+catalogue audit found no duplicate titles, descriptions or SKUs, no blank product
+types/SKUs, correct category shipping defaults and no missing Home Decor weights.
+The remaining queue is 82 products, including the four existing blocked miniature
+jobs; SAR-004/005 remain on manual hold. This invocation covered only SAR-006.
+Approved-gallery evidence, IDs, hashes and publication receipt are retained locally;
+temporary source/generated workspace image copies were cleaned after verification.
+Physical label printing and dispatch weight/dimensions checks remain client actions.
+
+PR #33 is merged (1272c1a). Fresh MAIN theme file reads and its mobile rendering
+verified the launch menus/homepage/header changes deployed. Razorpay is active
+with test mode **off**, saved and rechecked after reload; automatic capture is
+configured. PBS1003 on 30 November passed live payment and refund processing:
+test:false, successful non-manual Razorpay SALE and REFUND of ₹1,499, Shopify
+REFUNDED and FULFILLMENT_NOT_REQUIRED. MIN-003 available stock went 1 → 0 → 1.
+Sagar confirmed order-email inbox receipt and refund-initiation emails from
+Shopify and Razorpay. Actual buyer payment-account credit and merchant settlement
+remain unverified. PBS1003 imported into Shiprocket as prepaid ₹1,499 with the
+Bengaluru pickup and no AWB. With Sagar's explicit approval, cancelled that
+unshipped entry only in Shiprocket; CANCELED and success toast verified. Channel
+cancellation was unchecked; Shopify remains REFUNDED/cancelledAt:null, stock 1.
+Actual shipping/returns remain untested. Store-credit visibility/spend
+is enabled, seven-day return rules are configured, and self-serve Return/Cancel
+buttons remain off. Shopify now reports sender-domain **Authenticated**, managed
+by GoDaddy, with DNS records updated globally. Notifications shows
+support@periwinklebysherry.com with no earlier Unverified warning or resend
+prompt. Public DNS reads verified all six required CNAME targets; Microsoft MX,
+root SPF and DMARC remain present. Order-confirmation and refund-initiation
+notification receipt are verified; tracking notification delivery remains untested.
+Shiprocket is now accessible after Sagar logged in on 30 November. The Periwinkle
+Shopify channel is Connected/enabled with all-unfulfilled-order fetching and a
+recent order sync; wallet displays ₹500. Sagar confirmed Bengaluru 560066 as the
+dispatch origin. Sagar saved/verified “Periwinkle Bengaluru Warehouse”; fresh
+Shiprocket UI shows VERIFIED, active and Pickup Available. Bengaluru is now
+PRIMARY after “Primary Address Updated”; Cuttack is retained as a secondary pickup.
+KYC approval is unconfirmed because the homepage
+marks Complete KYC as Completed but the detailed page opens its initial GST
+registration form; Sagar reports the client's GST verification is ongoing.
+Rechecked 3 December: the same conflict persists. Sagar requested the Aadhaar
+route; its visible “No, I don't have a GST Number” option remains available.
+The page is open for the correct account proprietor to complete verification;
+no Aadhaar/OTP was entered and no KYC submission was performed by the agent.
+Billing has a saved payment method and paid bills, but shows
+an India billing-address-format warning.
 
 SAR-004 and SAR-005 are DRAFT and verified unavailable on the Online Store at
 the client's request, pending refined images. The register records them as
 IN_PROGRESS with manual holds, excluded from default batches until explicitly
 resumed. Existing images, links, original publication times, prices and stock
-were preserved. The current saleable launch set is 28: three Sarees and five
-each of Salwar Suit Sets, Dupattas, Jewellery, Home Decor and Miniatures.
+were preserved. The current saleable set is 53: seven Sarees, twenty-six Miniatures
+and five each of Salwar Suit Sets, Dupattas, Jewellery and Home Decor.
 
-Shipping averages supplied by Sagar were applied and read back on all 25
-non-Home-Decor launch variants, including the two draft sarees:
+On 2 December, PBS-MIN-006, PBS-MIN-008–014, PBS-MIN-017–018 and PBS-MIN-020–030 completed intake through
+approval, Online Store publication and logged register LIVE transitions. All have
+a verified hero followed by a notebook tabletop lifestyle image and 250 g shipping
+weight. The miniature prompt now requires this two-image approach and disclosure
+of illustrative scale when dimensions are unmeasured. MIN-009 is ₹650 for its
+three-piece vase set; MIN-010 is ₹400 for its pair. MIN-013 is ₹950, cost ₹650,
+stock one, with the approved desk gallery and hero featured. The fresh 49-product
+active-catalogue audit found no duplicate titles, SKUs or descriptions, no blank
+product types/SKUs, correct category averages and no missing Home Decor weights.
+
+Blocked products stay IN_PROGRESS in the register with blocked agent jobs and
+saved reasons; future batches must report and skip them until resolved:
+
+- PBS-MIN-007: album photo duplicates MIN-006; await client photo/SKU correction.
+- PBS-MIN-015: album photo duplicates MIN-013; await client photo/SKU correction.
+- PBS-MIN-016: source photo cannot be found; await a confirmed usable photo.
+- PBS-MIN-019: source photo unavailable in the album; await a confirmed usable photo.
+- PBS-MIN-036: user cannot find its source image in the album; await the client’s
+  confirmed usable photos. Blocked on 9 December 2026; resume after resolution.
+- PBS-MIN-049: source image is also missing from the album; await the client’s
+  confirmed usable photos. Blocked on 9 December 2026; resume after resolution.
+- PBS-SAR-009: source images cannot be found in the album; await confirmed usable photos.
+- PBS-SAR-011: mixed-looking design groups under one album SKU; await verified physical-product/photo-gallery identity.
+
+PBS-MIN-014 is LIVE after approval: white miniature display cabinet, ₹2,100
+selling price / ₹1,200 cost, stock one, 250 g shipping weight, hero then notebook
+lifestyle images READY, correct hero featured, and Online Store publication true.
+The helper recorded LIVE. PBS-MIN-017 is also LIVE after approval: brown miniature
+rocking chair, ₹925 selling price / ₹461 cost, stock one, 250 g shipping weight,
+hero then notebook lifestyle images READY, correct hero featured and Online Store
+publication true. PBS-MIN-018 is also LIVE after approval: rustic house miniature
+with grey tiled roof, ₹650 selling price / ₹345 cost, stock one, 250 g shipping
+weight, approved hero then notebook lifestyle images READY, correct hero featured
+and Online Store publication true. The helper recorded LIVE. PBS-MIN-020 is
+also LIVE after approval: red typewriter-shaped decorative
+miniature, ₹2,200 selling price / ₹1,200 cost, stock one, 250 g shipping weight,
+approved hero then notebook lifestyle images READY, correct hero featured and
+Online Store publication true. The helper recorded LIVE. PBS-MIN-021 is
+also LIVE after approval: cream miniature vase with blue fish
+motif, ₹499 selling price / ₹350 cost, stock one, 250 g shipping weight, hero then
+approved notebook lifestyle images READY, correct hero featured and Online Store
+publication true. The helper recorded LIVE. PBS-MIN-022 is also LIVE after approval:
+cream floral cat teapot miniature, ₹625 selling price / ₹350 cost, stock one,
+250 g shipping weight, approved hero then notebook lifestyle images READY,
+correct hero featured and Online Store publication true. The helper recorded LIVE.
+PBS-MIN-023 is also LIVE after approval: pale blue ornate
+display cabinet miniature, ₹2,200 selling price / ₹1,150 cost, stock one, 250 g
+shipping weight, approved hero then notebook lifestyle images READY, correct hero
+featured and Online Store publication true. The helper recorded LIVE. PBS-MIN-024
+is also LIVE after approval: brown hutch cabinet miniature
+with clear-front upper doors, ₹1,658 selling price / ₹843 cost, stock one, 250 g
+shipping weight, approved hero then notebook lifestyle images READY, correct hero
+featured and Online Store publication true. The helper recorded LIVE. PBS-MIN-025
+is also LIVE after approval: brown tree-house miniature with
+turquoise door, ₹1,550 selling price / ₹875 cost, stock one, 250 g shipping weight,
+approved hero then notebook lifestyle images READY, correct hero featured and
+Online Store publication true. The helper recorded LIVE. PBS-MIN-026 is
+also LIVE after approval: bridge and pavilion miniature set
+of three. Sagar confirmed ₹725 covers one bridge and two pavilions (₹500 cost),
+stock one set, 250 g shipping weight, approved hero then notebook lifestyle images
+READY, correct hero featured and Online Store publication true. The helper recorded
+LIVE. PBS-MIN-027 is also LIVE after approval: blue and white
+building miniature set of seven. Sagar confirmed ₹650 covers all seven pieces
+(₹400 cost), stock one set, 250 g shipping weight, approved hero then notebook
+lifestyle images READY, correct hero featured and Online Store publication true.
+The helper recorded LIVE. PBS-MIN-028 is also LIVE after approval:
+vintage-style miniature set of four. Sagar confirmed ₹550 covers the camera,
+fan, gramophone and lamp (₹400 cost), and identified the black-and-silver piece as
+a camera. Stock one set, 250 g shipping weight, approved hero then notebook lifestyle
+images READY, correct hero featured and Online Store publication true. The helper
+recorded LIVE. PBS-MIN-029 is also LIVE after approval:
+reddish-brown sideboard miniature, ₹2,600 selling price / ₹1,300 cost, stock one,
+250 g shipping weight, approved hero then notebook lifestyle images READY, correct
+hero featured and Online Store publication true. The helper recorded LIVE.
+PBS-MIN-030 is also LIVE after approval: reddish-brown hutch
+miniature with crescent details, ₹2,400 selling price / ₹1,449 cost, stock one,
+250 g shipping weight, approved hero then notebook lifestyle images READY, correct
+hero featured and Online Store publication true. The helper recorded LIVE. The
+requested intake through MIN-030 is complete; blocked jobs above await corrections.
+
+Shipping averages supplied by Sagar are applied to all 46 non-Home-Decor
+launch variants below, including the two draft sarees:
 
 | Category | Average shipping weight | Products updated |
 |---|---|---|
 | Sarees | 500 g | 5 |
 | Salwar Kameez | 750 g | 5 |
-| Miniatures | 250 g | 5 |
+| Miniatures | 250 g | 26 |
 | Dupattas | 250 g | 5 |
 | Jewellery | 100 g | 5 |
-| Home Decor | Pending; existing weights retained | 0 |
+| Home Decor | Individual weights; see below | 5 of 5 |
+
+Individual Home Decor weights supplied and read back from Shopify on 29 November
+and 2 December (HOM-001/005 supplied on 2 December):
+
+| SKU | Weight |
+|---|---|
+| PBS-HOM-001 | 1,000 g |
+| PBS-HOM-002 | 850 g |
+| PBS-HOM-003 | 750 g |
+| PBS-HOM-004 | 1,000 g |
+| PBS-HOM-005 | 1,000 g |
+
+Use individual values for Home Decor, not a category average. HOM-001 and
+HOM-005 previously had zero weight; both were updated to 1,000 g on 2 December.
+Fresh before/after reads verified their prices, costs, stock, tracking/shipping
+settings, gallery IDs/order, original publication times and Online Store
+publication were preserved. Packaging inclusion is unconfirmed: confirm packed
+weight and dimensions before courier booking. Post-launch client weight intake,
+register/CSV columns and copied-caption changes are in
+[Shortcut improvements](product-operations/improvements.md#after-launch-capture-each-products-weight).
 
 Fresh before/after checks verified only the requested weights and two statuses
 changed; prices, costs, stock, content, gallery IDs/order and other publication
@@ -189,6 +467,27 @@ legacy products. Completed listings so far:
 - [PBS-MIN-003 — Blue Bird Miniature with Gold-Toned Details](https://periwinklebysherry.com/products/blue-bird-miniature-with-gold-toned-details), ₹1,250, approved hero and notebook lifestyle image with disclosed illustrative scale.
 - [PBS-MIN-004 — Turquoise Rocking Horse Miniature with Heart Motifs](https://periwinklebysherry.com/products/turquoise-rocking-horse-miniature-with-heart-motifs), ₹1,350, approved hero and notebook lifestyle image with disclosed illustrative scale.
 - [PBS-MIN-005 — Rabbit and Pram Miniature with Green Floral Base](https://periwinklebysherry.com/products/rabbit-and-pram-miniature-with-green-floral-base), ₹2,200, approved hero and notebook lifestyle image with disclosed illustrative scale.
+- [PBS-MIN-006 — Pink Floral Dressing Table Miniature with Oval Mirror](https://periwinklebysherry.com/products/pink-floral-dressing-table-miniature-with-oval-mirror), ₹2,100, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-008 — Red Cherry Miniature with Gold-Tone Stem and Leaf](https://periwinklebysherry.com/products/red-cherry-miniature-with-gold-tone-stem-and-leaf), ₹1,800, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-009 — White Botanical Miniature Vase Set – Three Pieces](https://periwinklebysherry.com/products/white-botanical-miniature-vase-set-three-pieces), ₹650 for the three-piece set, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-010 — Pale Blue Miniature Jug Pair](https://periwinklebysherry.com/products/pale-blue-miniature-jug-pair), ₹400 for the pair, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-011 — Black Lidded Miniature Jar with Gold-Tone Pictorial Design](https://periwinklebysherry.com/products/black-lidded-miniature-jar-with-gold-tone-pictorial-design), ₹350, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-012 — Burgundy Miniature Side Table with Curved Legs](https://periwinklebysherry.com/products/burgundy-miniature-side-table-with-curved-legs), ₹600, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-013 — Brown Miniature Pedestal Desk with Gold-Tone Knobs](https://periwinklebysherry.com/products/brown-miniature-pedestal-desk-with-gold-tone-knobs), ₹950, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-014 — White Miniature Display Cabinet with Gold-Tone Knobs](https://periwinklebysherry.com/products/white-miniature-display-cabinet-with-gold-tone-knobs), ₹2,100, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-017 — Brown Miniature Rocking Chair with Spindle Back](https://periwinklebysherry.com/products/brown-miniature-rocking-chair-with-spindle-back), ₹925, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-018 — Rustic Miniature House with Grey Tiled Roof](https://periwinklebysherry.com/products/rustic-miniature-house-with-grey-tiled-roof), ₹650, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-020 — Red Typewriter-Shaped Decorative Miniature](https://periwinklebysherry.com/products/red-typewriter-shaped-decorative-miniature), ₹2,200, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-021 — Cream Miniature Vase with Blue Fish Motif](https://periwinklebysherry.com/products/cream-miniature-vase-with-blue-fish-motif), ₹499, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-022 — Cream Floral Cat Teapot Miniature](https://periwinklebysherry.com/products/cream-floral-cat-teapot-miniature), ₹625, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-023 — Pale Blue Ornate Display Cabinet Miniature](https://periwinklebysherry.com/products/pale-blue-ornate-display-cabinet-miniature), ₹2,200, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-024 — Brown Hutch Cabinet Miniature with Clear-Front Doors](https://periwinklebysherry.com/products/brown-hutch-cabinet-miniature-with-clear-front-doors), ₹1,658, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-025 — Brown Tree-House Miniature with Turquoise Door](https://periwinklebysherry.com/products/brown-tree-house-miniature-with-turquoise-door), ₹1,550, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-026 — Bridge and Pavilion Miniature Set of Three](https://periwinklebysherry.com/products/bridge-and-pavilion-miniature-set-of-three), ₹725 for one bridge and two pavilions, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-027 — Blue and White Building Miniature Set of Seven](https://periwinklebysherry.com/products/blue-and-white-building-miniature-set-of-seven), ₹650 for all seven pieces, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-028 — Vintage-Style Miniature Set of Four](https://periwinklebysherry.com/products/vintage-style-miniature-set-of-four), ₹550 for camera, fan, gramophone and lamp, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-029 — Reddish-Brown Sideboard Miniature](https://periwinklebysherry.com/products/reddish-brown-sideboard-miniature), ₹2,600, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
+- [PBS-MIN-030 — Reddish-Brown Hutch Miniature with Crescent Details](https://periwinklebysherry.com/products/reddish-brown-hutch-miniature-with-crescent-details), ₹2,400, approved hero and notebook lifestyle image with disclosed illustrative scale; shipping weight 250 g.
 - [PBS-SAR-001 — Lavender Saree with Pink Floral Motifs](https://periwinklebysherry.com/products/lavender-saree-with-pink-floral-motifs), ₹3,500, model hero, approved side and back views in positions 2/3, then two retained supporting details.
 - [PBS-SAR-002 — Teal Saree with Geometric Leaf Motifs](https://periwinklebysherry.com/products/teal-saree-with-geometric-leaf-motifs), ₹4,999, model hero, approved side and back views in positions 2/3, then the retained supporting detail.
 - [PBS-SAR-003 — Teal Blue Saree with Pink Striped Pallu](https://periwinklebysherry.com/products/teal-blue-saree-with-pink-striped-pallu), ₹2,999, corrected pallu hero followed by approved side and back views.
@@ -414,16 +713,38 @@ contains the storefront test evidence and live order/return steps.
 
 ### Blocking launch
 
-- [ ] Merge the reviewed launch PR and verify the live desktop/mobile theme.
+- [x] PR #33 merged; MAIN theme settings/code and mobile rendering verified.
 - [ ] Client completes policy identity/address/GST/support-hour details.
       Sagar explicitly deferred these on 29 November while they are arranged.
-- [ ] Client supplies Home Decor weights; all five variants remain zero.
-- [ ] Verify Razorpay's current mode in authenticated Admin and enable live
-      payments if still in test mode. No gateway-mode change verified yet.
-- [ ] Verify sender-domain authentication and receive confirmation/tracking
-      emails; verify Shiprocket pickup, weight and order sync.
-- [ ] Sagar places the MIN-003 live order and completes the documented return
-      and store-credit test. Existing September orders are test orders only.
+- [x] All Home Decor individual weights saved and verified: HOM-001/005
+      1,000 g each, HOM-002 850 g, HOM-003 750 g and HOM-004 1,000 g.
+      Packed parcel weights/dimensions still require checking before courier booking.
+- [x] Razorpay live sale and refund verified on PBS1003: both ₹1,499 SUCCESS,
+      test:false. Shopify REFUNDED; merchant settlement remains unverified.
+- [x] Sender-domain Authenticated in Shopify; previous Unverified warning gone.
+- [x] Shiprocket dashboard accessible after Sagar login; Shopify channel is
+      Connected/enabled, correct store URL, fetch-all-unfulfilled selected.
+- [x] Sagar confirmed Bengaluru 560066 as dispatch origin on 30 November.
+- [x] Sagar saved/verified “Periwinkle Bengaluru Warehouse”. Fresh UI confirms
+      VERIFIED, active, Pickup Available and PRIMARY after the primary update.
+      Cuttack retained as secondary; Shopify origin needs no change.
+- [ ] Resolve Shiprocket KYC's conflicting UI (homepage Completed; detail page
+      initial GST form).
+- [x] PBS1003 real order imported to Shiprocket with prepaid ₹1,499 and Bengaluru
+      pickup; delayed appearance after initial sync. No AWB assigned.
+- [x] With explicit approval, cancelled refunded PBS1003 only in Shiprocket;
+      CANCELED verified. Shopify refund/quantity preserved.
+- [ ] Verify destination serviceability, packed weight/dimensions and actual
+      tracking/delivery during the separate shipping test.
+- [x] PBS1003 confirmation email sent in Shopify; Sagar confirmed inbox receipt.
+- [x] Sagar received refund-initiation emails from both Shopify and Razorpay.
+- [ ] Verify tracking notification receipt during actual shipping.
+- [ ] Review Shopify Billing's India address-format warning. Saved payment
+      method is present and displayed past bills are paid.
+- [x] Sagar placed PBS1003 for MIN-003; live payment/email/stock decrease passed.
+- [x] Full original-payment ₹1,499 REFUND SUCCESS; stock restored once to 1.
+- [ ] Buyer confirms ₹1,499 credited back to the original payment account.
+- [ ] Run actual shipping, return and store-credit redemption on a separate order.
 - [ ] Remove the storefront password only at the approved public launch.
 
 ### On hold and follow-up
@@ -435,15 +756,21 @@ contains the storefront test evidence and live order/return steps.
   social/Substack destinations. No messages were sent during the audit.
 - Confirm the journal's “Milano glass” claim with the client.
 - Discard dummy SKU labels/test posts and confirm physical label printing.
+- Client shortcut weight input/correction, register and CSV/Numbers weight
+  fields, and copied-caption weight are explicitly deferred until after launch.
 - Legacy catalogue clean-up is recorded in the
   [superseded checklist](archive/launch-checklist-before-2026-11-29.md). It must
   not be mistaken for defects in the new 28-product launch set.
 
 ### Test order
 
-Sagar will place/pay himself after the other checks. Use PBS-MIN-003, Blue Bird
-Miniature with Gold-Toned Details: ₹1,250 + expected domestic shipping ₹249 =
-₹1,499. The item is 250 g and had one available piece at audit time. Follow the
+Sagar placed/paid PBS1003 on 30 November for PBS-MIN-003, Blue Bird Miniature with
+Gold-Toned Details: ₹1,250 + ₹249 shipping = ₹1,499. Live payment, confirmation
+inbox receipt and stock cycle 1 → 0 → 1 are verified. Full original-payment
+₹1,499 refund is SUCCESS in Shopify; Sagar received Shopify/Razorpay initiation
+emails. Buyer payment-account credit remains pending. Shiprocket import passed;
+its unshipped test entry was cancelled with explicit approval, no AWB assigned.
+No courier was booked. The item is 250 g. Follow the
 [full order and return checklist](launch-audit.md#live-order-and-return-checklist).
 An ordinary approved return yields item-value store credit; a cash-refund test
 is a separate eligible action. Do not count a cancellation as a completed return.
@@ -481,7 +808,8 @@ PR #33 selects staged `launch-main-menu` and `launch-footer-shop`. Both contain
 Miniatures · Sarees · Salwar Kameez · Dupattas & Stoles · Jewellery · Home Decor.
 Header and mobile drawer use the same menu. Gifting/Readymades/empty Heirloom
 are absent. Existing `main-menu`/`footer-shop` were preserved; the live theme
-keeps using them until merge. The collections directory is also curated to
+used them until PR #33 merged; fresh MAIN theme reads verified the launch
+menu handles deployed. The collections directory is also curated to
 these six categories.
 
 - **Footer — Help:** Shipping & Delivery · Returns & Refunds · Privacy Policy ·
@@ -492,7 +820,9 @@ these six categories.
 
 One domestic India profile, shipped from "Shop location". Its Villa #6 / Palm
 Meadows Extension / Bengaluru 560066 address is populated (verified 29 Nov).
-Six active rates and no locations without rates; Home Decor weights pending.
+Six active rates and no locations without rates. All five Home Decor items now
+have individual weights; HOM-001/005 were set to 1,000 g each on 2 December. Courier packed-weight/dimension
+checks remain separate from these Shopify product weights.
 
 | Zone | Order weight | Rate |
 |---|---|---|
@@ -510,10 +840,23 @@ Six active rates and no locations without rates; Home Decor weights pending.
 
 ### Payments, fulfilment and accounts
 
-- **Payments:** Razorpay, prepaid only, no cash on delivery. It is believed to
-  be in test mode; confirm in Settings → Payments.
-- **Fulfilment:** the Shiprocket app is installed. Shipping rates come from
-  Shopify, not from Shiprocket.
+- **Payments:** Razorpay, prepaid only, no cash on delivery. Active with test
+  mode OFF, saved/rechecked in Admin on 29 November; capture is automatic.
+  PBS1003 passed the live payment check on 30 November; settlement and refund
+  receipt remain unverified.
+- **Fulfilment:** Shiprocket channel 12013246, Periwinkle By Sherry, is
+  Connected/enabled to https://muzmvk-t1.myshopify.com. Fetch all unfulfilled
+  orders is selected. Last order sync shown 30 Nov, 09:06 AM; inventory Never
+  Synced. Delivery mapping includes Picked Up/Shipped/In Transit → In Transit,
+  Out For Delivery → Out For Delivery and Delivered → Delivered. No settings
+  changed. Wallet displays ₹500. Bengaluru 560066 is the confirmed dispatch
+  location. Sagar saved/verified “Periwinkle Bengaluru Warehouse”; its list row
+  shows VERIFIED, active and Pickup Available. Primary selection was updated
+  successfully and its PRIMARY badge verified. Cuttack is retained as secondary.
+  KYC status remains
+  unconfirmed due to conflicting UI. Real import,
+  courier serviceability and shipping remain untested. Checkout rates come
+  from Shopify, not Shiprocket.
 - **Customer accounts:** the newer customer accounts, with guest checkout
   allowed. This supports store credit, which change-of-mind returns are
   refunded as under the refund policy.
