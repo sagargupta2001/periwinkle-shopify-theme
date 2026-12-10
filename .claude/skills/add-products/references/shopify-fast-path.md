@@ -1,5 +1,10 @@
 # Verified Shopify fast path
 
+Use [compact context and evidence capture](low-usage.md) during execution. Read
+this recipe once per fresh processing session and reuse it across products and
+approval replies; it is not a per-SKU setup checklist. Save full actual responses
+privately, inspect all fields/errors, and print compact outcomes only.
+
 Observed on the first live product, 22 November 2026, using Admin API 2026-10.
 This is a reusable operation recipe, not permission to bypass current schema
 validation, row checks or tool approvals. If the API version changes or a field

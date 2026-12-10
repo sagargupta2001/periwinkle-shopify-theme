@@ -5,7 +5,7 @@ import os
 import sys
 
 from build import CATEGORIES
-from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION, ROOT_NAME
+from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION, ROOT_NAME, NEW_PRODUCT_CATEGORIES, NEW_PRODUCT_CATEGORY_REASONS
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
     "~/Library/Mobile Documents/com~apple~CloudDocs/" + ROOT_NAME)
@@ -28,6 +28,8 @@ SETTINGS = {
     "stockRequestStatuses": ["PENDING", "COMPLETED", "REJECTED"],
     "defaultCurrency": "INR",
     "timeZone": "Asia/Kolkata",
+    "newProductCategories": NEW_PRODUCT_CATEGORIES,
+    "newProductCategoryReasons": NEW_PRODUCT_CATEGORY_REASONS,
 }
 
 # Every folder keeps this placeholder so it is never empty, including PENDING after the last

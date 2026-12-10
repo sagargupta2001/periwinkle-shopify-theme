@@ -1,314 +1,174 @@
 ---
 name: add-products
-description: Process Periwinkle register products one by one by reading their complete iCloud Drive source galleries, generating images, obtaining final image approval, publishing Shopify listings and logging register updates. Request source help only for missing or unverified galleries. Status requests remain read-only.
+description: Process Periwinkle products one at a time from verified Drive galleries through image approval, Shopify publication and Register cover linking. Status is read-only; skill maintenance never starts a batch.
 ---
 
 # Create Periwinkle products
 
-Turn the client's NEW submissions into verified live Online Store listings.
-After Sagar invokes this skill, fetch each SKU's complete verified source gallery
-directly from **Periwinkle Operations**. His normal per-product step is approving
-the exact final generated images before publication. Do the source retrieval,
-image preparation, draft, uploads, publication and logged register updates.
-Work on **one SKU at a time**, then fetch the next eligible SKU's gallery without
-asking Sagar to paste photos or run a preview shortcut.
+Use the shared **Periwinkle Operations** root resolved by
+`product-ops/local/operations-root.json`. The old root is retired. Fetch original
+galleries directly from Drive; ask for source help only when missing, unusable or
+unverified. Shared Albums and Mac Photos are legacy fallbacks.
 
-Run from the Periwinkle repository with access to its iCloud operations folder.
-The agent/runtime needs filesystem access to that shared Drive folder; the
-Shopify connector does not supply iCloud access. Mac Photos, Shared Album link
-fetching and manual image transfer are not part of the normal route. A pasted
-photo remains a legacy fallback when a complete usable gallery cannot be fetched.
-Report an actual access gap rather than claiming a mobile chat can read the Mac.
-The skill does not watch the register; the user's invocation starts a batch.
+## Scope
 
-## Drive galleries and build 22
+- `process` / this skill: freeze the eligible queue, work one SKU at a time,
+  prepare its complete audited draft, obtain one explicit image confirmation,
+  publish/verify/log LIVE, link its approved cover, then advance.
+- `process SKU`: that SKU only. `list SKU`: prepare DRAFT/READY, then stop.
+  `live SKU`: publish its prepared listing with approval for the exact images.
+- `status`: read Register and relevant Shopify state; no claims or repairs.
+- Skill/efficiency/documentation requests never authorize real product processing.
+- Existing blocked jobs and manual holds stay blocked until explicit resolution.
+  For sarees, also honor the [client correction scope](../../../docs/product-operations/client-fixes.md):
+  every saree after SAR-010 is paused pending the client's reconciliation decision.
+- Leave unrelated LIVE products, stock requests, store/theme settings and archived
+  products alone. No gift tags/collections or workflow tags. Do not reset or
+  renumber records. A named live correction authorizes that correction only.
 
-The client-owned folder **Periwinkle Operations** was activated on 8 December
-2026. The Mac helper selects it through the private explicit
-`product-ops/local/operations-root.json` pointer. Preserve that pointer: the
-legacy fallback folder is retired and rejects helper writes. Never select a root
-merely because a similarly named folder exists, or override back to the archive. See
-[build 22](../../../docs/product-operations/build-22.md) for migration, fresh
-account references, item weights, HFR and the phone rollout boundary.
+## Load context once, then resume narrowly
 
-For a Drive-backed product, inspect the complete gallery with
-`python3 product-ops/build/gallery_ops.py inspect --sku SKU` and read **every**
-source. Its manifest must match the current SKU/submittedAt. Inspect returns
-source hashes, ordered absolute `sourceFiles` and the current revision/fingerprint.
-Check state is complete, verification is confirmed/client_confirmed, nonzero
-source count equals expectedCount/savedCount, and every source file is readable.
-Inspect every `sourceFiles` image, then pass those original paths to the image
-generation tool as references. Covers/generated media are not source originals.
-Include sourceGalleryRevision and sourceGalleryHashes in image-review.json. Never infer physical ownership
-from an album caption or generated cover. Retain existing identity blocks.
+Use [low-usage execution](references/low-usage.md) for helper commands and compact
+tool output. Read [listing rules](references/shopify-listing.md) and
+[API fast path](references/shopify-fast-path.md) once per fresh processing session.
+Read only the current category's section of
+[imagery](references/product-imagery.md). Do not reread these on every SKU or
+approval reply if available in context. If instructions were supplied in the
+message, do not fetch another copy. The .agents path is a symlink to .claude.
 
-After generation, use gallery_ops.py generated with fresh row/gallery hashes
-and the actual image-review.json to save durable generated copies and the hero
-cover. A pending hero is a Draft image; update the durable gallery with the real
-approval reply and Shopify media IDs after review. The current hero must match
-the verified Shopify featured media. Source corrections reset approval; do not
-reuse an old local review merely because its generated bytes still exist.
-Checkpoint the current sourceGalleryRevision after rework. The helper rejects
-publication against a changed/unapproved gallery or changed durable asset bytes.
+Load other references **only when needed**:
+[Register commands/receipts](references/register-helper.md) for unfamiliar writes or recovery;
+[listing checklist](../../../docs/product-operations/listing-checklist.md) for an unresolved listing rule;
+[operations overview](../../../docs/product-operations/agent-processing.md) for setup questions;
+[build 22](../../../docs/product-operations/build-22.md) for root/cutover problems;
+[build 23](../../../docs/product-operations/build-23.md) for material rollout.
+Do not read the full historical store-status document to resume one product.
 
-Use snapshot.shippingWeight for Shopify: per-item grams override approved
-category estimates; estimates are not measured claims. HOM and HFR need an
-individual value before publication. HFR covers household textiles, separate
-from HOM decorative objects; resolve item taxonomy from its actual form and
-contents rather than inventing material or dimensions.
-
-Refresh visual_register.py after gallery/status changes. Its cover index is a
-snapshot with a timestamp; current register details remain authoritative. Clean
-only temporary processing copies after publication; **never delete durable
-Drive originals, covers, generated images or gallery history**. Legacy pasted
-sources/album links remain supported while migration and reconciliation finish.
-
-## Optional fabric / material (build 23)
-
-Read `snapshot.row.material` from the current row; an original submission may
-contain an older value after correction. This optional text is client-supplied
-composition, not a fact inferred from a photograph. If present, include the
-client's wording clearly in the Shopify description, HTML-escaped, for example
-`<p><strong>Fabric / material:</strong> Cotton &amp; silk blend</p>`.
-Use it naturally in the title when useful (for example, “Blue Cotton Saree”),
-without inventing blend ratios, “pure”, “100%”, certification, nickel-free or
-hypoallergenic claims. Retain uncertainty and component/coating distinctions;
-ask about a conflicting or unclear material claim before presenting it as fact.
-If blank/missing, omit material claims and continue without guessing. Never
-promise suitability for an allergy based only on this field.
-
-Read the actual final `descriptionHtml` from Shopify and include it in the
-publication receipt when material is supplied; the helper verifies that the
-current material text is present. Recheck the row before publication so an
-updated material cannot be missed. For an existing listing, retain its identity,
-URL, media, stock and prices while making an authorized material correction;
-review its title too, without bulk-renaming unrelated existing products.
-See [listing rules](references/shopify-listing.md#product-content) for the content
-policy and [build 23](../../../docs/product-operations/build-23.md) for rollout.
-
-## Invocation and scope
-
-- `$add-products`, `/add-products`, `process`, or “process the new products”:
-  process the queue through publication, with one explicit image confirmation per
-  product before it goes live. Complete the draft preparation before asking. Do not
-  add a separate draft-approval or manual-link step. Honor actual tool approvals.
-- `status` or “what's waiting”: read/report only.
-- A skill-maintenance request changes the requested skill/helper/documentation
-  only; it does not authorize starting a real product batch or Shopify writes.
-- `process SKU`: process that eligible NEW or agent-owned unfinished SKU only.
-- `list SKU`: prepare a draft and its images, record READY_TO_PUBLISH, then stop.
-- `live SKU`: validate and publish an agent-owned prepared listing after its final
-  image set is approved, then record LIVE. Reuse approval already given for those
-  exact images; do not ask twice.
-- An explicit request to hold a live SKU as a Shopify draft authorizes that status
-  change. Verify DRAFT and Online Store publication false, then use the helper's
-  `hold` transition. It records IN_PROGRESS with manualHold metadata, preserving
-  the original link, publication time, prices, stock and media. Default batches
-  exclude `heldProducts`; report them as holds, not new work. Resume only when the
-  user explicitly requests that SKU, clearing manualHold through checkpoint first.
-  Refined images require a new final-gallery confirmation before republication.
-- A pasted image during an active batch answers its current photo request. It is
-  not an instruction to replace another SKU's image or publish unrelated products.
-
-During product processing, only handle product submissions. Do not reset the register, process stock
-requests, change store/theme settings, add tracking tags, or resurrect archived
-products. Default batches leave existing LIVE products alone. An explicit request
-to correct a named live product authorizes that correction only; preserve its
-identity, price, stock, publication time and existing media unless asked otherwise.
-Do not mark any product as a gift, add gift tags or place it in gift collections.
-This applies to every category and price; gifting is deferred to a separate future
-automation, not an intake decision or an additional question for the user.
-
-For status-only requests, run read_register.py and compare exact SKUs with
-Shopify without entering the processing flow. Report current statuses, pending
-stock requests and mismatches in prices/costs, product links or publication.
-Do not claim rows, request processing photos, or repair anything in this mode.
-
-## Preflight and queue
-
-1. Read [listing rules](references/shopify-listing.md) and the repository's
-   [listing checklist](../../../docs/product-operations/listing-checklist.md).
-   The process is described in [agent processing](../../../docs/product-operations/agent-processing.md).
-   Read the [fast path](references/shopify-fast-path.md) for verified operation
-   shapes and batch-level lookups. Reuse them instead of rediscovering the schema
-   for every SKU; refresh only changed, unfamiliar or rejected fields.
-2. Check that the intended store is Periwinkle By Sherry / periwinklebysherry.com,
-   the Shopify read/write/upload tools are connected, image editing is available,
-   and the register can be read. Report a missing capability accurately. Do not
-   create products with missing images or pretend an unavailable tool succeeded.
-3. Inspect the queue:
-
+Start with compact context:
 ```bash
-python3 .claude/skills/add-products/register_ops.py queue
+python3 .claude/skills/add-products/product_context.py queue
+python3 .claude/skills/add-products/product_context.py current --sku SKU
 ```
+Report eligible count/compact list and blocked/held counts; request `queue --details`
+only when actual block reasons are needed. Freeze candidate SKUs in ignored local
+batch metadata, excluding blocks/holds. Do not claim the whole queue. Recover
+only helper-owned pending transactions; unexplained conflicts block that SKU.
+Report pending stock requests; never publish through an unresolved out-of-stock
+request. Confirm store/tools and resolve collections, location, publication,
+taxonomy and relevant colour references once per batch. Reuse verified operation
+shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approvals.
 
-It includes NEW rows and unfinished rows this helper previously claimed, ordered
-by submission time. It excludes unrelated operator-owned work and LIVE rows.
-`read_register.py` remains a read-only full-register/status report.
-4. Report the real queue count and a compact SKU list. Freeze the candidate SKU
-   list for this invocation; refresh each row before work and never revisit a
-   skipped/blocked SKU in the same batch. Later client submissions can wait for
-   the next invocation. Never claim all NEW rows in advance.
-   On later invocations, inspect each job's stage and lastError. Report existing
-   blocked jobs with their reasons and skip them until the stated issue is
-   resolved or the user explicitly supplies the correction. A blocked job stays
-   IN_PROGRESS in the register; do not reset it to NEW or treat it as ordinary
-   unfinished work. The job metadata and store-status document track the block.
-5. Resolve only helper-owned pending transactions using the recovery procedure
-   below. Unexplained duplicate/conflict rows block the affected SKU. Flag
-   pending stock requests; do not publish a SKU with an unresolved out-of-stock
-   request. Continue other independent products where possible.
+## Per-product workflow
 
-## One product at a time
+1. **Fresh identity and sources.** Read the current row, not its old submission,
+   and require selling price above cost and IN_STOCK. Claim only this NEW SKU
+   through `register_ops.py start` with its fresh row hash; reuse agent-owned
+   unfinished jobs. Do not adopt unrelated IN_PROGRESS work.
+   `product_context.py current` uses the same snapshot and Gallery inspector;
+   it supplies current row/gallery hashes, ordered original paths, source hashes,
+   shipping weight and saved IDs/review. A known block returns before reading
+   source bytes. A usable gallery must match SKU/submittedAt, be complete and
+   confirmed/client_confirmed, and have a nonzero source count equal to
+   expectedCount/savedCount with every file readable. Inspect **every original**
+   before generating, and reference those originals. Never substitute a cover.
+   For cloud-only assets request download with bounded retries first.
+   Missing/ambiguous sources need correction on the same SKU via Manage product
+   photos. Do not infer physical ownership from album captions; retain blocks.
 
-**Read and claim.** Obtain a fresh snapshot (`snapshot --sku SKU`). Current row
-prices include corrections; the original submission's prices are not authoritative.
-Selling price must be positive and above cost, and stock must be IN_STOCK. Claim
-only the current NEW SKU with `start --sku SKU --expected-sha256 HASH`. This logs
-PROCESSING_STARTED and moves it to IN_PROGRESS. A resumed agent-owned row needs
-no duplicate start. Do not adopt unrelated IN_PROGRESS work automatically.
+2. **Images and honest content.** Generate only the category's required final
+   4:5 images. Miniatures: exactly two, styled hero then a genuinely wider
+   tabletop scene with one plain notebook for illustrative scale. Sarees: hero,
+   side, back, complementary worn detail; same model/blouse/textile styling.
+   Other apparel: Indian-model hero and a complementary worn pose/drape.
+   Every apparel view shows the finished garment worn, never loose/folded cloth;
+   visualize unstitched suits faithfully and disclose that they are supplied
+   unstitched. Jewellery: Indian-model wearing close-up hero plus product-only
+   tabletop. Other objects: styled hero and useful supporting view.
+   Inspect final images against all originals and verify portrait dimensions.
+   Preserve colour, motifs, borders, shape and included pieces; do not invent
+   unseen surfaces, dimensions, origin, functionality or composition. Reject
+   unusable sources before spending generations. No speculative variants/filler.
+   Keep original generated outputs and ignored working copies under
+   `product-ops/local/processing/<sku>-<sha256(sku + newline + submittedAt)[:12]>/`.
+   Save exact prompts and `image-review.json`: SKU/submittedAt, ordered image
+   paths/hashes/views, sourceGalleryRevision/sourceGalleryHashes, QA, pending
+   status and later real Shopify file IDs. On resume reuse unchanged image QA;
+   changed source/image bytes invalidate it.
+   Appending reference photos keeps the previous cover visible; it does not
+   approve generated images against the expanded sources. Read added dimensions
+   references and use clear measurements to ground scale without guessing axes.
 
-**Read its sources.** Inspect the SKU's current Drive manifest and read every
-original from `sourceFiles`, automatically. Resolve the configured root rather
-than guessing a similarly named folder. If files are cloud-only, request their
-download and use bounded retries before asking for help. A temporary sync delay
-is not a reason to ask Sagar to paste an already stored image.
+3. **Complete the DRAFT.** Search exact/current and legacy SKU forms before
+   creation; compare returned SKUs exactly. Reuse this job's saved draft/media.
+   A foreign match or collision blocks the SKU. After a timeout read actual
+   Shopify state before retrying; never duplicate products, uploads or stock.
+   Follow listing rules for content, taxonomy, collections, colour/fabric values
+   and variant. Vendor is Periwinkle By Sherry; one Default Title variant,
+   current cost/price, tracked inventory, DENY, requiresShipping true, taxable
+   false. Use snapshot.shippingWeight in GRAMS; HOM/HFR need an individual value.
+   Category estimates are not measured claims. Initialize quantity once with
+   the verified current quantity, compare-and-set and persisted idempotency key;
+   checkpoint inventoryInitialized. Never restock on resume/publication.
+   Save product/variant/inventory/media IDs immediately after each external write.
+   Inspect **all** userErrors arrays, including partial successes of combined roots.
 
-For a missing/incomplete gallery, identify exactly which SKU needs the client to
-finish **Manage product photos** in the same Drive record; do not create another
-submission. For an unreadable or mixed/ambiguous source set, preserve the hold
-and request only the missing source/identity clarification. A legacy attachment
-is an exceptional fallback, not the next-product prompt. Do not guess ownership,
-search album comments or treat a cover as a reference original. An explicit SKU
-caption overrides the queue assumption. Record a specific block and continue
-other eligible items; do not repeatedly request a blocked SKU in the same batch.
+4. **Media, audit and READY.** Use the batch's working noninteractive upload
+   route; no picker or repeated known-failing widget. Use stable SKU/hash names,
+   descriptive alt text and attach existing READY file IDs, not CDN URLs.
+   Verify exact media order and actual featured hero ID.
+   One full fresh draft query must verify content/SEO, one default variant,
+   current prices/cost, quantity/settings, taxonomy/metafields, intended
+   collections without gifts, weight and all required READY images.
+   Save the actual complete response privately; print a compact audit summary
+   and failures only. Summaries do not replace inspecting/auditing full data.
+   Recheck the row, stock requests and source bindings. Use `gallery_ops.py generated`
+   with fresh row/gallery hashes and the actual pending review to save durable
+   generated images/hero. Record canonical URL and READY through the helper;
+   checkpoint `lastError: Awaiting user image confirmation`. Refresh the visual
+   Register once at this handoff after the previous LIVE and current READY changes.
 
-**Inspect and prepare images.** Inspect every actual source file first. Identify
-only visible features and client-provided facts. Do not invent fabric, dimensions,
-origin, a reverse side or packaging. Omit optional unknowns; ask only when a
-required fact or usable photo is missing. Read the matching category prompt in
-[product imagery](references/product-imagery.md). For apparel, make a premium
-4:5 editorial hero with an adult Indian model showcasing the actual product;
-for jewellery use a close-up of an adult Indian model's face wearing the actual
-piece, with the jewellery clearly in focus. Its second image is product-only on
-a restrained aesthetic tabletop, preserving the actual item count and design.
-For miniatures prepare a styled product hero followed by a wider tabletop lifestyle
-image with a plain notebook for illustrative scale, following the MIN prompt in
-[product imagery](references/product-imagery.md); do not substitute a close-up detail.
-For other objects use the styled product hero. All apparel images, including supporting details, must show the
-model wearing the finished product. Never use fabric presentations, models
-holding uncut cloth, flat lays or folded-fabric images in the gallery. For an
-unstitched set, visualize a simple tailored salwar kameez faithful to the source
-and state in the listing that it is an illustrative look and supplied unstitched.
-Prepare a genuinely complementary supporting worn-product view, grounded in
-the source: use a different pose or drape that reveals useful product details.
-Do not merely zoom or crop the hero. The worn supporting-view rule applies to
-apparel; jewellery instead gets the product-only tabletop image described above.
-For sarees, also generate a genuine full-length side view and back view using
-the same model, blouse and textile styling. Gallery order is hero, side view,
-back view, then the complementary worn detail/view. These two additional angles
-must stay grounded in the source; see the saree prompts for pallu/back-view limits.
-The merchant authorizes editorial model/drape styling, not an invented textile:
-lock the actual colour, motifs, border, texture, garment details and included
-pieces. Do not transfer Banarasi/zari/silk claims from a style example to another
-product. Inspect the outputs against the source, check the portrait dimensions,
-and verify the actual featured media ID after upload. If the source cannot
-support a faithful worn-product visualization, request a better source or the
-missing defining design detail instead of substituting a cloth presentation.
-Manual Gemini editing is no longer required. Show the final generated image set
-and obtain one explicit user confirmation before publication, even when image
-QA passes. Prepare the audited draft first so approval is the final user step.
+5. **Approval.** Show the complete exact final gallery in order, SKU and selling
+   price. Obtain **one explicit user confirmation before publication**; then wait.
+   READY, a pasted source, elapsed time or batch authorization is not approval.
+   Record the actual reply/time against those exact ordered hashes. Reuse approval
+   already given for unchanged images; revised images require a new confirmation.
+   Do not advance while awaiting this decision unless explicitly redirected.
+   An approval reply resumes only this SKU from its saved review/IDs, not setup.
 
-Use ignored `product-ops/local/processing/<sku>-<submission-identity>/` for working
-files. `submission-identity` is the first 12 hex characters of SHA-256 of
-`sku + newline + submittedAt`. Preserve interrupted working files only while
-needed to resume; keep photo bytes out of the shared register and public Git.
-On resume, reuse valid working files or verified uploaded media. If temporary
-sources were cleaned up, fetch the originals again from the durable Drive gallery.
-Request a source only if it is also missing/unusable there; keep the same SKU and
-submission identity. Preserve any approval still valid for the exact image set.
+6. **Publish and finish.** Freshly recheck the current row/material, sources,
+   pending stock requests and actual Shopify state. Persist the approved review
+   durably with `gallery_ops.py generated`, activate and publish to Online Store
+   only, then make one fresh full verification query. ACTIVE alone is insufficient.
+   Derive the receipt from the **actual** final query, including publication,
+   featuredMediaId, weight and descriptionHtml. Never synthesize success flags.
+   Use `register_ops.py publish` to log LIVE. If Shopify succeeded but Register
+   failed, report/reconcile the split after re-verification; do not publish again.
+   Inspect the durable approved hero: bytes open, correct current source bindings,
+   same media ID as Shopify's featured image, original count unchanged.
+   Preserve originals, durable generated assets, covers and gallery history.
+   Clean only temporary workspace image copies after these checks.
+   Give the live link, advance to the next eligible SKU, and refresh the visual
+   Register at the next READY/block handoff or batch end. Do not report refresh
+   complete until it succeeds. Never claim physical NIIMBOT printing occurred.
 
-**Create/reuse the listing.** Follow the listing reference, checking exact and
-legacy SKU forms before creating anything. Complete content, taxonomy,
-collections, category metafields, variant, price/cost and inventory. Exclude gift
-tags and gift collections for every category. Use ordinary
-write tools, not a panel that requires the user to press Save. Checkpoint product
-and media IDs immediately after successful external writes. Check current Shopify
-state after a timeout before retrying. Never create a second product or upload
-another copy merely because the prior tool response was lost. Never restock an
-already active product on retry.
+## Material, holds and recovery
 
-**Upload and record its link.** Upload the finished images from chat/local files
-using the connector's working file-reference path; do not open a manual file picker.
-The first live run verified upload_image(imageFile=the original generated path)
-without merchant clicks; see the fast path for the bounded upload_file fallback.
-Attach uploaded file IDs to the product using the connector's documented
-reference-attachment operation, avoiding a second upload by URL. Reuse known
-file IDs on resume. Audit the completed draft, reread the register and record
-its canonical store URL through `ready --sku SKU --expected-sha256 HASH --url URL`.
-This logs SHOPIFY_URL_RECORDED and moves it to READY_TO_PUBLISH. The user does
-not paste the link or run an additional status shortcut.
+Optional `row.material` is client-supplied composition. If present, include a
+labelled, HTML-escaped Fabric / material line in description and use naturally in
+the title where useful. Preserve uncertainty/components/coatings; no invented
+purity, ratios, certifications or allergy-safety claims. Blank means omit the
+claim. Clarify conflicting wording. Verify the actual final descriptionHtml
+contains the current material. Keep existing handles/identity on live corrections.
 
-**Confirm the images once.** After generating and inspecting all final images,
-complete the draft, upload/attach its final media, audit it and record READY/link.
-Then show the complete exact final gallery in its intended order, identify the SKU
-and selling price, and ask once whether to use those images and publish. Wait
-for an explicit reply before activating or publishing to any sales channel.
-Save `image-review.json` in this SKU's working directory, bound to SKU,
-submittedAt and the final ordered image hashes; Drive-backed reviews also bind sourceGalleryRevision and sourceGalleryHashes. Record pending/approved status;
-only record approval after an actual user reply, including its time and wording.
-Checkpoint an accurate `lastError` such as "Awaiting user image confirmation"
-while waiting; retain READY_TO_PUBLISH and the draft. A new session must check
-that metadata and actual conversation evidence, not infer approval from READY
-status, elapsed time, a pasted source photo or the original batch invocation.
-Reuse approval for the same final image set without another prompt. If an image
-changes after approval, show the replacement set and obtain confirmation for it.
-If the user requests corrections, revise and prepare the complete replacement
-set before asking again. Do not advance to the next product while this one
-awaits its image decision, unless the user explicitly skips or redirects it.
+An explicit request to hold a LIVE SKU as a draft authorizes that status change:
+verify DRAFT and Online Store false, then use the helper's `hold` receipt.
+Keep its existing URL, publication time, prices, media and stock. Clear manualHold
+only on an explicit resume, and obtain approval for any revised gallery.
 
-**Publish and verify.** With approval for the current image set, unless the user requested draft-only, recheck the listing,
-current prices/stock and newly arrived pending out-of-stock requests. Then activate
-and publish to the Online Store, then read Shopify
-again to confirm its publication, exact SKU and listing fields. An ACTIVE status
-alone, a draft admin link or an HTTP 200 page is not proof of Online Store
-publication. Build a fresh verification receipt from the actual tool results as
-specified below; never fabricate it to satisfy the helper. Use `publish --sku SKU
---expected-sha256 HASH --receipt FILE` to log PRODUCT_PUBLISHED and record LIVE.
-If Shopify succeeded but the register update failed, report that exact split and
-resume the record update after re-verification; do not create/publish again.
-
-**Finish the Register cover.** Cover linking is part of this product's completion,
-not a separate manual task. Re-read the Drive gallery after publication: its
-approved hero must be durable, bound to the current sources, and carry the same
-media ID as Shopify's actual featured image. Retain the full originals and review
-history, then refresh the visual Register/Problems snapshot. Verify the cover opens
-before the originals and the source count is unchanged before reporting complete.
-
-**Advance.** Give a brief success line with the product link, clean only temporary
-working copies after Shopify media and durable Drive copies are verified, then
-automatically read the next eligible SKU's source gallery and prepare its draft.
-Pause for that product's final image approval. Continue until the frozen queue
-is finished or the user stops. Report live links, drafts/blocks and exact reasons,
-plus any remaining print checks. Do not claim actual B1 printing occurred.
-
-## Logged register updates and checkpoints
-
-Use `register_ops.py`; do not hand-edit rows, CSVs or invent status flags in
-Shopify. The helper archives previous rows, writes the existing activity events,
-uses current-row fingerprints and journals multi-file changes for recovery.
-It preserves SKU, prices, stock fields, notes, submission identity and source
-photo links. Its lock coordinates local helper processes, not all iCloud devices.
-Do not have the client/operator simultaneously edit the same SKU during a run.
-
-See [register helper](references/register-helper.md) for exact commands, checkpoint
-fields, publication receipts and interruption recovery. Keep job state in
-`agent/jobs/` and transaction intents in `agent/transactions/` within the shared
-operations root so a new session can resume. These contain metadata only.
-
-For missing information, invalid media or SKU collisions, block only the affected
-SKU and explain the specific need. Honor connector approval prompts; this skill
-cannot suppress host-enforced confirmations. Never turn a failed read, unknown
-quantity or missing permission into an assumed success.
-After two targeted retries with the same unresolved image/tool failure, preserve
-the partial state, block that SKU and report it rather than loop indefinitely.
+All shared row changes go through `register_ops.py`; source/generated updates
+through `gallery_ops.py`, with fresh fingerprints, logged history and the active
+root. Their local lock is not a cross-device iCloud lock; one editor per SKU.
+Use saved jobs/transaction intents for recovery. After two targeted retries of
+the same unresolved tool/image failure, save the accurate partial state, block
+that SKU and continue independent eligible items. Do not broaden permission or
+turn an unknown read/quantity into success.

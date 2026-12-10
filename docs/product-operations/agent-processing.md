@@ -38,6 +38,46 @@ read-only; `list SKU` stops at a prepared draft; `live SKU` validates and publis
 an agent-owned prepared listing. Updating the skill does not itself run a batch.
 The skill does not watch the register in the background.
 
+## Efficient processing and resume
+
+The 10 December skill revision uses a shorter entrypoint and conditional references:
+listing rules/API shapes once per fresh processing session, only the current
+category's imagery prompt, and recovery/setup/history documents only when needed.
+Approval replies resume the current SKU's saved review/IDs rather than restarting
+setup. The canonical skill and .agents symlink are the same file.
+
+Use the read-only compact helpers instead of dumping the entire queue/history:
+
+```bash
+python3 .claude/skills/add-products/product_context.py queue
+python3 .claude/skills/add-products/product_context.py current --sku PBS-MIN-065
+```
+
+The first prints eligible products and blocked/held counts; add `--details` when
+the user requests reasons. The second validates the current submission/source
+bindings and hashes, shows saved review/IDs and stops early for existing blocks.
+It does not decide visual correctness, infer user approval or verify Shopify.
+The helper's `record` action saves complete actual connector evidence privately
+and emits only its path and all errors, including partial-success mutation errors.
+Shared writes still use Register/Gallery helpers and immediate ID checkpoints.
+
+Keep a dedicated product-processing chat. At a completed-product boundary,
+a fresh chat can resume from the frozen batch path and shared jobs without the
+shortcut-development conversation. Preserve actual approval evidence across any
+handoff; a READY row alone is not approval. Reuse valid generations, operation
+shapes and batch mappings. Refresh the visual Register once per handoff/end,
+after all that handoff's LIVE/READY/block changes, while verifying each durable
+cover individually. The full execution notes are in the skill's
+[low-usage reference](../../.claude/skills/add-products/references/low-usage.md).
+
+The entrypoint went from 3,049 to 1,443 whitespace-delimited words (53% shorter).
+That measures instruction size, not Codex quota savings. Image generation still
+uses included usage; compare actual Usage readings for similar products and image
+counts before promising a throughput improvement. Standard speed and a lower-cost
+model/ordinary reasoning are options for routine runs; model/speed changes remain
+the user's choice. Separate API billing or an external image provider has not
+been configured. This revision changes no shortcuts or live product data.
+
 Products explicitly held as Shopify drafts for image refinement are excluded
 from default batches and reported separately. The register uses IN_PROGRESS
 with manualHold metadata because its status folders have no DRAFT value. Original

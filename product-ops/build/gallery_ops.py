@@ -160,6 +160,11 @@ class Gallery:
                      "state": "complete" if items else "pending", "verification": "confirmed" if items else "awaiting_sources", "source": "operator",
                      "sources": items, "expectedCount": len(items), "savedCount": len(items),
                      "generated": [], "cover": None, "imageApproval": "pending"}
+            if append and not remove and files and old.get("cover"):
+                # Keep the recognition cover while the expanded source set
+                # awaits a new generated-image review.
+                self.file(sku, old["cover"])
+                value.update(cover=old["cover"], coverState="retained_pending_review")
             self.register.assert_fresh(snapshot, expected_row)
             return self.save(sku, value, previous, reason, actor)
 
@@ -198,7 +203,7 @@ class Gallery:
             self.register.assert_fresh(snapshot, expected_row)
             return self.save(sku, {**source, "sourceRevision": source_revision,
                              "sources": [{**item, "sha256": sha} for item, sha in zip(source["sources"], previous["sourceHashes"])],
-                             "generated": [], "cover": asset, "imageApproval": "approved", "approval": approval},
+                             "generated": [], "cover": asset, "coverState": "current", "imageApproval": "approved", "approval": approval},
                              previous, "existing Shopify featured cover linked; no listing changes", actor)
 
     def generated(self, sku, expected_row, expected_gallery, review, *, actor):
@@ -239,7 +244,7 @@ class Gallery:
                 self.file(sku, item)
             self.register.assert_fresh(snapshot, expected_row)
             return self.save(sku, {**source, "sources": sources, "sourceRevision": source_revision, "generated": assets,
-                                  "cover": assets[0], "imageApproval": review["status"],
+                                  "cover": assets[0], "coverState": "current", "imageApproval": review["status"],
                                   "approval": review.get("approval")}, previous, "generated gallery reviewed", actor)
 
 

@@ -1,5 +1,14 @@
 # Periwinkle – Fix Product
 
+**Build 26:** Add photos preserves the existing cover link and source files.
+The retained cover stays visible while the expanded gallery awaits review.
+Replace/remove operations still clear the cover; see [build 26](build-26.md).
+
+**Build 25 fixes the blank status comparison** reported when selecting material
+correction on iPhone. Replace the Client shortcut and retest as described in
+[build 25](build-25.md). Client corrections remain limited to NEW products;
+started/live products use the Operator correction flow.
+
 Build 23 adds **Correct fabric / material** for NEW products, with preview, confirmation and clearing by blank input. After work starts, ask the operator. See [material rollout](build-23.md).
 
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.

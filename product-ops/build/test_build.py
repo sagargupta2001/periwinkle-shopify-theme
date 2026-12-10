@@ -89,8 +89,28 @@ class ShortcutChecks(unittest.TestCase):
                 p = action["WFWorkflowActionParameters"]
                 if action_name(action) != "conditional" or "WFConditionalActionString" not in p:
                     continue
+                token = p["WFInput"]["Variable"]["Value"]
+                self.assertEqual(token["Type"], "ActionOutput", shortcut.name)
                 for output in references(p["WFInput"]):
                     self.assertNotEqual(kinds.get(output), "getvalueforkey", shortcut.name)
+
+    def test_named_string_comparison_has_text_type_without_coercing_file_presence(self):
+        from shortcutlib import Shortcut, named, IS_NOT, HAS_VALUE
+        s = Shortcut("Type check")
+        text_group = s.if_(named("rowStatus"), IS_NOT, string="NEW")
+        s.end_if(text_group)
+        file_group = s.if_(named("rowFile"), HAS_VALUE)
+        s.end_if(file_group)
+        compare = next(a["WFWorkflowActionParameters"] for a in s.actions
+                       if a["WFWorkflowActionParameters"].get("WFConditionalActionString") == "NEW")
+        token = compare["WFInput"]["Variable"]["Value"]
+        materialized = next(a for a in s.actions if a["WFWorkflowActionParameters"]["UUID"] == token["OutputUUID"])
+        self.assertEqual(action_name(materialized), "gettext")
+        names = materialized["WFWorkflowActionParameters"]["WFTextActionText"]["Value"]["attachmentsByRange"].values()
+        self.assertEqual([v["VariableName"] for v in names], ["rowStatus"])
+        presence = next(a["WFWorkflowActionParameters"] for a in s.actions
+                        if a["WFWorkflowActionParameters"].get("WFCondition") == HAS_VALUE)
+        self.assertEqual(presence["WFInput"]["Variable"]["Value"], {"Type":"Variable","VariableName":"rowFile"})
 
     def test_values_from_a_file_are_not_used_after_it_moves(self):
         """Doing so stops the run on iPhone with a ToolDialogHandler error, even through a Text action."""

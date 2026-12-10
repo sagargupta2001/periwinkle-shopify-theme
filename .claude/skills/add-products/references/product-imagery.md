@@ -207,6 +207,11 @@ The lifestyle setting and scale are illustrative, and dimensions have not been
 measured." Include the illustrative-scale qualification in the lifestyle alt text.
 If dimensions are supplied, use them to ground the relative scale and adjust the
 disclosure accordingly. Never infer product dimensions from the shipping weight.
+An added dimensions photo is part of the original reference gallery: inspect it
+alongside the physical-product photos and use clearly labelled units/axes to
+inform scale. Do not guess an unclear axis or infer that a supplier image shows
+the same sold piece without checking the visible design. A retained cover is
+for recognition; new sources still need review before revised images are used.
 
 ## HOM — home decor
 
