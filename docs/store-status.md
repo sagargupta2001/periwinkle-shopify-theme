@@ -7,6 +7,14 @@ launch, and how the store is set up today. Rewrite it as things change. For
 Last updated: 10 December 2026 (80 live products; SAR-004/005 held as drafts;
 older findings below retain their stated audit dates).
 
+**Client material correction — build 27, 10 December:** the client confirmed
+build 26 installed, but its NEW-only guard stopped material entry on an existing
+product. [Build 27](product-operations/build-27.md) allows material correction at
+every current status and rereads the current row before saving, preserving
+intervening operational changes. Existing Shopify copy still needs an operator
+update. Native acceptance is pending; shared minimum remains 22. Earlier release
+notes below retain their audit context.
+
 **Retain covers on append — 10 December:** [build 26](product-operations/build-26.md)
 keeps the current cover when detail/dimensions photos are added, while marking
 the expanded source gallery pending review. Replace/remove still resets it.

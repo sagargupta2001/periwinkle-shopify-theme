@@ -360,10 +360,16 @@ class Store(Shortcut):
         cancelled = self.if_(confirm, IS, string="Cancel")
         self.stop()
         self.end_if(cancelled)
+        current = self.require_row(lower, row["sku"])
+        stale = self.if_(self.compose(current["submittedAt"]), IS_NOT, string=text(row["submittedAt"]))
+        self.alert("Submission changed", "This SKU now belongs to another submission. No material change has been saved. Reopen the current product before correcting it.")
+        self.stop()
+        self.end_if(stale)
         iso, time_id = self.stamps()
-        self.save_row(named("rowStatus"), lower, {**row, "material": material})
+        self.save_row(named("rowStatus"), lower, {**current, "material": material})
         self.log(time_id, iso, lower, "material-corrected", row["sku"], "MATERIAL_CORRECTED",
-                 self.json_string_content(row["material"]), self.json_string_content(material), actor)
+                 self.json_string_content(current["material"]), self.json_string_content(material), actor,
+                 "Register material corrected; if listed, operator must update Shopify description and review title.")
         self.alert("Material corrected", "The current register is updated. If already listed, the operator must update the Shopify description and review its title. This shortcut does not change Shopify.")
 
     # Talking to the person
@@ -637,15 +643,15 @@ def fix_product(folder):
     manage_source_gallery(s, lower, row)
     s.stop()
     s.end_if(gallery)
-    started = s.if_(named("rowStatus"), IS_NOT, string="NEW")
-    s.alert("Already being listed", "This product is ", named("rowStatus"), ", so its prices, weight, material or SKU can't be changed here. Please message the operator with the correction.")
-    s.stop()
-    s.end_if(started)
-
     correcting_material = s.if_(action, IS, string="Correct fabric / material")
     s.correct_material(lower, row, "client")
     s.stop()
     s.end_if(correcting_material)
+
+    started = s.if_(named("rowStatus"), IS_NOT, string="NEW")
+    s.alert("Already being listed", "This product is ", named("rowStatus"), ", so its prices, weight or SKU can't be changed here. Please message the operator with the correction.")
+    s.stop()
+    s.end_if(started)
 
     correcting_weight = s.if_(action, IS, string="Correct weight")
     corrected = s.ask_weight(row["sku"], current=row["weightGrams"])

@@ -70,20 +70,25 @@ class MaterialPhoneChecks(unittest.TestCase):
             self.assertEqual(logs[-1]['eventType'],'MATERIAL_CORRECTED')
 
     def test_cancelled_material_correction_has_no_writes(self):
-        h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Cotton']},
-              menu_choices=['Saree (SAR)','Correct fabric / material','Cancel'])
-        h.run(build.fix_product({'filename':'test'}))
-        self.assertEqual(h.saves,[])
+        for status in ['NEW','IN_PROGRESS','READY_TO_PUBLISH','LIVE']:
+            with self.subTest(status=status):
+                self.client_tree()
+                current=self.folder('register/NEW').pop()
+                current['data']['productStatus']=status
+                self.folder('register/'+status).append(current)
+                h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Cotton']},
+                      menu_choices=['Saree (SAR)','Correct fabric / material','Cancel'])
+                before=copy.deepcopy(h.root)
+                h.run(build.fix_product({'filename':'test'}))
+                self.assertNotIn('Already being listed',h.alerts)
+                self.assertEqual(h.saves,[])
+                self.assertEqual(h.root,before)
 
-    def test_started_material_correction_is_operator_only(self):
+    def test_operator_can_still_correct_live_material(self):
         self.set_material('Cotton')
         current=self.folder('register/NEW').pop()
         current['data']['productStatus']='LIVE'
         self.folder('register/LIVE').append(current)
-        h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1']},menu_choices=['Saree (SAR)','Correct fabric / material'])
-        h.run(build.fix_product({'filename':'test'}))
-        self.assertIn('Already being listed',h.alerts)
-        self.assertEqual(h.saves,[])
         h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Silk-cotton blend']},
               menu_choices=['Correct fabric / material','Saree (SAR)','Save material'])
         h.run(build.work_on_product({'filename':'test'}))
@@ -91,18 +96,77 @@ class MaterialPhoneChecks(unittest.TestCase):
         self.assertEqual(saved['material'],'Silk-cotton blend')
         self.assertEqual(saved['productStatus'],'LIVE')
 
-    def test_material_status_gate_preserves_all_started_statuses_without_writes(self):
+    def test_client_can_correct_material_at_every_started_status_preserving_other_fields(self):
         for status in ['IN_PROGRESS','READY_TO_PUBLISH','LIVE']:
             with self.subTest(status=status):
                 self.client_tree()
                 current=self.folder('register/NEW').pop()
                 current['data']['productStatus']=status
+                current['data']['material']='Cotton'
+                current['data']['shopifyUrl']='https://example.com/products/saree'
+                before=copy.deepcopy(current['data'])
                 self.folder('register/'+status).append(current)
-                h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1']},
-                      menu_choices=['Saree (SAR)','Correct fabric / material'])
+                h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Silk-cotton blend']},
+                      menu_choices=['Saree (SAR)','Correct fabric / material','Save material'])
                 h.run(build.fix_product({'filename':'test'}))
-                self.assertIn('Already being listed',h.alerts)
-                self.assertEqual(h.saves,[])
+                self.assertNotIn('Already being listed',h.alerts)
+                self.assertEqual(self.file(h,'register/'+status+'/pbs-sar-001.json')['data'],
+                                 {**before,'material':'Silk-cotton blend'})
+                self.assertEqual(self.file(h,'products/pbs-sar-001.json')['data'],
+                                 self.file(PreviewHarness(self.tree),'products/pbs-sar-001.json')['data'])
+                logs=[json.loads(data) for path,data in h.saves if path.startswith('log/')]
+                self.assertEqual(logs[-1]['source'],'client')
+                self.assertEqual(logs[-1]['previousValue'],'Cotton')
+                self.assertIn('Shopify',logs[-1]['notes'])
+                self.assertIn('does not change Shopify',h.alert_details[-1]['message'])
+
+    def test_material_save_rereads_current_row_after_confirmation_for_both_roles(self):
+        for actor, maker, choices in [
+            ('client',build.fix_product,['Saree (SAR)','Correct fabric / material','Save material']),
+            ('operator',build.work_on_product,['Correct fabric / material','Saree (SAR)','Save material']),
+        ]:
+            with self.subTest(actor=actor):
+                self.client_tree()
+                h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Linen']},menu_choices=choices)
+                latest={**self.row,'material':'Cotton','stockStatus':'OUT_OF_STOCK','costPrice':150,
+                        'sellingPrice':300,'productStatus':'LIVE','publishedAt':'now',
+                        'lastStockUpdateAt':'later','shopifyUrl':'https://example.com/products/saree',
+                        'weightGrams':600,'weightSource':'measured','operatorNotes':'updated'}
+                def concurrent_update(params):
+                    if 'Save material' in params.get('WFMenuItems',[]):
+                        node=self.file(h,'register/NEW/pbs-sar-001.json')
+                        self.file(h,'register/NEW')['children'].remove(node)
+                        node['data']=copy.deepcopy(latest)
+                        self.file(h,'register/LIVE')['children'].append(node)
+                h.before_menu=concurrent_update
+                h.run(maker({'filename':'test'}))
+                self.assertEqual(self.file(h,'register/LIVE/pbs-sar-001.json')['data'],{**latest,'material':'Linen'})
+                self.assertEqual(self.file(h,'register/NEW')['children'],[])
+                logs=[json.loads(data) for path,data in h.saves if path.startswith('log/')]
+                self.assertEqual(logs[-1]['previousValue'],'Cotton')
+                self.assertEqual(logs[-1]['source'],actor)
+
+    def test_material_save_stops_if_submission_changes_while_prompt_is_open(self):
+        h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Cotton']},
+              menu_choices=['Saree (SAR)','Correct fabric / material','Save material'])
+        def changed_submission(params):
+            if 'Save material' in params.get('WFMenuItems',[]):
+                self.file(h,'register/NEW/pbs-sar-001.json')['data']['submittedAt']='another submission'
+        h.before_menu=changed_submission
+        h.run(build.fix_product({'filename':'test'}))
+        self.assertIn('Submission changed',h.alerts)
+        self.assertEqual(h.saves,[])
+
+    def test_client_prices_weight_and_cancellation_remain_new_only(self):
+        current=self.folder('register/NEW').pop()
+        current['data']['productStatus']='LIVE'
+        self.folder('register/LIVE').append(current)
+        for choice in ['Correct weight','Correct the prices','Wrong SKU: cancel this submission']:
+            h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1']},
+                  menu_choices=['Saree (SAR)',choice])
+            h.run(build.fix_product({'filename':'test'}))
+            self.assertIn('Already being listed',h.alerts)
+            self.assertEqual(h.saves,[])
 
     def test_client_register_shows_supplied_or_missing_material_without_writes(self):
         for value in ['', 'Cotton & linen']:

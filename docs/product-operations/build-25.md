@@ -1,5 +1,9 @@
 # Build 25 typed string conditions
 
+**Superseded by [build 27](build-27.md):** Client material correction now works
+for started/LIVE products too. NEW-only material instructions below describe
+the earlier release. Use build 27 for installation and acceptance.
+
 **Next replacement: [build 26](build-26.md)** includes this fix and retains the
 cover when adding reference photos. Use that installer for the combined retest.
 
