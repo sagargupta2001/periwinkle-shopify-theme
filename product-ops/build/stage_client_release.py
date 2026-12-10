@@ -112,6 +112,13 @@ If copying stops, use Fix Product → Manage product photos to finish that SKU;
 do not create another product. Photo corrections keep prior revisions and reset
 old generated-image approval. Confirm the physical SKU label before relinking.
 
+PHOTO REFERENCES — BUILD 26
+Add photos keeps the current cover linked while adding the new originals.
+It displays Previous cover / source review pending until the expanded source
+gallery is reviewed. This is useful for added dimensions or detail photos.
+Replacing/removing source photos still clears the cover. Photo edits do not
+automatically change Shopify images, prices or publication.
+
 Register browses current records by status/category or finds an SKU, shows its
 photos/count, prices, weight and current stock/publication status. Once
 prepared, the generated Shopify hero is the recognisable cover; a draft image

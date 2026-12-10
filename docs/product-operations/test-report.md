@@ -1,5 +1,21 @@
 # Test report
 
+## 10 December 2026 retain covers when appending photos
+
+Build 26 passes 154 tests and seven packaging checks. Both phone-role append
+flows preserve the previous cover reference and originals, reset source-bound
+approval, show the retained cover first without the Draft image alert, and leave
+Register/submission fields unchanged. The Mac helper preserves the same cover,
+rejects reuse of the superseded review and returns to current cover status after
+fresh approval. Replace/remove behavior still resets the cover.
+
+MIN-023's previous manifest proved the cover was linked on 8 December; the
+13:09 dimensions-photo append on 10 December cleared it in the older writer.
+The actual current LIVE Shopify hero was verified and relinked; both source
+hashes and all row fields were retained. The refreshed visual Register has
+149 products and 69 existing problem/hold entries; all 80 LIVE manifests have
+cover links. No Shopify writes occurred. Native build-26 phone retest is pending.
+
 ## 10 December 2026 material status-guard import fix
 
 The client supplied a screenshot of Fix Product's `rowStatus is not NEW` If

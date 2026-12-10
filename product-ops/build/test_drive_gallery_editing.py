@@ -104,7 +104,8 @@ class PhoneGalleryEditing(unittest.TestCase):
         self.manifest = {"version": 2, "sku": "PBS-SAR-001", "submittedAt": "original", "revision": "old",
                          "state": "complete", "expectedCount": count, "savedCount": count, "sources": self.sources,
                          "generated": [{"view": "hero", "mediaId": "preserve-old-id"}] if cover else [],
-                         "cover": {"path": "gallery-assets/pbs-sar-001/old/hero.png"} if cover else None,
+                         "cover": {"assetId": "old-hero", "path": "gallery-assets/pbs-sar-001/old/hero.png",
+                                   "sha256": "a" * 64, "view": "hero", "mediaId": "gid://shopify/MediaImage/123"} if cover else None,
                          "imageApproval": "approved" if cover else "pending", "extraMetadata": "retain in history"}
         self.tree = []
         for status in ("NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE"):
@@ -188,6 +189,37 @@ class PhoneGalleryEditing(unittest.TestCase):
         self.assertEqual(current["sources"][:3], self.sources)
         self.assertEqual(current["savedCount"], 5)
         self.assertEqual(len([p for p, _ in h.saves if p.startswith("gallery-assets/")]), 2)
+        self.assertEqual(current["cover"], self.manifest["cover"])
+        self.assertEqual(current["coverState"], "retained_pending_review")
+        self.assertEqual(current["imageApproval"], "pending")
+
+    def test_append_keeps_cover_visible_for_both_roles_without_claiming_fresh_approval(self):
+        for color in (PURPLE, BLUE):
+            with self.subTest(color=color):
+                self.fixture()
+                h = self.run_edit("Add photos", [{"name": "dimensions", "extension": "jpeg"}], color=color)
+                current = self.file(h, "galleries/pbs-sar-001.json")["data"]
+                self.assertEqual(current["cover"], self.manifest["cover"])
+                self.assertEqual(current["imageApproval"], "pending")
+                self.assertNotIn("approval", current)
+                self.assertEqual(current["savedCount"], 4)
+                self.assertEqual(self.file(h, "gallery-assets/pbs-sar-001/old/hero.png")["data"], "old generated hero")
+                viewer = Store("View retained cover", {"filename": "test"}, color)
+                show_drive_gallery(viewer, "pbs-sar-001", submitted="original")
+                before = len(h.previews)
+                h.run(viewer)
+                self.assertEqual(h.variables["galleryCoverStatus"], "Previous cover · source review pending")
+                self.assertEqual(h.previews[before][0]["data"], "old generated hero")
+                self.assertEqual(len(h.previews[before + 1]), 4)
+                self.assertNotIn("Draft image", h.alerts)
+                self.assertFalse(any(p.startswith(("register/", "products/")) for p, _ in h.saves))
+
+    def test_append_without_cover_keeps_cover_pending(self):
+        self.fixture(cover=False)
+        h = self.run_edit("Add photos", [{"name": "dimensions", "extension": "jpeg"}])
+        current = self.file(h, "galleries/pbs-sar-001.json")["data"]
+        self.assertIsNone(current["cover"])
+        self.assertEqual(current["imageApproval"], "pending")
 
     def test_cancel_keeps_current_manifest_and_approval(self):
         self.fixture()

@@ -1,5 +1,9 @@
 # Periwinkle – Fix Product
 
+**Build 26:** Add photos preserves the existing cover link and source files.
+The retained cover stays visible while the expanded gallery awaits review.
+Replace/remove operations still clear the cover; see [build 26](build-26.md).
+
 **Build 25 fixes the blank status comparison** reported when selecting material
 correction on iPhone. Replace the Client shortcut and retest as described in
 [build 25](build-25.md). Client corrections remain limited to NEW products;

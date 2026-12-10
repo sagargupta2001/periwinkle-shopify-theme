@@ -7,6 +7,16 @@ launch, and how the store is set up today. Rewrite it as things change. For
 Last updated: 10 December 2026 (80 live products; SAR-004/005 held as drafts;
 older findings below retain their stated audit dates).
 
+**Retain covers on append — 10 December:** [build 26](product-operations/build-26.md)
+keeps the current cover when detail/dimensions photos are added, while marking
+the expanded source gallery pending review. Replace/remove still resets it.
+MIN-023's history showed a valid cover on 8 December, then a client dimensions
+photo appended at 13:09 on 10 December cleared it. Its actual current Shopify
+featured hero was verified and relinked, preserving both original hashes and all
+row fields. All 80 LIVE manifests now contain cover links. No Shopify writes
+were performed. Build 26 includes the material-condition repair and category
+controls; native phone retesting remains required.
+
 **Deferred scalability — 10 December:** tracker C13–C15 cover category indexes,
 Register pagination and a persistent next-SKU counter. Requirements and future
 verification are in [the project backlog](product-operations/improvements.md#scalability--deferred-not-implemented).

@@ -58,7 +58,9 @@ def render(root):
                 hero = manifest.get("cover")
                 if hero:
                     cover = thumbnail(gallery.file(sku, hero))
-                    label = "Approved hero" if manifest.get("imageApproval") == "approved" else "Draft image"
+                    label = ("Approved hero" if manifest.get("imageApproval") == "approved" else
+                             "Previous cover · source review pending" if manifest.get("coverState") == "retained_pending_review" else
+                             "Draft image")
                 elif manifest.get("sources") and verification in {"confirmed", "client_confirmed"}:
                     cover = thumbnail(gallery.file(sku, manifest["sources"][0]))
             elif (root / "photo-links" / (sku.lower() + ".json")).exists():

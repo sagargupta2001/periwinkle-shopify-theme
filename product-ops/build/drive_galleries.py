@@ -124,8 +124,12 @@ def show_drive_gallery(s, lower, submitted=None):
     approval = text_field(s, gallery, "imageApproval")
     s.add("setvariable", WFVariableName="galleryCoverStatus", WFInput=attachment(s.literal("Approved hero")))
     draft = s.if_(approval, IS_NOT, string="approved")
+    retained = s.if_(text_field(s, gallery, "coverState"), IS, string="retained_pending_review")
+    s.add("setvariable", WFVariableName="galleryCoverStatus", WFInput=attachment(s.literal("Previous cover · source review pending")))
+    s.else_(retained)
     s.add("setvariable", WFVariableName="galleryCoverStatus", WFInput=attachment(s.literal("Draft image")))
     s.alert("Draft image", "This generated cover still needs approval. Product publication status is separate.")
+    s.end_if(retained)
     s.end_if(draft)
     s.add("previewdocument", WFInput=attachment(s.get(cover_path)))
     s.end_if(present)
@@ -291,7 +295,7 @@ def edit_source_gallery(s, lower, row, gallery, original_file, operation):
     s.alert("No source photos will remain", "This product will be marked Photos pending until sources are added again. The previous gallery is kept in history.")
     s.end_if(some)
     confirmation = s.pick(text(operation, " for ", row["sku"], "?\nPhotos: ", old_count, " → ", new_count,
-                               "\nOther photos are kept. Generated-image approval will need review again."), ["Save photo change", "Cancel"])
+                               "\nAdding photos keeps the current cover. Replacing or removing photos clears it. Updated sources need review before new Shopify images are used."), ["Save photo change", "Cancel"])
     save = s.if_(confirmation, IS, string="Save photo change")
     latest_file, found = read_metadata_file(s, "galleries", lower, "latestEditGallery")
     missing = s.if_(found, IS, string="no")
@@ -316,11 +320,30 @@ def edit_source_gallery(s, lower, row, gallery, original_file, operation):
     s.add("setvariable", WFVariableName="editedGalleryState", WFInput=attachment(s.literal("complete")))
     s.add("setvariable", WFVariableName="editedGalleryVerification", WFInput=attachment(s.literal("confirmed")))
     s.end_if(some)
+    s.add("setvariable", WFVariableName="retainedCoverJson", WFInput=attachment(s.literal("null")))
+    s.add("setvariable", WFVariableName="editedCoverState", WFInput=attachment(s.literal("current")))
+    append = s.if_(operation, IS, string="Add photos")
+    old_cover = s.field(gallery, "cover")
+    cover_text = s.compose(old_cover)
+    has_cover = s.if_(cover_text, IS_NOT, string="")
+    not_null = s.if_(cover_text, IS_NOT, string="null")
+    # Serialize known asset fields; do not rely on dictionary-to-Text coercion.
+    asset = existing_source_json(s, lower, old_cover)
+    media_id = text_field(s, old_cover, "mediaId")
+    retained = s.add("text.replace", output="Retained cover reference", WFInput=text(asset),
+                     WFReplaceTextFind=r"}$", WFReplaceTextReplace=text(',"view":"hero","mediaId":"', s.json_string_content(media_id), '"}'),
+                     WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+    s.add("setvariable", WFVariableName="retainedCoverJson", WFInput=attachment(retained))
+    s.add("setvariable", WFVariableName="editedCoverState", WFInput=attachment(s.literal("retained_pending_review")))
+    s.end_if(not_null)
+    s.end_if(has_cover)
+    s.end_if(append)
     manifest = s.compose('{"version":2,"sku":"', row["sku"], '","submittedAt":"', row["submittedAt"],
                          '","revision":"', revision, '","expectedCount":', new_count, ',"savedCount":', new_count,
                          ',"state":"', named("editedGalleryState"), '","verification":"', named("editedGalleryVerification"),
                          '","source":"shortcut","actor":"', s.role, '","reason":"', named("photoEditReason"),
-                         '","sources":[', entries, '],"generated":[],"cover":null,"imageApproval":"pending"}')
+                         '","sources":[', entries, '],"generated":[],"cover":', named("retainedCoverJson"),
+                         ',"coverState":"', named("editedCoverState"), '","imageApproval":"pending"}')
     s.save(original_file, "gallery-history/", lower, "/", revision, "-previous.json")
     s.save(manifest, "gallery-history/", lower, "/", revision, ".json")
     s.save(manifest, "galleries/", lower, ".json")

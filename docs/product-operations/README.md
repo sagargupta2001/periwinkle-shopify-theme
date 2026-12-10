@@ -1,5 +1,9 @@
 # Product operations
 
+**Current replacement — build 26:** [Adding photos keeps the cover](build-26.md),
+including build 25's material-condition fix and build 24's category controls.
+New source references need review without removing the recognition cover.
+
 [Deferred scalability work](improvements.md#scalability--deferred-not-implemented):
 C13 category indexes, C14 Register pagination and C15 persistent next-SKU counters.
 Recorded for future sessions; none is implemented or enabled in the current release.

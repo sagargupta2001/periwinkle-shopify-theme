@@ -94,6 +94,9 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    paths/hashes/views, sourceGalleryRevision/sourceGalleryHashes, QA, pending
    status and later real Shopify file IDs. On resume reuse unchanged image QA;
    changed source/image bytes invalidate it.
+   Appending reference photos keeps the previous cover visible; it does not
+   approve generated images against the expanded sources. Read added dimensions
+   references and use clear measurements to ground scale without guessing axes.
 
 3. **Complete the DRAFT.** Search exact/current and legacy SKU forms before
    creation; compare returned SKUs exactly. Reuse this job's saved draft/media.

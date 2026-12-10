@@ -1,5 +1,8 @@
 # Build 25 typed string conditions
 
+**Next replacement: [build 26](build-26.md)** includes this fix and retains the
+cover when adding reference photos. Use that installer for the combined retest.
+
 10 December 2026. The client reported an iPhone error when selecting
 Fix Product → Correct fabric / material: “Please choose a value for each
 parameter in this action.” The editor showed `If rowStatus is not` with its

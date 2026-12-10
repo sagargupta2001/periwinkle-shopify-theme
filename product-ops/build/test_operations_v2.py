@@ -306,6 +306,30 @@ class GalleryChecks(unittest.TestCase):
         with self.assertRaises(RegisterError):
             self.gallery.generated(self.sku, self.register.snapshot(self.sku)["sha256"], new_source["sha256"], review, actor="fixture operator")
 
+    def test_append_retains_cover_but_invalidates_old_source_approval_until_new_review(self):
+        source = self.sources()
+        old_review = self.review(source)
+        generated = self.gallery.generated(self.sku, self.register.snapshot(self.sku)["sha256"],
+                                          source["sha256"], old_review, actor="fixture operator")
+        appended = self.sources([self.image("dimensions.png", "orange")], append=True)
+        self.assertEqual(appended["manifest"]["cover"], generated["manifest"]["cover"])
+        self.assertEqual(appended["manifest"]["coverState"], "retained_pending_review")
+        self.assertEqual(appended["manifest"]["imageApproval"], "pending")
+        self.assertNotIn("approval", appended["manifest"])
+        self.assertEqual(appended["sourceHashes"][0], source["sourceHashes"][0])
+        self.assertEqual(len(appended["sourceFiles"]), 2)
+        self.assertTrue(self.gallery.file(self.sku, appended["manifest"]["cover"]).exists())
+        html, _ = render(self.root)
+        self.assertIn("Previous cover · source review pending", html)
+        with self.assertRaises(RegisterError):
+            self.gallery.generated(self.sku, self.register.snapshot(self.sku)["sha256"],
+                                   appended["sha256"], old_review, actor="fixture operator")
+        current_review = self.review(appended)
+        reviewed = self.gallery.generated(self.sku, self.register.snapshot(self.sku)["sha256"],
+                                         appended["sha256"], current_review, actor="fixture operator")
+        self.assertEqual(reviewed["manifest"]["coverState"], "current")
+        self.assertEqual(reviewed["manifest"]["imageApproval"], "approved")
+
     def test_duplicate_selection_and_cross_sku_assignment_are_rejected(self):
         with self.assertRaisesRegex(RegisterError, "duplicate"):
             self.sources([self.first, self.first])

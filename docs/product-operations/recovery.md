@@ -1,10 +1,10 @@
 # Creating and recovering Periwinkle Operations
 
 The client-owned **Periwinkle Operations** folder is authoritative. Build 22 is
-the installed predecessor; build 25 includes optional material, shared category
+the installed predecessor; build 26 includes optional material, shared category
 controls and is signed/prepared, with device acceptance still pending. Do not
 recreate or activate a root just to install an update. See [build 22](build-22.md),
-[build 25](build-25.md) and
+[build 26](build-26.md) and
 [the current handoff](shared-handoff.md).
 
 Source code recreates the folder scaffolding and shortcut logic. Actual records,
@@ -32,7 +32,7 @@ history. See [backup options and restore acceptance](backup.md).
    The helper adds missing directories/placeholders and creates settings/SKU
    starts only when absent. It preserves existing records, galleries and settings.
 4. A fresh root starts with schema 2, root ID `periwinkle-operations-v2`, current
-   minimum shortcut build **25** and mode **staging**. Its New Product policy
+   minimum shortcut build **26** and mode **staging**. Its New Product policy
    pauses SAR/MIN/RED and enables SKZ/DUP/HOM/HFR/JEW. Restore any later explicitly
    agreed policy from backup; do not infer category reopening from a date.
    Zero SKU starts are only
@@ -159,7 +159,7 @@ before deciding whether a rebuild is needed. For legacy-to-new-folder migration,
 use [the stage/verify/activation procedure](build-22.md#migration-and-account-references);
 its historical receipt must not be replayed over today's active data.
 
-The current live minimum remains **22** until both phones' build-25 replacements
+The current live minimum remains **22** until both phones' build-26 replacements
 are confirmed. Recovery must reconcile the restored minimum with the actual
 installed writers; do not silently lower it or infer a rollout from signed files.
 Keep operational data, signed installers, references, backup manifests and
