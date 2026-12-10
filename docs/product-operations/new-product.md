@@ -1,5 +1,10 @@
 # Periwinkle – New Product
 
+**Build 24:** [Shared category controls](build-24.md) gate new submissions before
+numbering or saving. SAR/MIN/RED are configured paused; SKZ/DUP/HOM/HFR/JEW are
+enabled. One initial replacement is required; later settings changes need no
+reinstall. Existing-product browsing, photo repairs and management remain available.
+
 Build 23 adds optional **Fabric / material** after weight, saves it in intake/current rows and includes it in confirmation and the caption. Leave blank if unknown. See [material rollout](build-23.md).
 
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.

@@ -421,10 +421,47 @@ class Store(Shortcut):
     def ask_new_sku(self):
         """Category menu, then the next free number filled in, which can be changed."""
         code, lower = self.ask_category()
+        self.require_new_product_category(code)
         suggested = self.next_number(code, lower)
         # Text, because iPhone's number keypad doesn't show a default answer.
         answer = self.ask(text(code, " number"), default=text(suggested))
         return self.category_sku(code, lower, answer)
+
+    def require_new_product_category(self, code):
+        """Read shared intake policy on each run, before numbering or any writes.
+
+        Only New Product calls this: existing-product lookup, photos, labels and
+        stock remain available for paused categories. Missing policy fails closed.
+        """
+        settings = self.add("detect.dictionary", output="Intake settings", WFInput=attachment(named("settingsFile")))
+        policy = self.field(settings, "newProductCategories")
+        absent = self.if_(self.compose(policy), IS, string="")
+        self.alert("Category settings need review", "New Product category settings are missing. Ask the operator to restore them. Nothing has been saved.")
+        self.stop()
+        self.end_if(absent)
+        state = self.compose(self.add("getvalueforkey", output="Category intake state", WFInput=attachment(policy),
+                                     WFGetDictionaryValueType="Value", WFDictionaryKey=text(code)))
+        valid = self.add("text.match", output="Valid intake state", text=text(state),
+                         WFMatchTextPattern=r"^(enabled|paused)$", WFMatchTextCaseSensitive=True)
+        missing = self.if_(valid, NO_VALUE)
+        self.alert("Category settings need review", "New Product needs an enabled or paused setting for ", code,
+                   ". Ask the operator to check shared settings. Nothing has been saved.")
+        self.stop()
+        self.end_if(missing)
+        paused = self.if_(state, IS, string="paused")
+        self.add("setvariable", WFVariableName="categoryPauseReason", WFInput=attachment(self.literal("Ask the operator when this category can reopen.")))
+        reasons = self.field(settings, "newProductCategoryReasons")
+        available = self.if_(self.compose(reasons), IS_NOT, string="")
+        reason = self.add("getvalueforkey", output="Category pause reason", WFInput=attachment(reasons),
+                          WFGetDictionaryValueType="Value", WFDictionaryKey=text(code))
+        provided = self.if_(self.compose(reason), IS_NOT, string="")
+        self.add("setvariable", WFVariableName="categoryPauseReason", WFInput=attachment(reason))
+        self.end_if(provided)
+        self.end_if(available)
+        self.alert("New products paused", code, ": ", named("categoryPauseReason"),
+                   "\nNew products in this category are paused. You can still browse existing products and manage their photos. Nothing has been saved.")
+        self.stop()
+        self.end_if(paused)
 
     def ask_existing_sku(self):
         """Category menu, then the product's number."""

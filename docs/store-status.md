@@ -4,8 +4,64 @@ A living snapshot of the Periwinkle store: what is still open before and after
 launch, and how the store is set up today. Rewrite it as things change. For
 *why* the store is set up this way, see [decisions.md](decisions.md).
 
-Last updated: 9 December 2026 (55 live products; SAR-004/005 held as drafts;
+Last updated: 10 December 2026 (80 live products; SAR-004/005 held as drafts;
 older findings below retain their stated audit dates).
+
+**Deferred scalability — 10 December:** tracker C13–C15 cover category indexes,
+Register pagination and a persistent next-SKU counter. Requirements and future
+verification are in [the project backlog](product-operations/improvements.md#scalability--deferred-not-implemented).
+These are planning items only: no scalability implementation, storage migration
+or counter change is part of the current release.
+
+**Client material correction bug — 10 December:** [build 25](product-operations/build-25.md)
+materializes named-variable string conditions through Text. The client screenshot
+showed the `rowStatus is not NEW` guard importing with a missing comparison;
+this failed before the material save. Prior simulations did not model that iOS
+type inference. The 151-test suite now includes the named-variable graph guard
+and retains the client NEW-only correction boundary. Both role bundles retain
+category controls; no product correction or numbering/settings change is made
+by this repair. Client native import/correction retest is pending.
+
+**Category intake controls — 10 December:** [build 24](product-operations/build-24.md)
+adds shared New Product permissions. Settings have SAR/MIN/RED paused and
+SKZ/DUP/HOM/HFR/JEW enabled. Older build-22 copies ignore this policy: a one-time
+replacement is required. Client installation was reported on 10 December;
+category pause tests and operator-phone installation are not yet confirmed.
+Subsequent toggles need only shared settings. Existing browsing, photo repairs
+and management remain available. Build 24 includes the pending material update;
+replace both accounts' writers, then raise minimumShortcutBuild to 24 after
+confirmation. It stays 22 meanwhile. Saturday's 12 December review does not
+automatically reopen categories or release individual blocks.
+
+The client-phone dummy PBS-SKZ-006 was removed on explicit user request: its NEW
+row, submission, one original, gallery/history and submission log were privately
+backed up and removed from the shared folder. One removal audit event remains.
+All other rows, five real SKZ products, settings and SKU starts were unchanged;
+Register is back to 149 products. No Shopify listing was linked or modified.
+The test captured material and a 750 g estimate; pause tests remain unreported.
+
+**Client correction review — 10 December:** the
+[complete client checklist](product-operations/client-fixes.md) records 69 held
+products: 13 miniatures, SAR-004/005 for generated-image rework, SAR-009 for missing
+sources, and all 53 existing sarees after SAR-010. On Sagar's explicit instruction,
+SAR-011–015, SAR-017–022, SAR-024–053 and SAR-055–066 now have blocked agent jobs
+and IN_PROGRESS rows. They must be skipped until the client decides between
+re-registering verified remaining sarees starting at SAR-011 and repairing each
+existing SKU/gallery. Keep later sarees blocked under the same scope until
+explicit release. SAR-011's original mixed-gallery finding is retained. No reset,
+renumbering, deletion or replacement submission was performed; all 149 records,
+80 LIVE rows, galleries, prices and submission identities were preserved.
+SAR-004/005 retain their existing manual draft holds and Shopify identities.
+
+**Processing efficiency — 10 December:** add-products now has a 53% shorter
+entrypoint by word count, conditional reference loading, compact read-only
+queue/current-product context and private full-response evidence capture with
+complete API error reporting. See [efficient processing](product-operations/agent-processing.md#efficient-processing-and-resume).
+Image fidelity, exact-image approval, fresh stock/source checks, inventory
+idempotency, complete Shopify verification and durable cover linking remain
+required. No product, shared Register or shortcut was mutated by this skill
+maintenance. Actual allowance savings remain unmeasured; image generation
+continues to consume usage.
 
 Build 23's optional Fabric / material update is implemented, tested (138 checks),
 Apple-signed and staged for both accounts. Device installation/material acceptance
@@ -60,9 +116,295 @@ ACTIVE and Online Store publication, both READY images and the correct featured
 hero, variant/settings and Miniatures membership. Its durable approved cover
 matches Shopify; the original is retained. [View MIN-032](https://periwinklebysherry.com/products/black-miniature-piano-with-pink-bench).
 
-Thirty-two eligible products remain, with MIN-033 next. At Sagar's request,
-product processing is deferred here while the operations PR is prepared;
-MIN-033 has not been claimed. MIN-036/049 remain blocked. Cover completion is
+PR #34 merged on 9 December (267c688); local main is synchronized. The resumed
+batch published MIN-033 after explicit approval of its exact hero/lifestyle pair.
+“Brown Miniature Bench with Raised Side Shelf” is ₹1,450 selling / ₹950 cost,
+stock one and 250 g shipping estimate. Fresh Shopify reads confirmed ACTIVE and
+Online Store publication, correct SKU/settings and both READY images with the
+approved hero featured. Register recorded LIVE; its approved durable cover matches
+Shopify and its original is retained. [View MIN-033](https://periwinklebysherry.com/products/brown-miniature-bench-with-raised-side-shelf).
+
+PBS-MIN-034 is LIVE after approval of exactly two 4:5 portraits: hero and the
+corrected portrait notebook lifestyle. Fresh Shopify verification confirmed
+ACTIVE and Online Store publication, exactly two READY images at 1122 × 1402,
+correct hero, SKU/settings, ₹1,300 selling / ₹670 cost, stock one and 250 g
+shipping estimate. The intermediate landscape was never attached or included in
+the approved gallery. Register recorded LIVE and its approved durable cover
+matches Shopify; the original is retained. [View MIN-034](https://periwinklebysherry.com/products/honey-brown-miniature-chest-with-gold-tone-knobs).
+
+PBS-MIN-035 is LIVE after explicit approval of the exact two 4:5 portrait images.
+Fresh Shopify verification confirmed ACTIVE and Online Store publication,
+correct hero, SKU/settings, ₹1,850 selling / ₹1,055 cost, stock one and 250 g
+shipping estimate. Register recorded LIVE, its approved durable cover matches
+Shopify, and one original is preserved. [View MIN-035](https://periwinklebysherry.com/products/reddish-brown-miniature-sideboard-with-gold-tone-handles).
+
+MIN-036 was skipped with its existing block intact. PBS-MIN-037 is LIVE after
+explicit approval of the exact chair-pair hero/lifestyle portraits. Fresh Shopify
+verification confirmed ACTIVE and Online Store publication, correct hero,
+₹750 selling / ₹500 cost, stock one two-chair pair and 250 g estimate. Register
+recorded LIVE; its approved durable cover matches Shopify and one original is
+preserved. [View MIN-037](https://periwinklebysherry.com/products/brown-miniature-chair-pair-with-ornate-backs).
+
+MIN-038 resumed after interruption using the exact saved source-bound image pair,
+then went LIVE after explicit approval. Fresh Shopify verification confirmed
+ACTIVE and Online Store publication, two READY 4:5 portraits, correct hero and
+SKU/settings, ₹1,950 selling / ₹1,114 cost, stock one and 250 g estimate. Register
+recorded LIVE; its approved durable cover matches Shopify and one original is
+preserved. [View MIN-038](https://periwinklebysherry.com/products/brown-miniature-five-drawer-chest-with-black-knobs).
+
+PBS-MIN-039 is IN_PROGRESS with agent stage blocked: its sole complete-gallery
+source photo cuts off the top of the display cabinet crest. Obtain a full-product
+original showing the entire upper ornament through Manage product photos on the
+same SKU. No Shopify draft or generated images were created; the current source
+is retained. Do not invent the missing outline or silently clear this block.
+
+PBS-MIN-040 is LIVE after approval of its exact two portrait images: “Burgundy
+Miniature Side Table with Gold-Tone Pull”, ₹650 selling / ₹400 cost, stock one
+and 250 g estimate. ACTIVE and Online Store publication were freshly verified;
+the approved durable Register cover matches Shopify's featured media. Both
+1122 × 1402 images and the original are preserved. Its
+[listing](https://periwinklebysherry.com/products/burgundy-miniature-side-table-with-gold-tone-pull)
+retains the source-visible burgundy frame/red front and simple pull without
+inferred material/functionality.
+
+PBS-MIN-041 is LIVE after approval of its exact two portrait images: “Brown
+Miniature Cabinet with Panel Doors”, ₹1,950 selling / ₹1,125 cost, stock one and
+250 g estimate. ACTIVE and Online Store publication were freshly verified, and
+the approved durable Register cover matches Shopify's featured media. Both
+1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/brown-miniature-cabinet-with-panel-doors)
+retains the two panel doors, golden-tone knobs and a lower drawer with two
+silver-tone pulls without a material or functional claim.
+
+PBS-MIN-042 is LIVE after approval of its exact two portrait images: “Four-Panel
+Miniature Screen with Bamboo Motifs”, ₹850 selling / ₹450 cost, stock one and
+250 g estimate. ACTIVE and Online Store publication were freshly verified,
+and the approved durable Register cover matches Shopify's featured media.
+Both 1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/four-panel-miniature-screen-with-bamboo-motifs)
+retains the four arched panels, black bamboo motifs, ochre fields, pale moon
+and patterned lower inserts; bamboo describes the motif, with no material
+inferred.
+
+PBS-MIN-043 is LIVE after approval of its exact two portrait images: “Colourful
+Miniature House Trio”, ₹1,600 selling / ₹1,065 cost, stock one set and 250 g
+estimate. ACTIVE and Online Store publication were freshly verified; the
+approved durable Register cover matches Shopify's featured media. Both
+1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/colourful-miniature-house-trio)
+retains the three blue/yellow/orange pieces, original window layouts, roof forms
+and four screw-shaped roof details without a material or functional claim.
+
+PBS-MIN-044 is LIVE after approval of the exact hero/corrected lifestyle pair:
+“Three-Tier Miniature Flower Stand with Six Pots”, ₹1,350 selling / ₹850 cost,
+stock one set and 250 g estimate. ACTIVE and Online Store publication were
+freshly verified, and the approved durable Register cover matches Shopify's
+featured media. Both 1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/three-tier-miniature-flower-stand-with-six-pots)
+retains the stand and six sculpted pots in their source positions and colours,
+without inferred material. An earlier lifestyle was discarded before upload
+for relative scale; only the corrected notebook view is attached.
+
+PBS-MIN-045 is LIVE after approval of its exact two portrait images: “Brown
+Miniature Open Dresser with Three Drawers”, ₹1,450 selling / ₹850 cost, stock
+one and 250 g estimate. ACTIVE and Online Store publication were freshly
+verified; the approved durable Register cover matches Shopify's featured media.
+Both 1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/brown-miniature-open-dresser-with-three-drawers)
+retains the open bays, planked back, scalloped trim, three drawers/black knobs,
+turned front supports and low shelf without a material or functional claim.
+
+PBS-MIN-046 is IN_PROGRESS with agent stage blocked: its only source is badly
+out of focus and packaging obscures part of the miniature haunted house's right
+side. Defining window, ghost and pumpkin details cannot be verified for faithful
+generation. Obtain a sharp full-product photo showing the entire house and base
+through Manage product photos on this same SKU. No Shopify draft or generated
+images were created. MIN-036/039/049 also remain blocked.
+
+PBS-MIN-047 is LIVE after approval of its exact two portrait images: “Miniature
+Yellow Flower Pot Pair on Orange Tray”, ₹350 selling / ₹250 cost, stock one set
+and 250 g estimate. ACTIVE and Online Store publication were freshly verified;
+the approved durable Register cover matches Shopify's featured media. Both
+1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/miniature-yellow-flower-pot-pair-on-orange-tray)
+retains the two white ribbed pots, sculpted yellow flowers, green leaves and
+orange tray without inferred material or live-plant claims.
+
+PBS-MIN-048 is LIVE after approval of its exact two portrait images: “Seven-Piece
+Miniature Blue Floral Display Set”, ₹1,650 selling / ₹1,050 cost, stock one set
+and 250 g estimate. ACTIVE and Online Store publication were freshly verified;
+the approved durable Register cover matches Shopify's featured media. Both
+1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/seven-piece-miniature-blue-floral-display-set)
+retains seven white/blue floral pieces and their visible motifs without inferred
+material or tableware-use claims.
+
+PBS-MIN-050 is LIVE after approval of its exact hero/corrected lifestyle pair:
+“Brown Miniature Display Hutch with Scalloped Crest”, ₹1,500 selling / ₹950
+cost, stock one and 250 g estimate. ACTIVE and Online Store publication were
+freshly verified; the approved durable Register cover matches Shopify's featured
+media. Both 1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/brown-miniature-display-hutch-with-scalloped-crest)
+retains the complete crest, twin finials, clear-front doors, columns, drawer and
+lower panel doors without a material or functional claim. The initial lifestyle
+was discarded before upload; only the corrected notebook view is attached.
+
+PBS-MIN-051 remains blocked after reviewing Sagar's crop of the middle floral
+upholstered seat with attached side table. The crop isolates the intended piece,
+but still cuts off the highest central crest at the top edge. A complete photo
+with margin above the crest is needed; both originals and gallery history are
+preserved. No Shopify draft or generated images exist. Preserve Sagar's wording
+(“probably the middle chair”) during identity review.
+
+Sagar explicitly confirmed that all bottles shown for PBS-MIN-052 are included
+for ₹650. Its sold-unit block was cleared and the complete 21-bottle set resumed
+under the existing SKU/submission. The confirmation is retained with processing
+evidence; there is no per-bottle variant or per-bottle price.
+Its listing, [“21-Piece Pastel Miniature Bottle Set”](https://periwinklebysherry.com/products/21-piece-pastel-miniature-bottle-set),
+is now LIVE after approval of the exact pair, at ₹650 selling / ₹320 cost,
+with stock one complete set and 250 g category estimate. Exactly two
+1122 × 1402 portraits are attached: the
+corrected hero and notebook lifestyle, each showing 21 bottles (five aqua,
+four green, four yellow and eight lavender/pink). The generated hero is saved
+as the approved Register cover; its media ID matches Shopify's featured media.
+ACTIVE and Online Store publication were freshly verified. The original remains
+preserved; inventory was not reinitialized on publication.
+
+PBS-MIN-053 is LIVE after approval of its exact two portrait images: “Striped
+Miniature Fish with Red Fins”, ₹410 selling / ₹204 cost, stock one and 250 g
+estimate. ACTIVE and Online Store publication were freshly verified; the
+approved durable Register cover matches Shopify's featured media. Both
+1122 × 1402 portraits and its original are preserved. Its
+[listing](https://periwinklebysherry.com/products/striped-miniature-fish-with-red-fins)
+retains the curved silhouette, coloured ribbons, red fins, black eye and
+translucent/white appearance without an inferred material claim.
+
+PBS-MIN-054 is blocked: its sole source is badly out of focus and shows multiple
+red, blue and green birds, with additional pieces partly cropped. Need a sharp
+complete photo and confirmation of which bird(s) the ₹599 SKU includes. Its
+original is preserved; no Shopify draft or generated images exist.
+
+PBS-MIN-055 is LIVE after approval of its exact pair:
+[“Green Miniature Duck with Striped Tail”](https://periwinklebysherry.com/products/green-miniature-duck-with-striped-tail),
+₹475 selling / ₹375 cost, stock one and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Exactly two 1122 × 1402
+portraits remain attached: stone-surface hero and wider wooden desk lifestyle
+with one taller plain notebook. Its approved durable Register cover matches
+Shopify's featured media; its original is preserved. No material claim was
+inferred, and inventory was not reinitialized on publication.
+
+PBS-MIN-056 is LIVE after approval of its exact pair:
+[“Colourful Miniature Rooster Pair”](https://periwinklebysherry.com/products/colourful-miniature-rooster-pair),
+₹1,150 selling / ₹750 cost, stock one pair and 250 g category estimate. ACTIVE
+and Online Store publication were freshly verified. Its listing has exactly
+two 1122 × 1402 portraits: the hero and corrected wider
+wooden-desk lifestyle with one taller plain notebook. The first lifestyle was
+discarded before upload because it was too close. Both roosters, their tall
+turquoise/clear tails, stripes, combs, beaks and feet are preserved without an
+inferred material claim. Its approved durable Register cover matches Shopify's
+featured media; the original is retained and inventory was not reinitialized.
+
+PBS-MIN-057 is LIVE after approval of its exact pair:
+[“Clear and Green Miniature Rabbit”](https://periwinklebysherry.com/products/clear-and-green-miniature-rabbit),
+₹500 selling / ₹350 cost, stock one and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its listing has exactly two
+1122 × 1402 portraits: neutral stone hero and wider wooden-desk
+lifestyle with one separate taller plain notebook. The clear-looking seated
+body, swept-back green-accented ears and curved green tail are retained without
+an inferred material claim. Its approved durable Register cover matches Shopify's
+featured media; its original remains preserved and inventory was not reinitialized.
+
+PBS-MIN-058 is LIVE after approval of its exact pair:
+[“Blue Miniature Bird with Orange Beak”](https://periwinklebysherry.com/products/blue-miniature-bird-with-orange-beak),
+₹350 selling / ₹200 cost, stock one and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its listing has exactly two
+1122 × 1402 portraits: neutral stone hero and wider wooden-desk
+lifestyle with one separate taller plain notebook. Its blue rounded silhouette,
+orange beak and pale raised tail are preserved without added feather markings
+or an inferred material claim. Its approved durable Register cover matches
+Shopify's featured media; its original remains preserved and inventory was not
+reinitialized on publication.
+
+PBS-MIN-059 is blocked: the source shows six different gold-tone/dark miniature
+objects on one display board, without establishing whether ₹1,050 includes all
+six or selected piece(s). Await explicit sold-contents confirmation for this
+same SKU. Its original is preserved; no generated images or Shopify draft exist.
+
+PBS-MIN-060 is LIVE after approval of its exact pair:
+[“Miniature Vintage-Style Iron with Yellow Handle”](https://periwinklebysherry.com/products/miniature-vintage-style-iron-with-yellow-handle),
+₹400 selling / ₹250 cost, stock one and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its listing has exactly two
+1122 × 1402 portraits: neutral stone hero and
+wider wooden-desk lifestyle with one separate taller plain notebook. The yellow
+grip, ornate dark supports, gold-tone body, side arches and upper vents are
+retained without a material, actual-age or working-function claim. Its approved
+durable Register cover matches Shopify's featured media; its original is
+preserved and inventory was not reinitialized on publication.
+
+Sagar confirmed all four PBS-MIN-061 vases are included for ₹450. The exact
+reply is retained with the current source revision/hashes in processing evidence.
+The sold-contents ambiguity is resolved. It remains blocked only for a sharper
+photo: the existing original still blurs the yellow vase's pattern and rim
+details. No new source was supplied with the confirmation. Its original is
+retained; no generated images or Shopify draft exist.
+
+PBS-MIN-062 is LIVE after approval of its exact pair:
+[“Red Speckled Miniature Cookware Set”](https://periwinklebysherry.com/products/red-speckled-miniature-cookware-set),
+₹600 selling / ₹400 cost, stock one set and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its listing has exactly two
+1122 × 1402 portraits: neutral stone hero and wider
+wooden-desk lifestyle with one separate taller plain notebook. The coordinated
+group retains three long-handled pans and one two-handled pot, each shown with
+its matching red-and-white speckled lid. No extra pieces, material or cooking-use
+claims were added. Its approved durable Register cover matches Shopify's featured
+media; its original is preserved and inventory was not reinitialized.
+
+PBS-MIN-063 is LIVE after approval of its exact pair:
+[“Gold-Tone Miniature Pagoda House Pair”](https://periwinklebysherry.com/products/gold-tone-miniature-pagoda-house-pair),
+₹450 selling / ₹350 cost, stock one pair and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its listing has exactly two
+1122 × 1402 portraits: neutral stone hero and wider wooden
+desk lifestyle with one separate taller plain notebook. Both houses retain their
+layered tiled roofs, upturned corners, pointed finials and decorative bases.
+No material, origin or historical-age claim was inferred. Its approved durable
+Register cover matches Shopify's featured media; its original is preserved.
+Inventory was not reinitialized on publication.
+
+PBS-MIN-064 is LIVE after approval of its exact pair:
+[“Gold-Tone Miniature Rotary Telephone”](https://periwinklebysherry.com/products/gold-tone-miniature-rotary-telephone),
+₹550 selling / ₹300 cost, stock one and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its gallery
+has exactly two 1122 × 1402 portraits: neutral stone hero and wider wooden-desk
+lifestyle with one separate taller plain notebook. Its horizontal receiver,
+ornate cradle, visible numbered dial, fluted wall and geometric patterned base
+are retained without adding a cord or functional/material/actual-age claims.
+Its approved durable Register cover matches Shopify's featured media; its
+original is preserved. Inventory was not reinitialized on publication.
+
+PBS-MIN-065 is LIVE after approval of its exact pair:
+[“Gold-Tone Miniature Lidded Pot with Scrollwork”](https://periwinklebysherry.com/products/gold-tone-miniature-lidded-pot-with-scrollwork),
+₹500 selling / ₹350 cost, stock one and 250 g category estimate. ACTIVE and
+Online Store publication were freshly verified. Its gallery has exactly two
+1122 × 1402 portraits: neutral stone hero
+and a distinctly wider cream-desk lifestyle with one separate taller plain
+notebook. The low rounded body, scrollwork lid and central knob, curled handles,
+dark recessed details and geometric side band remain visible at the supported
+top three-quarter view. No material, age or functional-use claim was inferred.
+Its approved durable Register cover matches Shopify's featured media; its
+original is preserved. Inventory was not reinitialized on publication.
+
+PBS-MIN-066 is blocked: its single original shows the complete gold-tone round
+lidded bowl, but the floral openwork lid, central knob and patterned side wall
+are too out of focus for faithful generation. Need a sharp full-product photo
+through Manage product photos on this same SKU. The original is preserved;
+no generated images or Shopify draft were created.
+
+The frozen MIN-031–066 batch is exhausted: 27 products are now LIVE with approved
+durable covers. Nine remain blocked: MIN-036/039/046/049/051/054/059/061/066.
+No products remain awaiting approval or preparation in this batch. For MIN-061,
+all four vases at ₹450 are already confirmed; only the sharper photo is pending.
+
+Cover completion is
 explicit in the skill; no separate manual linking step is needed. The visual
 Register was refreshed; later iCloud source-download delays are recorded without
 removing galleries or changing their status. Recovery/scaffolding docs now cover
@@ -76,8 +418,10 @@ PBS-SAR-011 is IN_PROGRESS with agent stage blocked at ₹13,999 selling / ₹9,
 cost: its eight supplied photos are all album-labelled SAR-011 but show two
 visually distinct design groups. Await client verification against the physical
 piece and its label; do not infer either group belongs to SAR-012. No current or
-legacy Shopify SKU match was found. SAR-012/013 remain NEW until their
-turns. The frozen batch record is retained in ignored local processing metadata.
+legacy Shopify SKU match was found. On 10 December, SAR-012/013 and every other
+existing saree after SAR-010 were explicitly blocked pending the group review
+described above. The frozen batch record is retained in ignored local processing
+metadata; it must not resume these rows before that review is resolved.
 
 On 8 December, PBS-SAR-010 completed intake after Sagar approved its exact
 four-image gallery (“Approved”). Shopify ACTIVE and Online Store publication true
@@ -203,7 +547,9 @@ active-catalogue audit found no duplicate titles, SKUs or descriptions, no blank
 product types/SKUs, correct category averages and no missing Home Decor weights.
 
 Blocked products stay IN_PROGRESS in the register with blocked agent jobs and
-saved reasons; future batches must report and skip them until resolved:
+saved reasons; future batches must report and skip them until resolved. The
+[client correction checklist](product-operations/client-fixes.md) is the complete
+current list; the earlier individual findings below are retained for history:
 
 - PBS-MIN-007: album photo duplicates MIN-006; await client photo/SKU correction.
 - PBS-MIN-015: album photo duplicates MIN-013; await client photo/SKU correction.

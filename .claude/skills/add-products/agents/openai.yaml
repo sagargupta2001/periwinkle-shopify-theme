@@ -1,4 +1,4 @@
 interface:
   display_name: "Create Periwinkle Products"
-  short_description: "Process products with one photo handoff at a time"
-  default_prompt: "Use $add-products to process new register products one by one, asking me for each SKU photo and publishing completed listings."
+  short_description: "Process Drive galleries with one image approval per product"
+  default_prompt: "Use $add-products to resume from compact Register context, fetch verified Drive originals, prepare each audited draft, ask me to approve its final images, then publish and link its cover."

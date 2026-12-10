@@ -63,6 +63,12 @@ class Shortcut:
 
     # Control flow. Each block needs a shared group id and a mode: 0 start, 1 middle, 2 end.
     def if_(self, var, condition, string=None, number=None):
+        # Named variables can have an empty Match/list assignment followed by
+        # Text assignments (notably rowStatus). iOS may then infer the wrong
+        # type and discard the comparison value on import. Give string
+        # predicates a typed Text output; leave presence/numeric tests alone.
+        if string is not None and isinstance(var, Var) and not var.output_uuid:
+            var = self.add("gettext", output="Comparison text", WFTextActionText=text(var))
         group = str(uuid.uuid4()).upper()
         params = {"GroupingIdentifier": group, "WFControlFlowMode": 0, "WFCondition": condition,
                   "WFInput": {"Type": "Variable", "Variable": attachment(var)}}

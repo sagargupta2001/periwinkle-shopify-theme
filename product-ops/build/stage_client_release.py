@@ -87,6 +87,17 @@ then confirm the SKU, prices, weight and count. Weight defaults are estimates;
 change them or leave blank if unknown. Home Furnishing (HFR) and Home Decor
 (HOM) have no fixed default. You can enter grams or e.g. 0.5 kg.
 
+CATEGORY AVAILABILITY — BUILD 24
+New Product reads the selected category's enabled/paused state from shared
+settings on every run, before numbering, prices, photos or saving. A paused
+category shows a clear message and stops. Missing/invalid settings stop intake.
+The category menu still lists all categories so existing-product menus keep
+their familiar layout. Register, existing-product photos, corrections, stock and
+labels remain available for paused categories. Future pauses/reopening use
+shared settings and need no reinstall of build 24. Older builds ignore this
+setting and must be replaced before relying on the block. Sagar will confirm
+the policy in force; installing alone does not retire another older tile.
+
 Fabric / material is optional for every category (cotton, silk-cotton blend,
 wood, metal, etc.). Enter only what is known; leave blank if unknown. No blend
 percentages, purity or allergy-suitability claims are inferred. Register and

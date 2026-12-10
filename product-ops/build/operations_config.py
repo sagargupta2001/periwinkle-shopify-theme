@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-BUILD = 23
+BUILD = 25
 SCHEMA_VERSION = 2
 ROOT_ID = "periwinkle-operations-v2"
 ROOT_NAME = "Periwinkle Operations"
@@ -13,6 +13,13 @@ CATEGORIES = [("Saree", "SAR"), ("Salwar Kameez", "SKZ"), ("Miniature", "MIN"),
               ("Readymades", "RED"), ("Dupatta", "DUP"), ("Home Decor", "HOM"),
               ("Home Furnishing", "HFR"), ("Jewellery", "JEW")]
 WEIGHT_DEFAULTS = {"SAR": 500, "SKZ": 750, "MIN": 250, "DUP": 250, "JEW": 100}
+NEW_PRODUCT_CATEGORIES = {code: ("paused" if code in {"SAR", "MIN", "RED"} else "enabled")
+                          for _, code in CATEGORIES}
+NEW_PRODUCT_CATEGORY_REASONS = {
+    "SAR": "New sarees are paused pending the client review of duplicate or mismatched photo assignments.",
+    "MIN": "New miniatures are paused pending the client review of source-photo corrections.",
+    "RED": "Readymades are not supported yet.",
+}
 
 
 def operations_root():

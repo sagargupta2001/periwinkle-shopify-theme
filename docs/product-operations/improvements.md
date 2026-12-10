@@ -8,7 +8,7 @@ client-owned shared operations folder and account-reference migration (C01),
 Home Furnishing category (C02), editable category-default product weights (C03),
 and generated Shopify heroes as product covers (C05). It also tracks complete
 photo galleries, visual browsing, identity reconciliation and the related safety
-backlog as proposed work. Stable C01–C11 entries carry priorities, decisions,
+backlog as proposed work. Stable C01–C15 entries carry priorities, decisions,
 dependencies and completion checks. Build 22 now implements the generator/helper changes described in the
 [release guide](build-22.md). Signing, migration verification and phone rollout
 remain separate from source implementation.
@@ -18,7 +18,35 @@ below and update it alongside the code when work is delivered. The former
 single-original-photo assumption is superseded by the client's multi-photo
 practice. New gallery storage is implemented for the client's shared Drive folder;
 build 22 is active on both accounts and the live gallery migration is complete.
-Build 23 material installation and remaining device tests are still pending.
+Build 25 includes the material update, shared category controls and the iPhone
+typed-condition repair. The client reported build-24 installation; build-25
+native retesting and all-writer confirmation remain pending. See
+[build 25](build-25.md) for the current installer and acceptance boundary.
+
+## Scalability — deferred, not implemented
+
+Requested on 10 December 2026 for a catalogue with thousands of products.
+These items are recorded in the planning tracker as **C13–C15**. Do not implement
+them, migrate storage or change SKU allocation as part of the current release.
+Keep these requirements in the repository so a new session can resume planning.
+
+| ID | Improvement | Intended behavior and completion checks |
+|---|---|---|
+| C13 | Category indexes | Read a compact index for the selected category/status instead of opening every product JSON to build a list. Keep indexes rebuildable from authoritative records, detect stale/incomplete indexes, and define how all phone/Mac writers update them. Fresh records remain authoritative for edits, stock and publication checks. |
+| C14 | Pagination | Load Register results and thumbnails in pages of roughly 25–50 products, with next/previous controls and retained category/status filters. Read full details/photos only for the selected product. Verify no omissions or duplicates between pages and preserve direct SKU lookup. |
+| C15 | Next-SKU counter | Suggest numbers using a persistent per-category counter rather than scanning every submission filename. Seed from the verified allocation history and approved starting values. Define conflict-safe reservation/recovery across both phones and the Mac; a local lock alone does not serialize iCloud writers. Preserve duplicate checks and explicit manual-override/reconciliation rules; never silently reset numbering. |
+
+Before implementation, measure current browse, direct lookup, SKU suggestion and
+export behavior at 1,000/5,000/10,000 synthetic products in an isolated fixture.
+Compare warm/local and cold/iCloud conditions and count file reads as well as
+elapsed time. Record actual iPhone results; synthetic/Mac timings are not phone
+benchmarks. Re-run interruption, stale-index, concurrent-allocation and migration
+checks before replacing the current per-product storage workflow. Counter design
+depends on an agreed cross-device write/conflict strategy; page size and index
+schema remain design choices for that future work.
+
+No scalability code, counters or indexes have been deployed. Database migration
+is outside these three deferred items and needs its own future decision.
 
 ## Backup and restore resilience — proposed
 

@@ -1,5 +1,13 @@
 # Building and signing
 
+**Build 25 is the current replacement:** [typed string guards](build-25.md) fix
+the client material-correction import error and retain build-24 category control.
+Signed/staged copies are verified; native phone retest is pending.
+
+**Build 24 is the next installer:** [shared category controls](build-24.md) plus
+the optional material field. Signed predecessors are backed up privately; phone
+installation remains pending. Existing build-22 account references remain valid.
+
 **Build 23 material update prepared:** [Fabric / material](build-23.md) changes both role bundles. Replace every writer before using it; build 22 remains the installed predecessor until phone confirmation. Existing account folder references are reused.
 
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
@@ -40,8 +48,8 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Current source is **build 23**. Build 22 remains installed until both phones'
-material update is confirmed. Use a Mac with Shortcuts, Python 3 and internet
+Current source is **build 25**. Build 22 remains the predecessor until both phones'
+replacement is confirmed. Use a Mac with Shortcuts, Python 3 and internet
 for Apple's signing service. For a new system, create/share/scaffold the actual
 client-owned root using [Recovery / setup](recovery.md) first; rerunning setup
 is not a data restore or an activation.
@@ -52,11 +60,11 @@ privately as shown below. Source code alone cannot reconstruct these bindings.
 From the repository root, choose fresh output directories:
 
 ```bash
-python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-23/operator-new --role all
-python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-23/client-new --role client
+python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-25/operator-new --role all
+python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-25/client-new --role client
 ```
 
-The build-22-named references remain valid for build 23 while that root/account
+The build-22-named references remain valid for build 25 while that root/account
 is unchanged; recreated roots require fresh exports. `--role all` creates the
 operator account's Client testing bundle and Operator bundle. `--role client`
 creates only the client's own Client bundle. `--role operator` produces only
@@ -72,7 +80,7 @@ canonical names; choose Replace rather than creating numbered duplicates.
 ## Package the client's file
 
 ```bash
-python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-23/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-23-new" --folderref product-ops/local/client-folderref-build-22.shortcut
+python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-25/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-25-new" --folderref product-ops/local/client-folderref-build-22.shortcut
 ```
 
 Use the actual root path. Only the single signed Client file is accepted. The
@@ -85,8 +93,8 @@ installers into that client package. An active root gives active-use instruction
 a staged root's README describes the limited pre-activation phase accurately.
 
 The client opens the client-bound file from Files and chooses Replace. Sagar
-replaces both his Client and Operator copies. Complete the [build-23 acceptance](build-23.md)
-before raising shared minimumShortcutBuild to 23; source generation/signing is
+replaces both his Client and Operator copies. Complete the [build-25 acceptance](build-25.md)
+before raising shared minimumShortcutBuild to 25; source generation/signing is
 not proof of phone installation. These commands rebuild installers, not records,
 photo galleries or a backup. They do not activate a staged folder.
 

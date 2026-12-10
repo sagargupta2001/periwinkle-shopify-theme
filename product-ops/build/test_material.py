@@ -32,7 +32,8 @@ class MaterialPhoneChecks(unittest.TestCase):
         for value in ['', 'Silk-cotton blend, 70% cotton / 30% silk', 'Cotton "silk" \\ finish']:
             with self.subTest(value=value):
                 tree = ops.PhoneFlowChecks.complete_tree(None, [
-                    {'name':'settings.json','data':{'rootId':build.ROOT_ID,'schemaVersion':2,'mode':'active','minimumShortcutBuild':22}},
+                    {'name':'settings.json','data':{'rootId':build.ROOT_ID,'schemaVersion':2,'mode':'active','minimumShortcutBuild':22,
+                                                  'newProductCategories':{'SAR':'enabled'}}},
                     {'name':'sku-start.json','data':{'SAR':0}}])
                 h = PreviewHarness(tree, {'answers':['1','100','200','500',value],
                      'photoSelections':[[{'name':'one','extension':'jpeg'}]]},
@@ -89,6 +90,19 @@ class MaterialPhoneChecks(unittest.TestCase):
         saved=self.file(h,'register/LIVE/pbs-sar-001.json')['data']
         self.assertEqual(saved['material'],'Silk-cotton blend')
         self.assertEqual(saved['productStatus'],'LIVE')
+
+    def test_material_status_gate_preserves_all_started_statuses_without_writes(self):
+        for status in ['IN_PROGRESS','READY_TO_PUBLISH','LIVE']:
+            with self.subTest(status=status):
+                self.client_tree()
+                current=self.folder('register/NEW').pop()
+                current['data']['productStatus']=status
+                self.folder('register/'+status).append(current)
+                h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1']},
+                      menu_choices=['Saree (SAR)','Correct fabric / material'])
+                h.run(build.fix_product({'filename':'test'}))
+                self.assertIn('Already being listed',h.alerts)
+                self.assertEqual(h.saves,[])
 
     def test_client_register_shows_supplied_or_missing_material_without_writes(self):
         for value in ['', 'Cotton & linen']:

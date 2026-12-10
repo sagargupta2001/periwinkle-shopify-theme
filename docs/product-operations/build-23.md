@@ -1,5 +1,10 @@
 # Build 23 optional fabric and material
 
+**Installer superseded by [build 24](build-24.md):** the next replacement includes
+these material changes plus category intake controls. Use build 24 for both
+accounts and follow its minimum-build/phone acceptance instructions. Evidence
+below remains historical; its material acceptance cases still apply.
+
 9 December 2026. Build 23 adds optional `material` text to submissions and current
 Register rows. Build 22 remains the installed predecessor until both phones'
 same-name shortcuts are replaced. The shared folder stays active; existing

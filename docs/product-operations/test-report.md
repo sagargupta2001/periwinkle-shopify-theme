@@ -1,5 +1,49 @@
 # Test report
 
+## 10 December 2026 material status-guard import fix
+
+The client supplied a screenshot of Fix Product's `rowStatus is not NEW` If
+with an empty comparison and a required-parameter error. Build 25 forces named
+string predicates through Text while preserving file-presence/numeric types.
+The prior dictionary-only structural check missed named-variable inference.
+The full 151-test suite and seven packaging checks pass. Three signed graphs
+were decoded and matched against source, including typed string inputs and
+correct account bindings; staged hashes match. Build-24 predecessor installers
+were backed up privately, and the current Client/private role installer files
+were replaced with build 25. All 149 Register records, settings and SKU starts
+were unchanged; no Shopify writes occurred. Native iPhone import/material
+retest remains pending. Proof: `product-ops/local/releases/build-25/verification-receipt.json`.
+
+## 10 December 2026 category intake controls
+
+Client installation was subsequently reported. PBS-SKZ-006 appeared as a NEW
+dummy with one Drive original, 750 g category estimate and material Silk.
+On explicit request, its six files (row/submission/manifest/history, original
+and submission log) were privately backed up and removed from the shared folder;
+one removal audit event remains. All other 149 rows, five real SKZ snapshots,
+settings and SKU starts were verified unchanged. No Shopify listing was linked
+or modified. Private receipt:
+`product-ops/local/dummy-removals/pbs-skz-006-20261210-125653/verification-receipt.json`.
+Category pause tests and operator-phone installation have not been reported;
+minimum build remains 22 pending every writer's confirmation.
+
+Build 24 passes the full 149-test suite using the bundled Python runtime and
+seven packaging checks after the README update. Five category tests execute
+SAR/MIN/RED blocks before numbering/photos/writes, all five enabled-category
+intakes, changed shared permissions on the same compiled shortcut, fail-closed
+missing/invalid settings and existing-product lookup. Existing role-bundle
+equivalence checks cover the packaged operation graph.
+
+Three Apple-signed account-bound installers were decoded and compared with
+their generated graphs; bindings/hashes match. Build-23 installer predecessors
+were backed up privately and replaced in the current install locations with
+build 24. Shared settings now carry the requested category policy; all 1,037
+existing product/Register/gallery/job metadata files were unchanged. Minimum
+build remains 22. No Shopify writes occurred. Actual phone installation and
+category/material acceptance are pending: older installed shortcuts still
+ignore the category policy. See [build 24](build-24.md) and private receipt
+`product-ops/local/releases/build-24/verification-receipt.json`.
+
 ## 9 December 2026 PR checkpoint
 
 The bundled Python runtime ran the complete `product-ops/build` unittest suite:
