@@ -76,9 +76,11 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    photos. Do not infer physical ownership from album captions; retain blocks.
 
 2. **Images and honest content.** Generate only the category's required final
-   4:5 images. Miniatures: exactly two, styled hero then a genuinely wider
+   4:5 images. Miniatures: two standard images, styled hero then a genuinely wider
    tabletop scene with one plain notebook for illustrative scale. Sarees: hero,
    side, back, complementary worn detail; same model/blouse/textile styling.
+   SKZ: five Indian-model worn views in order: hero, side, back, complementary
+   front and seated, with straight-cut ankle-length pants per SKZ imagery guidance.
    Other apparel: Indian-model hero and a complementary worn pose/drape.
    Every apparel view shows the finished garment worn, never loose/folded cloth;
    visualize unstitched suits faithfully and disclose that they are supplied
@@ -97,6 +99,9 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    Appending reference photos keeps the previous cover visible; it does not
    approve generated images against the expanded sources. Read added dimensions
    references and use clear measurements to ground scale without guessing axes.
+   Requested miniature size guides use the consistent centered, prop-free format
+   and exact heading/footer in the MIN imagery reference; track their separate
+   approval/upload status without replacing the standard hero/lifestyle pair.
 
 3. **Complete the DRAFT.** Search exact/current and legacy SKU forms before
    creation; compare returned SKUs exactly. Reuse this job's saved draft/media.

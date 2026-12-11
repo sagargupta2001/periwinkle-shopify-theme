@@ -1,6 +1,19 @@
 # Product operations
 
-**Current replacement — build 26:** [Adding photos keeps the cover](build-26.md),
+[Miniature size-image tracker](miniature-size-images.md): source-backed dimension
+images, exact-image approval and verified upload status; first entry PBS-MIN-023.
+Also records the installed Shopify Admin material-entry field for existing products.
+
+[Legacy catalogue cleanup](legacy-catalogue-cleanup.md) records the completed
+archived-product removal and verification; it is not a new deletion request.
+
+**Current replacement — build 27:** [Client material corrections](build-27.md)
+now work for started/LIVE products. Client build 26 installation is confirmed;
+its NEW-only restriction caused the reported exit. Build 27 retains cover
+preservation/category controls. Native build-27 acceptance remains pending.
+The release entries below describe earlier rollout stages.
+
+**Previous release — build 26:** [Adding photos keeps the cover](build-26.md),
 including build 25's material-condition fix and build 24's category controls.
 New source references need review without removing the recognition cover.
 
@@ -8,12 +21,12 @@ New source references need review without removing the recognition cover.
 C13 category indexes, C14 Register pagination and C15 persistent next-SKU counters.
 Recorded for future sessions; none is implemented or enabled in the current release.
 
-**Latest correction — build 25:** [Typed string conditions](build-25.md) fix the
+**Earlier correction — build 25:** [Typed string conditions](build-25.md) fix the
 client's blank `rowStatus` comparison when correcting material. It includes
 build-24 category controls. Replacement installers use the same account folders;
 native phone retest is required.
 
-**Next installer — build 24:** [Shared category controls](build-24.md) pause new
+**Earlier release — build 24:** [Shared category controls](build-24.md) pause new
 SAR/MIN/RED submissions while SKZ/DUP/HOM/HFR/JEW remain enabled. One shortcut
 replacement is required; later toggles use shared settings. It includes and
 supersedes the prepared build-23 material update. Current phones do not enforce
@@ -23,7 +36,7 @@ the policy until updated.
 image rework and the temporary hold on every saree after SAR-010, pending the
 client's reset-versus-individual-correction decision.
 
-**Next update — build 23:** [Optional fabric / material](build-23.md) is implemented and signed for both roles. Device installation remains pending; replace all writers before recording material. Build 22 remains the installed predecessor.
+**Earlier release — build 23:** [Optional fabric / material](build-23.md) is implemented and signed for both roles. Device installation remains pending; replace all writers before recording material. Build 22 remains the installed predecessor.
 
 [Shared folder handoff and existing-product photo preparation](shared-handoff.md)
 explains where the client can save her folder-reference shortcut, where her

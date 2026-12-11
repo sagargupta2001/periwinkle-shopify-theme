@@ -1,0 +1,2 @@
+sku,submittedAt,status,heightCm,widthCm,depthCm,dimensionSource,sourceRevision,imageSha256,shopifyMediaId,verifiedAt
+PBS-MIN-023,2026-12-01T17:59:11+05:30,COMPLETE,14,7.5,,supplier_reference,20261210130900114,dc6623a3df8a0e7026f3460c59b6beee93a2ff9131ef593b88e0044a4e221d41,gid://shopify/MediaImage/30588060827671,2026-12-11T05:46:10.137235+00:00

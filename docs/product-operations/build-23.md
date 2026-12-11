@@ -1,5 +1,9 @@
 # Build 23 optional fabric and material
 
+**Superseded by [build 27](build-27.md):** Client material correction now works
+for started/LIVE products too. NEW-only material instructions below describe
+the earlier release. Use build 27 for installation and acceptance.
+
 **Installer superseded by [build 24](build-24.md):** the next replacement includes
 these material changes plus category intake controls. Use build 24 for both
 accounts and follow its minimum-build/phone acceptance instructions. Evidence

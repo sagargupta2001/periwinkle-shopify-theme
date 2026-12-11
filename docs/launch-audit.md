@@ -9,6 +9,10 @@ Receipt of money back in the buyer's payment account, delivery, returns, credit
 redemption and gateway settlement remain unverified.
 
 Shiprocket follow-up: **30 November 2026**, after Sagar logged into its dashboard.
+KYC follow-up: **10 December 2026** — Sagar checked the client's owner account
+and reports Domestic KYC is verified through Aadhaar. His separate operations
+account lacks KYC access, explaining the earlier conflicting view. This is
+owner-account confirmation relayed by Sagar, not an independent agent inspection.
 
 ## Changes deployed through PR #33
 
@@ -59,7 +63,7 @@ Shiprocket follow-up: **30 November 2026**, after Sagar logged into its dashboar
 | Billing readiness | Saved payment method present and all seven displayed past bills paid. Shopify shows an India billing-address-format warning; owner should review the address. No billing details changed. |
 | Shiprocket access | Dashboard accessible after Sagar logged in on 30 Nov; prior phone-screen blocker cleared for this session. Wallet displays ₹500. Periwinkle By Sherry channel 12013246 is Connected and enabled, points to https://muzmvk-t1.myshopify.com, and fetches all unfulfilled orders. Last order sync shown: 30 Nov, 09:06 AM; inventory Never Synced. No sync settings changed or shipment booked. |
 | Shiprocket pickup | Sagar saved/verified “Periwinkle Bengaluru Warehouse”, Villa #6, Bengaluru 560066, on 30 Nov. Fresh list read shows VERIFIED, active and Pickup Available. Set it as primary; Shiprocket returned “Primary Address Updated” and its PRIMARY badge moved to Bengaluru. Existing Cuttack pickup retained as a secondary address. Full contact details are omitted here. |
-| Shiprocket KYC | Rechecked 3 Dec: homepage still marks Completed, but Domestic KYC shows “Complete Your KYC” and the GST/Aadhaar choice. Approval remains unconfirmed. Sagar requested Aadhaar KYC; its visible route is “No, I don't have a GST Number”. Page left open for the correct account proprietor to complete identity verification. No selection/submission or Aadhaar/OTP entry performed by the agent. Resolve before booking. |
+| Shiprocket KYC | DONE per Sagar's 10 Dec owner-account check: Domestic KYC shows Aadhaar verified. His separate operations account cannot access/complete KYC, explaining the earlier GST/Aadhaar entry screen. No repeat KYC submission needed; no identity data entered by the agent. This does not determine GST registration obligations. |
 | Existing orders | PBS1001/PBS1002 are September test orders. PBS1003 is the first live payment/refund test: MIN-003 quantity 1, ₹1,499 total. Available stock went 1 → 0 → 1 after user-submitted refund/restock. No manual quantity reset or extra store credit issued. |
 | Live order import | PASS: PBS1003 appeared in Shiprocket, 30 Nov 10:23 AM, prepaid ₹1,499 with Periwinkle Bengaluru Warehouse, NEW and AWB Not Assigned. Import was delayed after initial sync/refresh; no duplicate order created. |
 | Refunded-order cleanup | Refund alone left the imported Shiprocket entry NEW. With Sagar's explicit approval, cancelled only PBS1003 in Shiprocket, with “Cancel order on channel as well” unchecked. Success toast and CANCELED row verified; no AWB assigned. Fresh Shopify read remains REFUNDED, cancelledAt:null, stock 1, one successful ₹1,499 refund. |
@@ -77,9 +81,9 @@ files; do not commit customer, checkout, register or authentication data.
 | Razorpay live mode | DONE: PBS1003 live sale and refund SUCCESS. Buyer to confirm eventual ₹1,499 payment-account credit; merchant settlement remains separate. |
 | Storefront password | Still enabled, as observed at checkout. Keep it until launch approval; use the storefront password for prelaunch checkout testing. Removing protection is a separate launch action. |
 | Sender email | Authentication, order confirmation and Shopify/Razorpay refund-initiation receipt DONE for PBS1003. Tracking/support-email delivery still needs testing. |
-| Shiprocket | Pickup and real order import verified. PBS1003 cancelled in Shiprocket after refund, with approval; no dispatch. Resolve KYC status, then check packed weight/dimensions and destination serviceability on the separate shipping test. Tracking/delivery untested. ₹500 wallet display does not guarantee sufficient funds for the final shipment/return. |
+| Shiprocket | Pickup and real order import verified; Aadhaar KYC confirmed by Sagar from the owner account on 10 Dec. PBS1003 cancelled after refund; no dispatch. Next check packed weight/dimensions, destination serviceability and the quoted charge on a separate shipping test. Tracking/delivery untested. The earlier ₹500 wallet display is not a current balance check or guarantee of sufficient funds. |
 | Shopify billing address | Review the India address-format warning in Billing. Saved payment method and paid bills are present; no failed payment or missing-card blocker was established. |
-| Live order / return | PBS1003 successful full ₹1,499 refund and stock restored to 1; buyer payment-account receipt pending. Actual delivery/return/store-credit path needs a separate order after KYC/shipping readiness. Do not issue store credit for this already-refunded order. |
+| Live order / return | PBS1003 successful full ₹1,499 refund and stock restored to 1; buyer payment-account receipt pending. Actual delivery/return/store-credit path needs a separate order with packed parcel data, destination serviceability and courier charge checked. KYC blocker cleared by owner-account confirmation. Do not issue store credit for PBS1003. |
 | Return/account settings | Store-credit visibility/spending enabled; seven-day default rules verified. Self-serve returns/cancellations off; retain email-based requests. Real same-email redemption and return handling remain untested. |
 | Forms / external services | Check receipt of an authorised contact/newsletter test and confirm the Community Substack destination. Substack/social URLs resolved successfully; confirm account ownership and the map pin, and check delivery of authorised form submissions. |
 | Editorial fact | Client to confirm the journal's “Milano glass” wording/material attribution. Do not automatically replace it with “Murano”. |

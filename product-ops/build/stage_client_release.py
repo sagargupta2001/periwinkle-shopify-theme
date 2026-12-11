@@ -102,7 +102,7 @@ Fabric / material is optional for every category (cotton, silk-cotton blend,
 wood, metal, etc.). Enter only what is known; leave blank if unknown. No blend
 percentages, purity or allergy-suitability claims are inferred. Register and
 exports show the value. Client → Fix Product → Correct fabric / material can
-correct or clear a NEW product; after work starts ask the operator. Material
+correct or clear material on NEW, IN_PROGRESS, READY_TO_PUBLISH or LIVE products. Material
 corrections do not alter photos, prices or stock, and do not update Shopify.
 The operator uses the supplied text in the listing description and, where useful,
 the title. Existing material-less records remain valid without a data reset.
@@ -125,7 +125,7 @@ prepared, the generated Shopify hero is the recognisable cover; a draft image
 is labelled and does not mean the product is LIVE. Cover index/Problems are
 snapshots refreshed by the operator; Browse/Find reads the current register.
 
-Fix Product can correct a NEW product's prices/weight/material or cancel a wrong SKU.
+Fix Product can correct material for any current product. Prices/weight and wrong-SKU cancellation are NEW-only.
 After work starts, ask the operator to correct prices or weight. A pending stock
 request must be completed or rejected before submitting another for that SKU.
 

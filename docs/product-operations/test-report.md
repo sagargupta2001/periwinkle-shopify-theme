@@ -1,5 +1,48 @@
 # Test report
 
+## 11 December 2026 product imagery and material PR checkpoint
+
+The full `product-ops/build` unittest suite passes **157 tests**, including the
+build-27 material correction, stale-record and packaging scenarios. The local
+Python environment initially lacked PDF test dependencies; after installing
+`pypdf` and `reportlab` in a temporary folder, the complete suite passed. No
+dependency or generated artifact was added to the repository.
+
+The add-products skill validator passes. All **142** relative local links in
+changed/new Markdown resolve, the miniature tracker has a valid COMPLETE record
+with image hash/media ID/verification time, and `git diff --check` passes.
+
+Separate operational evidence verifies MIN-023's approved size guide third with
+the original hero retained, and all SKZ-001–005 galleries with exactly five READY
+images in approved order and matching durable iCloud covers. Original sources,
+old assets and history are retained. These live corrections were already applied;
+the PR records their guidance/outcomes and does not rerun store mutations. Private
+audits stay under ignored `product-ops/local/`. Build-27 native phone acceptance
+remains pending; the shared minimum stays 22. Newer unrelated SKZ source read
+timeouts remain reported rather than counted as successful source inspections.
+
+## 10 December 2026 Client material corrections for existing products
+
+The user confirmed Client build 26 installed. Its material action then showed
+Already being listed and exited on an existing product: the NEW-only guard was
+still before the material prompt. Build 27 moves material correction ahead of
+that guard while keeping Client prices/weight/cancellation NEW-only.
+
+The full 157-test suite passes. Tests cover Client corrections across all current
+statuses, Operator LIVE correction, cancellation without writes, escaped/blank
+material, and current-row rereading after the confirmation prompt. Simulated
+stock/price/weight/listing changes and a NEW-to-LIVE move are retained under both
+roles; a changed submission identity stops with no save. Audit events record the
+latest prior material and actor. Intake submissions/photos are not rewritten.
+All three signed action graphs and account references were verified against the
+generators. Canonical iCloud installers were replaced with verified copies and
+build-26 predecessors backed up privately. The staging receipt confirms all
+149 product records and settings/SKU starts unchanged, shared minimum still 22.
+No production material correction or Shopify write was performed. Shopify copy
+remains a separate operator task. Native build-27 acceptance is still pending;
+see [build 27](build-27.md). Source/signing checks do not prove iPhone behavior.
+Earlier test sections retain their historical rollout status.
+
 ## 10 December 2026 retain covers when appending photos
 
 Build 26 passes 154 tests and seven packaging checks. Both phone-role append

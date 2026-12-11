@@ -1,5 +1,9 @@
 # Build 26 preserve covers when adding reference photos
 
+**Superseded by [build 27](build-27.md):** Client material correction now works
+for started/LIVE products too. NEW-only material instructions below describe
+the earlier release. Use build 27 for installation and acceptance.
+
 10 December 2026. Add photos now retains the current cover reference instead of
 clearing it. A new dimensions/detail photo should improve the source gallery
 without removing the familiar product cover.

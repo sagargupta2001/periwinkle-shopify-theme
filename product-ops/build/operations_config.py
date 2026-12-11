@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-BUILD = 26
+BUILD = 27
 SCHEMA_VERSION = 2
 ROOT_ID = "periwinkle-operations-v2"
 ROOT_NAME = "Periwinkle Operations"
