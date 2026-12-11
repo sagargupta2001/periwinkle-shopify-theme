@@ -42,6 +42,16 @@ their actual content before recovering ownership. Ambiguity blocks the SKU.
   percentages, purity, certifications, nickel-free or allergy-safe properties.
   Blank legacy/new values add no material claim. Conflicting composition needs
   clarification. A supplied material is not an allergy-suitability guarantee.
+  For authorized material copy updates on existing Shopify products, also read
+  the merchant-entered `custom.material` (Fabric / material) text metafield.
+  Reconcile differences with current `row.material` before revising copy; do not
+  silently overwrite either source. Use the Register helper for any authorized
+  row synchronization. Metafield entry alone does not rewrite listing copy.
+- For SKZ tailored-look copy, describe the illustrated lowers as pants rather
+  than a supplied stitched salwar. Retain the unstitched disclosure and avoid
+  asserting pants fabric is included unless supported. Existing product handles
+  stay unchanged on this imagery correction. SKZ uses five approved worn views:
+  hero, side, back, complementary front and seated, following the SKZ prompt.
 - SEO: plain description of 140–155 characters, without price or “buy now”.
   Leave SEO title empty so Shopify uses the product title. Derive the handle
   from the final title and inspect Shopify's actual returned handle.
@@ -145,8 +155,8 @@ reference attachment, not their CDN URL, so Shopify does not make another copy.
 ## Publication
 
 Before publication verify content, SEO, variant/SKU, current cost/price, inventory
-settings, quantity, the full category image set (at least four for new sarees,
-two for other categories), vendor, taxonomy, applicable
+settings, quantity, the full category image set (four for new sarees, five for
+SKZ, two for other categories), vendor, taxonomy, applicable
 colour/fabric values, manual collection membership and absence of gift tags or
 gift collections. Pending out-of-stock requests or an OUT_OF_STOCK register row block intake.
 When `material` is present, verify it against the actual Shopify description and

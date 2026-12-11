@@ -122,19 +122,74 @@ embellishments. Keep the listing type unstitched and state that model images
 illustrate one possible tailored look. Use only evidenced coordinating fabrics
 for trousers and dupatta; unrelated styling is not evidence of included pieces.
 
+Client direction, 11 December 2026: visualize SKZ lowers as contemporary plain
+straight-cut ankle-length pants, with clean leg lines and visible hems. Avoid
+loose gathered salwar/Patiala shapes, harem volume, churidar ankle bunching and
+palazzo flare. Preserve evidenced fabric/colour; plain styling pants do not
+establish that a stitched garment or extra fabric is supplied. Use full-length
+framing and a natural stance that makes the pants silhouette readable in both
+hero and complementary worn view. Keep all other source-grounded textile facts.
+PBS-SKZ-001's five-view trial was approved on 11 December 2026. Use five 4:5
+worn images, ordered hero, side, back, complementary front, seated. Keep the same
+model, hairstyle, jewellery, footwear, tailoring, textile map and setting in all
+five. Approve each SKU's complete exact gallery before changing its live images.
+Plain weave/slub must stay visually plain: do not turn subtle fabric grain into
+tonal floral swirls, jacquard, damask or raised decoration unless the original
+clearly shows it. Check this across unprinted areas and styling pants before
+deriving more views; correct the base fabric surface rather than propagating it.
+
 > Create a premium 4:5 Indian fashion editorial of an adult Indian woman wearing
-> a conservative salwar kameez styling visualization made from the ACTUAL
+> a simple kameez with contemporary straight-cut ankle-length pants as a styling
+> visualization made from the ACTUAL
 > unstitched fabric. Preserve [base colour], [neckline decoration], [motifs and
 > spacing], [hem/border] and [visible coordinating fabric/trim]. Use a simple
-> silhouette and plain sleeves/trousers as styling without invented decorative
+> silhouette, plain sleeves and clean straight pants as styling, without loose
+> gathered salwar folds or invented decorative
 > details. Show the front and neckline clearly in a quiet heritage setting with
 > soft daylight. Do not imply the tailored cut is supplied or invent additional
-> matching pieces, fabric composition, embroidery or a reverse view.
+> matching pieces, fabric composition, embroidery or unverified rear details.
 
 If a defining design detail cannot be preserved from the source, ask for the
 missing detail or a better source. Do not fall back to presenting uncut cloth.
 Do not invent neckline decoration, matching pieces, fabric composition, stitched
-embellishments or a reverse view.
+embellishments or an unverified rear design.
+
+Generate the hero first from every verified original; after QA, use originals
+plus that hero to derive the other four views with the same source fact lock:
+
+> Side: full-length near-90-degree profile, natural separated stance, complete
+> head and shoes visible. Keep pants and ankle hems readable and dupatta draped
+> naturally without hiding the silhouette. Show source-supported front details
+> only where the angle permits; do not add unseen side/back embellishments.
+
+> Back: true full-length rear camera view, not a mirrored front or a three-quarter
+> front repeat. Keep the same styling and straight pants. Where no back design is
+> evidenced, use a conservative plain tailoring visualization. Where the established
+> outfit includes an evidenced dupatta, drape it naturally across the unsupported
+> rear area; do not add a dupatta to a look that has none. Never transpose front neckline
+> decoration or invent rear embroidery, cutouts or closures. If a defining rear
+> product feature must be claimed, obtain its source before generation.
+
+> Complementary front: distinct gentle front-three-quarter pose with the dupatta
+> lightly held away to reveal evidenced neckline, motifs, border and both pants
+> legs. Add useful drape detail rather than crop or zoom the hero.
+
+> Seated: same model elegantly seated upright on a simple low wooden bench in
+> the same setting, knees together angled gently to one side, both feet grounded,
+> full head-to-shoes framing. Let the kameez fall naturally across the lap and
+> show its evidenced front motifs/hem plus both straight pants legs and hems.
+> Drape the dupatta naturally over shoulder/forearm or bench edge, keeping its
+> actual terminal bands and finishing readable. No crossed/twisted anatomy,
+> stretched textile patterns or new decoration; bend folds do not become salwar
+> volume or gathered ankle cuffs.
+
+All views remain possible tailored looks of unstitched fabric. Check source
+fidelity, visible straight pants, natural anatomy and five-view consistency.
+Save exact prompts and source-bound ordered hashes; a client's approval applies
+only to that exact five-image gallery. On authorized live replacements retain
+the old assets/history, verify new media order and featured hero, then use
+gallery_ops.py generated to save the approved gallery and update the iCloud
+cover to the same hero media ID. Refresh the visual Register after the handoff.
 
 ## RED — ready-made clothing
 
@@ -213,6 +268,46 @@ inform scale. Do not guess an unclear axis or infer that a supplier image shows
 the same sold piece without checking the visible design. A retained cover is
 for recognition; new sources still need review before revised images are used.
 
+### Optional measured size guide — consistent website format
+
+When requested and clearly labelled dimensions are supplied, prepare a separate
+supporting size guide in addition to the standard hero/lifestyle pair. Use the
+approved PBS-MIN-023 guide as the layout precedent: centered miniature, no
+notebook or other props, warm wooden tabletop, neutral plaster, soft daylight,
+restrained dark serif text and thin dimension arrows. This is an exception to
+the shared no-text rule. The standard illustrative lifestyle prompt above stays
+separate; do not put notebook context into the size guide.
+
+> Create a premium portrait 4:5 Shopify size guide of the ACTUAL miniature from
+> all verified originals. Center the complete product with generous balanced
+> breathing room on a warm wooden tabletop against neutral plaster under soft
+> daylight. Preserve its exact components, colour, shape, proportions and visible
+> details, using a source-supported viewpoint. No notebook, props, people,
+> branding, watermark or decorative frame. Use the exact heading
+> "Miniature size guide" and exact footer "Dimensions from supplier reference."
+> in restrained dark serif typography. Add thin, clean dimension arrows and
+> readable labels only for the clearly evidenced axes: "Height [value] cm",
+> "Width [value] cm", and "Depth [value] cm" only when supplied and the view
+> supports an unambiguous depth annotation. Align each witness line with the
+> actual extremities, including crest and feet for overall height. Keep all
+> text and arrows clear of the product. Do not invent dimensions, a dollhouse
+> scale ratio, or unseen construction. No other text.
+
+Replace placeholders with this SKU's verified values, never PBS-MIN-023's values
+by default. Normalize clearly supplied units to cm accurately; do not guess an
+unclear axis. Use the supplier-reference footer only for supplier-stated
+dimensions. For client-measured dimensions use the truthful footer
+"Dimensions from client measurements." Do not imply measurements from photos
+or shipping weight. If evidence is insufficient, leave the size guide pending.
+
+Inspect product fidelity, exact text, arrow endpoints, labels/units and portrait
+ratio. Save exact prompt, current source revision/hashes, image hash and QA in a
+separate size-guide review, preserving the existing hero approval and originals.
+Obtain approval for the exact revised image before attaching. For LIVE products
+append after existing media and verify the retained hero and media order. Track
+status in [the size-image tracker](../../../../docs/product-operations/miniature-size-images.md);
+mark COMPLETE only after approved attachment and a fresh Shopify verification.
+
 ## HOM — home decor
 
 > Create a premium 4:5 interior/product editorial with the ACTUAL [object] as
@@ -240,13 +335,14 @@ clear subject. Its approved hero becomes the Drive gallery cover.
 ## Gallery and QA
 
 Order for sarees: finished worn-product hero, side view, back view, then a
-complementary worn detail/view. For other apparel: hero, then a complementary worn
+complementary worn detail/view. For SKZ: hero, side, back, complementary front,
+seated. For other apparel: hero, then a complementary worn
 view with a different pose or drape. A zoomed or cropped repeat of the hero does
 not add a useful second view. Every apparel image must show the finished product on a model.
 For jewellery: face-close-up wearing hero, then product-only aesthetic tabletop
 view. Miniatures use the styled hero followed by the tabletop lifestyle image
 described above. Other objects use the styled hero and a genuine object detail.
-One source may support the required two-image set; do not create extra filler views. Preserve useful
+One source may support its category's required views; do not create extra filler views. Preserve useful
 existing supporting images that meet the current imagery rule during corrections.
 Compare the hero against the source for colour, pattern, border, item geometry
 and included pieces, then check pose/anatomy and storefront thumbnail readability.

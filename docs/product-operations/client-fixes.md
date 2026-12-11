@@ -1,8 +1,31 @@
 # Client product correction checklist
 
-Updated: 10 December 2026. Based on the current shared Register and recorded
-source assessments. There are **69 products on hold: 13 miniatures and 56 sarees**.
-The 80 LIVE records and all 149 product records are preserved.
+Updated: 11 December 2026. The hold assessment below is the 10 December
+snapshot: **69 products on hold: 13 miniatures and 56 sarees**, with 80 LIVE and
+149 total records at that time. Later SKZ imagery work preserves these holds;
+the latest visual Register snapshot contains 165 rows.
+
+## SKZ pants imagery correction — 11 December 2026
+
+**Complete:** all SKZ-001–005 galleries were individually approved and applied.
+Final batch audit verified five READY images in order, correct featured hero and
+matching durable iCloud cover for every product; original sources/history retained.
+Visual Register refreshed. No SKZ products remain pending in this correction batch.
+
+Each gallery uses straight-cut ankle-length pants and five views: hero, side,
+back, complementary front and seated. All items remain unstitched; plain pants
+and footwear are styling. Where rear design is not evidenced, back views are
+plain tailoring visualizations with no invented decoration. SKZ-003/005 copy
+makes that limitation explicit. SKZ-005's final v3 removes the unsupported tonal
+fabric decoration from earlier candidates. The reusable SKZ prompt includes these
+rules and guards against propagating invented texture.
+
+Private evidence is retained under each SKU's `product-ops/local/processing/`
+working directory: exact prompts, ordered approved image hashes, final Shopify
+query and durable-gallery receipt. The cross-product verification is
+`product-ops/local/skz-pants-batch-final-audit.json`. Old generated assets and
+source/history are retained; prices, stock, status and handles were unchanged.
+New SKZ intake is separate from this completed correction.
 
 ## Miniatures — 13 products
 

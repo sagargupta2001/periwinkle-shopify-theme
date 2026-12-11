@@ -1,5 +1,12 @@
 # Product operations
 
+[Miniature size-image tracker](miniature-size-images.md): source-backed dimension
+images, exact-image approval and verified upload status; first entry PBS-MIN-023.
+Also records the installed Shopify Admin material-entry field for existing products.
+
+[Legacy catalogue cleanup](legacy-catalogue-cleanup.md) records the completed
+archived-product removal and verification; it is not a new deletion request.
+
 **Current replacement — build 27:** [Client material corrections](build-27.md)
 now work for started/LIVE products. Client build 26 installation is confirmed;
 its NEW-only restriction caused the reported exit. Build 27 retains cover

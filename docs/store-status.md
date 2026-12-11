@@ -1,11 +1,51 @@
 # Store status
 
-A living snapshot of the Periwinkle store: what is still open before and after
-launch, and how the store is set up today. Rewrite it as things change. For
-*why* the store is set up this way, see [decisions.md](decisions.md).
+A living snapshot of the Periwinkle store. For why it is set up this way, see
+[decisions.md](decisions.md).
 
-Last updated: 10 December 2026 (80 live products; SAR-004/005 held as drafts;
-older findings below retain their stated audit dates).
+Last updated: 11 December 2026. The latest visual Register has 165 rows; older
+snapshots below retain their stated dates/counts.
+
+**SKZ-001–005 pants correction complete — 11 December 2026:** all five products
+now use their individually approved galleries, ordered hero, side, back,
+complementary front, seated. A fresh batch query and durable-gallery audit
+verified exactly five READY images per product, correct featured heroes and
+iCloud covers matching approved hero bytes, with every original source retained.
+SKZ-005 featured hero is `gid://shopify/MediaImage/30589169893399`. Its description
+retains unstitched/pants-styling disclosure and clarifies the plain rear is an
+illustrative tailoring option. No prices, stock, statuses or handles were changed.
+Visual Register refreshed (165 rows; unrelated SKZ-007–021 source read timeouts
+are reported without gallery changes). Reusable SKZ skill uses five worn views
+and straight-cut pants, with a guard against invented tonal decorative texture.
+Private batch evidence: `product-ops/local/skz-pants-batch-final-audit.json`.
+
+**PBS-MIN-023 size guide — 11 December 2026:** approved centered, prop-free
+size guide uploaded by staged upload and attached third. Fresh Shopify query
+verified all three images READY, original featured hero retained, and description
+updated to supplier reference dimensions 14 cm high × 7.5 cm wide. Tracker COMPLETE.
+Reusable MIN prompt now fixes consistent heading, footer and dimension layout.
+
+**Fabric / material field — 11 December 2026:** created and pinned the merchant-owned
+product metafield `custom.material` (single-line text), definition
+`gid://shopify/MetafieldDefinition/406283550743`, through the Shopify connector.
+Client can enter known composition directly on products. No material values or
+listing copy were changed. Later copy updates must reconcile Register differences;
+see [material workflow and size-image tracker](product-operations/miniature-size-images.md).
+
+**Legacy catalogue removed:** all 552 obsolete archived products were exported,
+cross-checked against the current Register and permanently deleted with explicit
+user authorization. At cleanup completion Shopify had 80 ACTIVE, 2 DRAFT and 0 ARCHIVED products;
+remaining catalogue details, all 149 Register records and cover links are
+unchanged. SAR-004/005 remain drafts. No numbering reset. See the
+[cleanup audit](product-operations/legacy-catalogue-cleanup.md); older mentions
+of archived legacy listings are historical.
+
+**Shiprocket KYC — 10 December:** Sagar confirms the client's owner account
+shows Domestic KYC verified through Aadhaar. His separate operations account
+does not have KYC access, explaining the earlier conflicting screen. Record this
+as Sagar's owner-account confirmation; no new identity submission was performed.
+KYC is cleared from the launch blockers. Real shipping, delivery and return/
+store-credit testing remain outstanding.
 
 **Client material correction — build 27, 10 December:** the client confirmed
 build 26 installed, but its NEW-only guard stopped material entry on an existing
@@ -537,13 +577,12 @@ recent order sync; wallet displays ₹500. Sagar confirmed Bengaluru 560066 as t
 dispatch origin. Sagar saved/verified “Periwinkle Bengaluru Warehouse”; fresh
 Shiprocket UI shows VERIFIED, active and Pickup Available. Bengaluru is now
 PRIMARY after “Primary Address Updated”; Cuttack is retained as a secondary pickup.
-KYC approval is unconfirmed because the homepage
-marks Complete KYC as Completed but the detailed page opens its initial GST
-registration form; Sagar reports the client's GST verification is ongoing.
-Rechecked 3 December: the same conflict persists. Sagar requested the Aadhaar
-route; its visible “No, I don't have a GST Number” option remains available.
-The page is open for the correct account proprietor to complete verification;
-no Aadhaar/OTP was entered and no KYC submission was performed by the agent.
+On 10 December Sagar checked the client's owner account and confirmed Domestic
+KYC shows Aadhaar verified. His separate operations account lacks KYC access,
+explaining the earlier homepage/detail mismatch seen on 30 Nov and 3 Dec. This
+confirmation is user-reported from the owner account, not independently inspected
+by the agent. No repeat KYC submission is needed and no Aadhaar/OTP was entered
+by the agent. GST registration/tax facts remain a separate client-policy item.
 Billing has a saved payment method and paid bills, but shows
 an India billing-address-format warning.
 
@@ -1092,8 +1131,9 @@ contains the storefront test evidence and live order/return steps.
 - [x] Sagar saved/verified “Periwinkle Bengaluru Warehouse”. Fresh UI confirms
       VERIFIED, active, Pickup Available and PRIMARY after the primary update.
       Cuttack retained as secondary; Shopify origin needs no change.
-- [ ] Resolve Shiprocket KYC's conflicting UI (homepage Completed; detail page
-      initial GST form).
+- [x] Shiprocket Aadhaar KYC verified per Sagar's 10 December check in the
+      client's owner account. Separate operations account lacks KYC access;
+      this explains the earlier conflicting screen.
 - [x] PBS1003 real order imported to Shiprocket with prepaid ₹1,499 and Bengaluru
       pickup; delayed appearance after initial sync. No AWB assigned.
 - [x] With explicit approval, cancelled refunded PBS1003 only in Shiprocket;
@@ -1217,9 +1257,10 @@ checks remain separate from these Shopify product weights.
   location. Sagar saved/verified “Periwinkle Bengaluru Warehouse”; its list row
   shows VERIFIED, active and Pickup Available. Primary selection was updated
   successfully and its PRIMARY badge verified. Cuttack is retained as secondary.
-  KYC status remains
-  unconfirmed due to conflicting UI. Real import,
-  courier serviceability and shipping remain untested. Checkout rates come
+  Sagar confirmed Aadhaar KYC in the client's owner account on 10 December;
+  the operations account has restricted KYC access. Real import passed on
+  PBS1003. Destination serviceability, courier booking and actual shipping
+  remain untested. Checkout rates come
   from Shopify, not Shiprocket.
 - **Customer accounts:** the newer customer accounts, with guest checkout
   allowed. This supports store credit, which change-of-mind returns are

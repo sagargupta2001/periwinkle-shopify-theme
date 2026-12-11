@@ -980,3 +980,39 @@ new field. Prepare signed installers with the same account bindings, confirm
 both phone updates, then raise the shared minimum build to 23. Implementation
 and automated checks do not substitute for the actual device result. See
 [build 23](product-operations/build-23.md).
+
+### 46. Allow existing-product material entry in Shopify Admin
+
+11 December 2026.
+
+Use the pinned merchant-owned product metafield **Fabric / material**
+(`custom.material`, single-line text) for client entry on existing Shopify
+products. Keep the category-specific material/fabric reference pickers. The
+field was created and verified through the Shopify connector; no material
+values were inferred or populated.
+
+For later authorized copy updates, read both this field and current Register
+`row.material`, reconcile conflicting wording, then disclose the supplied material
+without inventing composition claims. Preserve existing handles and other product
+state. Metafield entry does not automatically rewrite the listing. See the
+[material workflow](product-operations/miniature-size-images.md#material-entry-for-existing-shopify-products).
+
+### 47. Use five pants-styled SKZ views and consistent miniature size guides
+
+11 December 2026.
+
+SKZ visualizations use straight-cut ankle-length pants and five worn views:
+hero, side, back, complementary front and seated. Keep model, product details
+and styling consistent; retain the unstitched and styling-only disclosures.
+An unsupported rear design remains a plain tailoring visualization, never an
+invented decorated back. SKZ-001–005 were individually approved and updated,
+including iCloud covers matching their verified Shopify featured heroes.
+
+Requested miniature size guides are separate supporting images: centered product,
+no props, clear evidence-based dimension arrows, heading “Miniature size guide”
+and footer “Dimensions from supplier reference.” Use a truthful client-measurement
+footer when that is the actual source; omit unknown axes and scale ratios.
+Track exact-image approval separately from verified upload completion. MIN-023
+is the first completed guide, with supplier-stated height 14 cm and width 7.5 cm.
+See the [size-image tracker](product-operations/miniature-size-images.md) and
+[category prompts](../.claude/skills/add-products/references/product-imagery.md).
