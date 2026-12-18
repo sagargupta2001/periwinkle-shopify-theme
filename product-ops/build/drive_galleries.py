@@ -14,7 +14,8 @@ def save_submission(s, lower, row, count, *, only_if_missing=False):
                         ',"sellingPrice":', row["sellingPrice"], ',"submittedAt":"', row["submittedAt"],
                         '","photoCount":', count, ',"weightGrams":', row.get("weightGrams", "null"),
                         ',"weightBasis":"', row.get("weightBasis", ""), '","weightSource":"', row.get("weightSource", "unknown"),
-                        '","material":"', s.json_string_content(row.get("material", "")), '"}')
+                        '","material":"', s.json_string_content(row.get("material", "")), '"',
+                        s.initial_quantity_json(row), '}')
     s.save(content, "products/", lower, ".json")
     if only_if_missing:
         s.end_if(missing)

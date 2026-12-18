@@ -11,6 +11,7 @@ import test_drive_gallery_editing as phone
 import test_operations_v2 as ops
 from test_photo_links import PreviewHarness
 from register_ops import RegisterError, verify_material_description
+from listing_material import listing_material
 from visual_register import render
 
 
@@ -207,6 +208,23 @@ class MaterialPublicationChecks(unittest.TestCase):
     def test_blank_legacy_material_needs_no_new_claim_or_receipt_field(self):
         verify_material_description({}, {})
         verify_material_description({'material':''}, {})
+
+    def test_separate_declared_contents_from_material_without_altering_composition(self):
+        sku = 'PBS-SKZ-019'
+        self.assertEqual(listing_material(sku, 'Pure cotton. Set includes: top and bottom only.'),
+                         ('Pure cotton.', ('top', 'bottom')))
+        self.assertEqual(listing_material(sku, 'Silk-cotton blend, top and dupatta only'),
+                         ('Silk-cotton blend', ('top', 'dupatta')))
+        self.assertEqual(listing_material(sku, 'Top and dupatta are pure cotton'),
+                         ('Top and dupatta are pure cotton', None))
+        self.assertEqual(listing_material(sku, 'This is a kurta set with only a kurta, inner lining for the kurta and a dupatta. Heavy embroidered kurta with shantoon lining.'),
+                         ('Heavy embroidered kurta with shantoon lining.', ('top', 'lining', 'dupatta')))
+        row = {'sku': sku, 'material': 'Pure cotton. Set includes: top and bottom only.'}
+        verify_material_description(row, {'descriptionHtml': '<p>Set includes: top and bottom only.</p><p><strong>Fabric / material:</strong> Pure cotton.</p>'})
+        with self.assertRaisesRegex(RegisterError, 'outside the Fabric'):
+            verify_material_description(row, {'descriptionHtml': '<p>Fabric / material: Pure cotton. Set includes: top and bottom only.</p>'})
+        with self.assertRaisesRegex(ValueError, 'Conflicting'):
+            listing_material(sku, 'Only top and dupatta. Only top and bottom.')
 
     def test_visible_register_escapes_material_and_makes_it_searchable(self):
         self.row['material']='Cotton & <linen>'

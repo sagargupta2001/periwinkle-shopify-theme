@@ -35,7 +35,7 @@ their actual content before recovering ownership. Ambiguity blocks the SKU.
 - Description: one or two short HTML paragraphs, grounded in the photo and
   client facts. Fabric, dimensions, dye, origin and care claims need evidence;
   leave optional unknowns out instead of guessing.
-- Read optional `material` from the current register row. When supplied, add a
+- Read `current.listingMaterial` from the Register context. When supplied, add a
   clearly labelled Fabric / material line with the client's wording escaped as
   HTML. Use it in the title where it helps identify the item. Preserve blend
   wording, uncertainty and component/coating distinctions; never infer exact
@@ -47,6 +47,9 @@ their actual content before recovering ownership. Ambiguity blocks the SKU.
   Reconcile differences with current `row.material` before revising copy; do not
   silently overwrite either source. Use the Register helper for any authorized
   row synchronization. Metafield entry alone does not rewrite listing copy.
+- For a declared SKZ two-piece set, state `current.includedComponents` in a
+  separate customer-facing contents statement. Use the extracted fabric wording
+  for the Fabric / material line and fabric metafields.
 - For SKZ tailored-look copy, describe the illustrated lowers as pants rather
   than a supplied stitched salwar. Retain the unstitched disclosure and avoid
   asserting pants fabric is included unless supported. Existing product handles
@@ -96,7 +99,7 @@ and again before publishing. Configure tracked inventory, DENY overselling,
 requiresShipping true and taxable false. Resolve the active “Shop location”
 from the store rather than trusting a remembered location ID.
 
-Initial quantity is 1 unless the user/client has specified another value. Read
+Use `current.initialQuantity` from the Register. Older rows default to 1. Read
 current quantities, use the schema's compare-and-set quantity input and a stable
 per-job idempotency key, and activate inventory at the location when needed.
 Checkpoint inventoryInitialized after success. A resumed ACTIVE listing may have
@@ -134,7 +137,9 @@ weightGrams/weightUnit and featuredMediaId, bound to the approved current cover.
 Attach a premium 4:5 editorial hero plus the category's supporting image. Miniatures
 require a wider tabletop lifestyle image with notebook scale context, following
 the MIN prompt; disclose illustrative scale when dimensions are unmeasured.
-For sarees also prepare full-length side and back worn views, with gallery order
+For dupattas prepare three worn views: hero, complementary standing drape,
+then a distinct seated pose showing the dupatta across the lap. Keep the same
+model and styling. For sarees also prepare full-length side and back worn views, with gallery order
 hero, side, back, complementary worn detail/view. Keep the same model and styling;
 source limits for the pallu and rear angle are in the category prompts.
 Use an Indian model for apparel/jewellery and a styled product scene for objects,
@@ -156,7 +161,7 @@ reference attachment, not their CDN URL, so Shopify does not make another copy.
 
 Before publication verify content, SEO, variant/SKU, current cost/price, inventory
 settings, quantity, the full category image set (four for new sarees, five for
-SKZ, two for other categories), vendor, taxonomy, applicable
+SKZ, three for DUP, two for other categories), vendor, taxonomy, applicable
 colour/fabric values, manual collection membership and absence of gift tags or
 gift collections. Pending out-of-stock requests or an OUT_OF_STOCK register row block intake.
 When `material` is present, verify it against the actual Shopify description and
@@ -164,10 +169,10 @@ include that read's `descriptionHtml` in the publication receipt. A title alone
 does not replace the labelled description disclosure. Recheck the current row
 after corrections; preserve the established handle for an existing listing.
 
-After the audited draft is ready, show the final image set and obtain one explicit
-user confirmation before activation/publication. READY_TO_PUBLISH is not approval.
-Reuse a recorded approval only for the same final ordered image hashes; a revised
-set requires confirmation again. Keep the listing DRAFT while waiting.
+After the audited draft is ready, follow the active image review procedure in
+the skill. Record approval for the exact ordered image hashes. A revised set
+needs a new review. When separate confirmation is enabled, keep the listing in
+DRAFT until the user approves the final set.
 
 With approval, set ACTIVE and publish to the Online Store only, then query the actual publication
 state using the current schema. Do not publish other sales channels implicitly.

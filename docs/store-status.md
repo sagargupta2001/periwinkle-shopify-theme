@@ -3,8 +3,17 @@
 A living snapshot of the Periwinkle store. For why it is set up this way, see
 [decisions.md](decisions.md).
 
-Last updated: 11 December 2026. The latest visual Register has 165 rows; older
-snapshots below retain their stated dates/counts.
+Last updated 18 December 2026. Earlier Register snapshots retain their stated
+dates and counts.
+
+**PBS-SAR-024–028 published on 18 December 2026.** Shopify and the Visual
+Register were verified for all five sarees. Each listing has four images in
+hero, side, back and worn detail order. Each Register cover matches the
+Shopify featured image. PBS-SAR-027 reused its checked hero and rear view
+after retrying the missing side and detail views. PBS-SAR-028 uses the confirmed
+deep maroon material wording. The
+[saree imagery guide](../.claude/skills/add-products/references/product-imagery.md#sar--sarees)
+records the repeat-count, targeted correction and retry workflow.
 
 **SKZ-001–005 pants correction complete — 11 December 2026:** all five products
 now use their individually approved galleries, ordered hero, side, back,

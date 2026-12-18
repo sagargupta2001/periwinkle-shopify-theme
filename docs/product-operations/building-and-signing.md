@@ -1,6 +1,8 @@
 # Building and signing
 
-**Build 27 is the current replacement:** [material corrections](build-27.md)
+**Build 28 is staged for installation:** [initial quantities and restock requests](build-28.md).
+
+**Build 27:** [material corrections](build-27.md)
 work for started/LIVE products, with a current-row reread before saving. Client
 build 26 installation is confirmed; build-27 native acceptance remains pending.
 It includes typed conditions, cover preservation and category controls.
@@ -20,12 +22,12 @@ installation remains pending. Existing build-22 account references remain valid.
 
 The installed build-22 baseline used distinct client and operator account
 references to the active Periwinkle Operations root. Those references remain
-valid for build 27. The client confirms build 26 installed; record each role’s
+valid for build 28. The client confirms build 26 installed; record each role’s
 actual version after replacement.
 Sagar's package is private **Periwinkle Install - Sagar**; the client's package
 is shared **Shortcut Exchange → Ready to Install**. Activation preserved the
 signed files at that activation; this does not remove the need to replace
-roles for build 27. Build-22 installation notes are historical; use the current
+roles for build 28. Build-22 installation notes are historical; use the current
 rebuild commands below.
 Change the generators, not the installed shortcut: app-only edits disappear on
 rebuild. Every operational workflow can
@@ -42,7 +44,7 @@ See [Recovery](recovery.md) before recreating a deleted operations folder.
 | `drive_galleries.py`, `gallery_ops.py` | Complete Drive originals, manifests, revision edits and durable generated covers |
 | `operations_config.py`, `weights.py` | Shared root/build/category constants and per-item/default weights |
 | `migrate_operations.py`, `prepare_fixture.py` | Verified staged migration/activation and isolated phone fixtures |
-| `visual_register.py` | Derived offline cover index and Problems snapshot |
+| `visual_register.py` | Derived offline cover index and Problems snapshot. Pass `--sku SKU` for each changed product to refresh its card without reading unrelated galleries. Omit `--sku` for a full export. |
 | `label_printing.py` | SKU + selling-price PDF generation and NIIMBOT handoff |
 | `setup_folder.py` | Complete folder structure and non-overwriting initial settings/SKU starts |
 | `stage_client_release.py` | Client-only installer package, README and verified hash manifest |
@@ -57,7 +59,7 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Current source is **build 27**. The client reports build 26 installed; the shared
+Current source is **build 28**. The client reports build 26 installed; the shared
 minimum remains 22 until every installed writer is confirmed updated. Use a Mac with Shortcuts, Python 3 and internet
 for Apple's signing service. For a new system, create/share/scaffold the actual
 client-owned root using [Recovery / setup](recovery.md) first; rerunning setup
@@ -69,11 +71,11 @@ privately as shown below. Source code alone cannot reconstruct these bindings.
 From the repository root, choose fresh output directories:
 
 ```bash
-python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-27/operator-new --role all
-python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-27/client-new --role client
+python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-28/operator-new --role all
+python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-28/client-new --role client
 ```
 
-The build-22-named references remain valid for build 27 while that root/account
+The build-22-named references remain valid for build 28 while that root/account
 is unchanged; recreated roots require fresh exports. `--role all` creates the
 operator account's Client testing bundle and Operator bundle. `--role client`
 creates only the client's own Client bundle. `--role operator` produces only
@@ -89,7 +91,7 @@ canonical names; choose Replace rather than creating numbered duplicates.
 ## Package the client's file
 
 ```bash
-python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-27/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-27-new" --folderref product-ops/local/client-folderref-build-22.shortcut
+python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-28/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-28-new" --folderref product-ops/local/client-folderref-build-22.shortcut
 ```
 
 Use the actual root path. Only the single signed Client file is accepted. The
@@ -102,8 +104,8 @@ installers into that client package. An active root gives active-use instruction
 a staged root's README describes the limited pre-activation phase accurately.
 
 The client opens the client-bound file from Files and chooses Replace. Sagar
-replaces both his Client and Operator copies. Complete the [build-27 acceptance](build-27.md)
-before raising shared minimumShortcutBuild to 27; source generation/signing is
+replaces both his Client and Operator copies. Complete the [build-28 acceptance](build-28.md)
+before raising shared minimumShortcutBuild to 28; source generation/signing is
 not proof of phone installation. These commands rebuild installers, not records,
 photo galleries or a backup. They do not activate a staged folder.
 

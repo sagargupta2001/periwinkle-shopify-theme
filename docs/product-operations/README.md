@@ -32,9 +32,8 @@ replacement is required; later toggles use shared settings. It includes and
 supersedes the prepared build-23 material update. Current phones do not enforce
 the policy until updated.
 
-[Client correction checklist](client-fixes.md): all blocked miniatures, saree
-image rework and the temporary hold on every saree after SAR-010, pending the
-client's reset-versus-individual-correction decision.
+[Client correction checklist](client-fixes.md) covers blocked miniatures, the
+three saree holds and the completed archive and numbering reset for sarees.
 
 **Earlier release — build 23:** [Optional fabric / material](build-23.md) is implemented and signed for both roles. Device installation remains pending; replace all writers before recording material. Build 22 remains the installed predecessor.
 

@@ -40,6 +40,35 @@ class AgentRegister(unittest.TestCase):
         snapshot = self.register.snapshot(self.sku)
         return self.register.transition(action, self.sku, snapshot["sha256"], **kwargs)
 
+    def test_duplicate_retirement_preserves_history_and_reserves_number(self):
+        self.ready()
+        self.move("publish", receipt=self.receipt())
+        duplicate = "PBS-SAR-002"
+        key = duplicate.lower()
+        row = {**self.row, "sku": duplicate, "productStatus": "IN_PROGRESS"}
+        (self.root / "galleries").mkdir()
+        self.write(f"register/IN_PROGRESS/{key}.json", row)
+        self.write(f"products/{key}.json", {"sku": duplicate, "submittedAt": row["submittedAt"]})
+        self.write(f"galleries/{key}.json", {"sku": duplicate, "submittedAt": row["submittedAt"], "sources": []})
+        self.write(f"agent/jobs/{key}.json", {"sku": duplicate, "submittedAt": row["submittedAt"], "stage": "blocked"})
+        fingerprint = self.register.snapshot(duplicate)["sha256"]
+        marker = self.register.retire_duplicate(duplicate, fingerprint, self.sku)
+        self.assertEqual(marker["state"], "retired")
+        self.assertEqual(self.register.retire_duplicate(duplicate, fingerprint, self.sku), marker)
+        for source, archive in self.register.duplicate_archive_paths(key, marker["archiveId"]).items():
+            self.assertFalse((self.root / source).exists())
+            self.assertTrue((self.root / archive).exists())
+        self.assertEqual(self.register.snapshot(self.sku)["row"]["productStatus"], "LIVE")
+
+    def test_publication_receipt_checks_initial_quantity(self):
+        self.row["initialQuantity"] = 2
+        self.write("register/NEW/pbs-sar-001.json", self.row)
+        self.ready()
+        with self.assertRaisesRegex(RegisterError, "initial quantity"):
+            self.move("publish", receipt=self.receipt(availableQuantity=1))
+        self.move("publish", receipt=self.receipt(availableQuantity=2))
+        self.assertEqual(self.register.snapshot(self.sku)["row"]["initialQuantity"], 2)
+
     def ready(self):
         self.move("start")
         snapshot = self.register.snapshot(self.sku)

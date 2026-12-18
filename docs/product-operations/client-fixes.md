@@ -1,9 +1,7 @@
 # Client product correction checklist
 
-Updated: 11 December 2026. The hold assessment below is the 10 December
-snapshot: **69 products on hold: 13 miniatures and 56 sarees**, with 80 LIVE and
-149 total records at that time. Later SKZ imagery work preserves these holds;
-the latest visual Register snapshot contains 165 rows.
+Updated 17 December 2026. The 10 December assessment recorded 13 miniature
+holds and 56 saree holds. The saree reset below leaves three current saree holds.
 
 ## SKZ pants imagery correction — 11 December 2026
 
@@ -45,25 +43,29 @@ New SKZ intake is separate from this completed correction.
 | PBS-MIN-061 | Four-vase set is too blurred to preserve patterns and rims. | Supply a sharper complete photo. **All four vases at ₹450 are already confirmed; no further contents confirmation is needed.** |
 | PBS-MIN-066 | Round lidded bowl's floral openwork, knob and side details are blurred. | Supply a sharp full-product photo showing the entire lid and bowl. |
 
-## Sarees — 56 products
+## Sarees — 3 current holds
 
 | SKU / scope | Issue | Action needed |
 |---|---|---|
 | PBS-SAR-004 — yellow with taupe geometric pallu | Generated images were incorrect; existing listing is held as a Shopify draft. | Confirm the correct complete source gallery; operator regenerates faithful images, obtains final approval and republishes the existing listing. |
 | PBS-SAR-005 — plum checks with teal patterned pallu | Generated images were incorrect; existing listing is held as a Shopify draft. | Confirm the correct complete source gallery; operator regenerates faithful images, obtains final approval and republishes the existing listing. |
 | PBS-SAR-009 | Source photos missing from album. | Supply usable original photos confirmed against the physical saree and SKU. |
-| Every existing saree after PBS-SAR-010 — 53 records | User requested a blanket block because of duplicate/mismatched album identities. SAR-011 specifically has two visually distinct design groups under one album SKU. | Pause processing until the client discussion decides between re-registering verified remaining pieces starting at SAR-011 and repairing each existing SKU/gallery individually. |
 
-The 53 existing records are **SAR-011–015, SAR-017–022, SAR-024–053 and
-SAR-055–066**, all with the PBS- prefix. SAR-016, SAR-023 and SAR-054 have no
-current Register records; no missing-number records were created. This blanket
-block also applies to processing later sarees until explicitly released.
+### Saree re-registration — 17 December 2026
 
-**Pending decision, not an approved reset:** keep SAR-010 and earlier records
-intact. Do not delete or renumber submissions, reset the SKU counter, reuse
-labels, replace galleries or create replacement records until the approach is
-explicitly agreed. If re-registration is chosen, first plan a backed-up archive
-and old-to-new SKU mapping so existing references and history remain traceable.
+The owner approved archiving 53 blocked submissions after PBS-SAR-010 because
+some album photos had duplicate or mismatched product identities. The archive
+retains the original submission identity, status, agent block, and available
+legacy links and activity. The shared archive is at
+`migration/saree-reregistration-20261217`, with a verified local backup under
+`product-ops/local/backups/saree-reregistration-20261217`.
+
+The next suggested SKU is **PBS-SAR-011** and **New Product → Saree** is enabled.
+Remove any old physical labels from **PBS-SAR-011 through PBS-SAR-066** before
+re-registering those pieces. This includes PBS-SAR-016, PBS-SAR-023, and
+PBS-SAR-054, which were previously assigned and cancelled. Register one physical
+saree at a time with fresh photos of that piece. A reused SKU identifies the
+new submission by its new submission date and time.
 
 ## How to provide corrections
 
@@ -74,6 +76,3 @@ photos; show each included piece clearly with nothing cropped or obscured.
 Several photos may belong to one SKU when they show the same sold product or set.
 Report which SKU was corrected so its block can be reviewed and explicitly
 released. A new photo alone does not automatically publish or clear a block.
-
-For the saree group after SAR-010, wait for the numbering/reconciliation decision
-before doing individual fixes or creating replacement submissions.

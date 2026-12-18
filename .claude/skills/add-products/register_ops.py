@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 from read_register import DEFAULT_ROOT, STATUSES, read_register
 from weights import shipping_weight
 from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION
+from listing_material import listing_material
 
 SKU = re.compile(r"PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|HFR|JEW)-[0-9]{3,}")
 PATCH_KEYS = {"stage", "productId", "variantId", "inventoryItemId", "handle", "imageFileIds",
@@ -47,10 +48,11 @@ def now():
 
 def verify_material_description(row, receipt):
     """Known client wording must appear in the fresh Shopify description read."""
-    material = row.get("material") or ""
-    if not isinstance(material, str):
-        raise RegisterError("Fabric/material must be optional text")
-    if not material.strip():
+    try:
+        material, components = listing_material(row.get("sku", ""), row.get("material"))
+    except ValueError as error:
+        raise RegisterError(str(error)) from error
+    if not material.strip() and not components:
         return
     description = receipt.get("descriptionHtml")
     if not isinstance(description, str):
@@ -60,15 +62,42 @@ def verify_material_description(row, receipt):
         def __init__(self):
             super().__init__(convert_charrefs=True)
             self.parts = []
+            self.paragraphs = []
+            self.paragraph = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "p":
+                self.paragraph = []
+
+        def handle_endtag(self, tag):
+            if tag == "p" and self.paragraph is not None:
+                self.paragraphs.append(" ".join(self.paragraph))
+                self.paragraph = None
 
         def handle_data(self, data):
             self.parts.append(data)
+            if self.paragraph is not None:
+                self.paragraph.append(data)
 
     parser = DescriptionText()
     parser.feed(description)
     normalize = lambda value: " ".join(value.split()).casefold()
-    if normalize(material) not in normalize(" ".join(parser.parts)):
+    visible = normalize(" ".join(parser.parts))
+    if material.strip() and normalize(material) not in visible:
         raise RegisterError("Shopify description does not contain the current supplied fabric/material")
+    if components:
+        for paragraph in parser.paragraphs:
+            if normalize(paragraph).startswith("fabric / material:"):
+                _, copied_components = listing_material(row["sku"], paragraph)
+                if copied_components:
+                    raise RegisterError("State the included pieces outside the Fabric / material line")
+
+
+def initial_quantity(row):
+    quantity = row.get("initialQuantity", 1)
+    if type(quantity) is not int or not 1 <= quantity <= 2_147_483_647:
+        raise RegisterError("Initial quantity must be a positive whole number within Shopify's integer range")
+    return quantity
 
 
 def money(value):
@@ -252,6 +281,8 @@ class Register:
         self.stock_ready(row)
         if not isinstance(receipt, dict):
             raise RegisterError("Missing Shopify verification receipt")
+        if "initialQuantity" in row and receipt.get("availableQuantity") != initial_quantity(row):
+            raise RegisterError("Shopify available quantity does not match the recorded initial quantity")
         verify_material_description(row, receipt)
         # Recovery may temporarily have both old and new rows. Do not call
         # snapshot() here; verify the journal's row identity against the gallery.
@@ -324,7 +355,7 @@ class Register:
         except (KeyError, TypeError, ValueError, RegisterError):
             raise RegisterError("Fresh Shopify draft-hold verification is incomplete or mismatches the row")
 
-    def transition(self, action, sku, expected, url=None, receipt=None):
+    def transition(self, action, sku, expected, url=None, receipt=None, *, material=None):
         if self.path("settings.json").exists() and self.json("settings.json").get("fixtureKey"):
             raise RegisterError("Phone test records cannot enter the agent listing workflow")
         with self.lock():
@@ -339,16 +370,25 @@ class Register:
                         or (action == "hold" and status == "IN_PROGRESS" and job.get("manualHold") is True)):
                 return {"changed": False, "row": row}
             self.assert_fresh(snapshot, expected)
-            if job and job.get("manualHold") is True:
+            if action != "correct-material" and job and job.get("manualHold") is True:
                 raise RegisterError("Explicitly release the manual hold before continuing this product")
-            if action != "hold" and money(row["sellingPrice"]) <= money(row["costPrice"]):
+            if action not in {"hold", "correct-material"} and money(row["sellingPrice"]) <= money(row["costPrice"]):
                 raise RegisterError("Selling price must be above cost before automatic processing")
             timestamp, transaction_id = now(), str(uuid.uuid4())
             after = dict(row)
-            if action == "start" and status == "NEW":
+            if action == "correct-material" and status == "IN_PROGRESS" and job:
+                if not isinstance(material, str) or not material.strip() or len(material) > 4000:
+                    raise RegisterError("Provide a nonempty material correction of at most 4000 characters")
+                previous = row.get("material", "")
+                if previous == material:
+                    return {"changed": False, "row": row}
+                after["material"] = material
+                event_type, new = "MATERIAL_CORRECTED", material
+            elif action == "start" and status == "NEW":
                 if job:
                     raise RegisterError("This submission was already claimed and moved back; explicit rework is required")
                 self.stock_ready(row)
+                initial_quantity(row)
                 after["productStatus"] = "IN_PROGRESS"
                 job = {"version": 1, "sku": row["sku"], "submittedAt": row["submittedAt"],
                        "startedAt": timestamp, "stage": "awaiting_photo"}
@@ -400,20 +440,29 @@ class Register:
         transaction_id = str(uuid.UUID(intent["id"]))
         key = self.key(intent["sku"])
         before, after = intent["before"], intent["after"]
-        allowed_changes = {"productStatus", "shopifyUrl", "publishedAt"}
+        material_correction = intent["action"] == "correct-material"
+        allowed_changes = {"material"} if material_correction else {"productStatus", "shopifyUrl", "publishedAt"}
         transitions = {"start": {("NEW", "IN_PROGRESS", "PROCESSING_STARTED")},
                        "ready": {("IN_PROGRESS", "READY_TO_PUBLISH", "SHOPIFY_URL_RECORDED"),
                                  ("READY_TO_PUBLISH", "READY_TO_PUBLISH", "SHOPIFY_URL_RECORDED")},
                        "publish": {("READY_TO_PUBLISH", "LIVE", "PRODUCT_PUBLISHED")},
-                       "hold": {("LIVE", "IN_PROGRESS", "STATUS_MOVED_BACK")}}
+                       "hold": {("LIVE", "IN_PROGRESS", "STATUS_MOVED_BACK")},
+                       "correct-material": {("IN_PROGRESS", "IN_PROGRESS", "MATERIAL_CORRECTED")}}
         allowed = transitions.get(intent["action"], set())
-        if (set(before) != set(after) or any(before[k] != after[k] for k in before if k not in allowed_changes)
+        optional_keys = {"material"} if material_correction else set()
+        if ((set(before) - optional_keys) != (set(after) - optional_keys)
+                or any(before[k] != after[k] for k in before if k not in allowed_changes)
                 or (before["productStatus"], after["productStatus"], intent["event"]["eventType"]) not in allowed
                 or before["sku"] != intent["sku"] or intent["jobAfter"]["submittedAt"] != before["submittedAt"]
                 or intent["jobAfter"].get("sku") != before["sku"] or intent["event"].get("sku") != before["sku"]
                 or digest(intent["beforeText"].encode()) != intent["beforeSha256"]
                 or json.loads(intent["beforeText"]) != before):
             raise RegisterError("Invalid transaction intent")
+        if material_correction and (not isinstance(after.get("material"), str) or not after["material"].strip()
+                                    or len(after["material"]) > 4000
+                                    or intent["event"].get("previousValue") != before.get("material", "")
+                                    or intent["event"].get("newValue") != after["material"]):
+            raise RegisterError("Material correction must match the event and current row")
         if intent["action"] == "hold":
             if (after["shopifyUrl"] != before["shopifyUrl"] or after["publishedAt"] != before["publishedAt"]
                     or intent["jobAfter"].get("manualHold") is not True):
@@ -460,6 +509,71 @@ class Register:
             if intent["state"] == "complete":
                 return {"changed": False, "row": intent["after"]}
             return self.finish(intent, receipt)
+
+    def retire_duplicate(self, sku, expected, duplicate_of):
+        """Reserve the SKU and archive its unpublished submission and current metadata."""
+        sku, duplicate_of = sku.upper(), duplicate_of.upper()
+        key = self.key(sku)
+        if sku == duplicate_of or sku.split("-")[1] != duplicate_of.split("-")[1]:
+            raise RegisterError("Specify a different SKU in the same category")
+        marker_path = f"products/_retired/{key}.json"
+        with self.lock():
+            marker_file = self.path(marker_path)
+            if marker_file.exists():
+                marker = self.json(marker_path)
+                if (marker["sku"], marker["duplicateOf"], marker["rowSha256"]) != (sku, duplicate_of, expected):
+                    raise RegisterError("The retirement record belongs to a different operation")
+                if marker["state"] == "retired":
+                    return marker
+            else:
+                snapshot = self.snapshot(sku)
+                self.assert_fresh(snapshot, expected)
+                row, job = snapshot["row"], snapshot["job"] or {}
+                target = self.snapshot(duplicate_of)
+                if (self.pending(sku) or row["productStatus"] != "IN_PROGRESS" or row["shopifyUrl"]
+                        or job.get("stage") != "blocked" or job.get("productId")
+                        or target["row"]["productStatus"] != "LIVE"):
+                    raise RegisterError("Retirement requires an unpublished blocked duplicate and a live target")
+                self.stock_ready(row)
+                archive_id = str(uuid.uuid4())
+                paths = self.duplicate_archive_paths(key, archive_id)
+                hashes = {source: digest(self.path(source).read_bytes()) for source in paths}
+                if hashes[snapshot["path"]] != expected:
+                    raise RegisterError("The duplicate row changed before retirement")
+                marker = {"sku": sku, "duplicateOf": duplicate_of, "rowSha256": expected,
+                          "archiveId": archive_id, "timestamp": now(), "state": "archiving",
+                          "sourceHashes": hashes}
+                self.immutable(marker_path, encoded(marker))
+            archive_id = str(uuid.UUID(marker["archiveId"]))
+            paths = self.duplicate_archive_paths(key, archive_id)
+            for source, archive in paths.items():
+                original = self.path(source)
+                payload = (original if original.exists() else self.path(archive)).read_bytes()
+                if digest(payload) != marker["sourceHashes"][source]:
+                    raise RegisterError("Retirement data changed: " + source)
+                self.immutable(archive, payload)
+            event = {"timestamp": marker["timestamp"], "sku": sku, "eventType": "SUBMISSION_CANCELLED",
+                     "previousValue": "IN_PROGRESS", "newValue": "CANCELLED", "source": "operator",
+                     "notes": "Client confirmed a second unit of " + duplicate_of + "; SKU retired",
+                     "writerBuild": BUILD}
+            self.immutable(f"log/agent-{archive_id}-{key}.json", encoded(event))
+            for source in paths:
+                original = self.path(source)
+                if original.exists():
+                    if digest(original.read_bytes()) != marker["sourceHashes"][source]:
+                        raise RegisterError("Retirement data changed before removal: " + source)
+                    original.unlink()
+            marker["state"] = "retired"
+            self.atomic(marker_path, encoded(marker))
+            return marker
+
+    def duplicate_archive_paths(self, key, archive_id):
+        return {
+            f"register/IN_PROGRESS/{key}.json": f"register/_cancelled/{archive_id}/{key}.json",
+            f"products/{key}.json": f"products/_cancelled/{archive_id}/{key}.json",
+            f"galleries/{key}.json": f"gallery-history/{key}/{archive_id}-retired.json",
+            f"agent/jobs/{key}.json": f"agent/jobs/_cancelled/{archive_id}/{key}.json",
+        }
 
     def checkpoint(self, sku, expected, patch):
         if not isinstance(patch, dict) or set(patch) - PATCH_KEYS or len(encoded(patch)) > 65536:
@@ -508,13 +622,15 @@ class Register:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=DEFAULT_ROOT)
-    parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover"])
+    parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover", "retire-duplicate", "correct-material"])
     parser.add_argument("--sku")
     parser.add_argument("--expected-sha256")
     parser.add_argument("--url")
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--patch", type=Path)
     parser.add_argument("--transaction-id")
+    parser.add_argument("--duplicate-of")
+    parser.add_argument("--material")
     args = parser.parse_args()
     try:
         register = Register(args.root)
@@ -529,8 +645,12 @@ def main():
             result = register.snapshot(args.sku)
         elif args.action == "checkpoint":
             result = register.checkpoint(args.sku, args.expected_sha256, json.loads(args.patch.read_text()))
+        elif args.action == "retire-duplicate":
+            if not args.duplicate_of:
+                parser.error("--duplicate-of is required")
+            result = register.retire_duplicate(args.sku, args.expected_sha256, args.duplicate_of)
         else:
-            result = register.transition(args.action, args.sku, args.expected_sha256, args.url, receipt)
+            result = register.transition(args.action, args.sku, args.expected_sha256, args.url, receipt, material=args.material)
         print(json.dumps(result, indent=2, ensure_ascii=False))
     except (RegisterError, OSError, ValueError, TypeError, KeyError) as error:
         parser.exit(1, f"{error}\n")
