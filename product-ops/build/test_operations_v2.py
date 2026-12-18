@@ -19,7 +19,7 @@ from operations_config import ROOT_ID, ROOT_NAME
 import test_agent_register as fixtures
 from test_photo_links import PreviewHarness
 from weights import parse_weight, shipping_weight
-from visual_register import render
+from visual_register import CARD_PATTERN, refresh_cards, render, save_views, VIEW_PATH
 from prepare_fixture import prepare
 
 
@@ -74,6 +74,29 @@ class WeightChecks(unittest.TestCase):
 
 
 class PhoneFlowChecks(unittest.TestCase):
+    def test_add_stock_records_delta_and_operator_keeps_it_on_completion(self):
+        settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
+        sku = "PBS-SKZ-017"
+        row = {"sku": sku, "costPrice": 100, "sellingPrice": 200, "productStatus": "LIVE", "stockStatus": "IN_STOCK",
+               "shopifyUrl": "https://periwinklebysherry.com/products/test", "submittedAt": "date", "publishedAt": "date",
+               "lastStockUpdateAt": "", "operatorNotes": "", "initialQuantity": 2}
+        registered = {"name": "register", "children": [{"name": status, "children": [
+            {"name": "pbs-skz-017.json", "data": row}] if status == "LIVE" else []} for status in build.STATUSES]}
+        h = PreviewHarness(self.complete_tree([{"name": "settings.json", "data": settings}, registered]),
+                           {"answers": ["17", "3"]}, menu_choices=["Salwar Kameez (SKZ)", "Add stock to this SKU"])
+        h.run(build.update_stock({"filename": "test"}))
+        path, payload = next((p, d) for p, d in h.saves if p.startswith("stock-requests/PENDING/"))
+        request = json.loads(payload)
+        self.assertEqual((request["sku"], request["addQuantity"]), (sku, 3))
+        self.assertFalse(any(p.startswith("register/") for p, _ in h.saves))
+        operator = PreviewHarness(h.root["children"], menu_choices=["Shopify updated: complete"])
+        operator.run(process_stock_requests({"filename": "test"}))
+        self.assertIn("Add 3 to the SKU's current inventory", operator.menu_prompts[0])
+        completed = next(json.loads(d) for p, d in operator.saves if p.startswith("stock-requests/COMPLETED/"))
+        self.assertEqual(completed["addQuantity"], 3)
+        saved = next(json.loads(d) for p, d in operator.saves if p.startswith("register/LIVE/"))
+        self.assertEqual(saved["initialQuantity"], 2)
+
     def test_phone_startup_does_not_require_mac_scratch_but_still_checks_shared_agent_folders(self):
         settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
         tree = self.complete_tree([{"name": "settings.json", "data": settings}])
@@ -282,6 +305,32 @@ class GalleryChecks(unittest.TestCase):
         self.assertEqual(result["manifest"]["imageApproval"], "approved")
         self.assertTrue(self.gallery.file(self.sku, result["manifest"]["cover"]).exists())
         self.assertTrue(self.gallery.file(self.sku, result["manifest"]["sources"][0]).exists())
+
+    def test_visual_register_refreshes_selected_cards_without_inspecting_other_galleries(self):
+        other_sku = "PBS-SAR-002"
+        new_sku = "PBS-SAR-003"
+        other = {**self.row, "sku": other_sku}
+        self.write("products/pbs-sar-002.json", other)
+        self.write("register/NEW/pbs-sar-002.json", other)
+        source = self.sources()
+        html, problems = render(self.root)
+        save_views(self.register, html, [*problems, f"{other_sku}: example existing problem"])
+        old_other_card = next(card[0] for card in CARD_PATTERN.finditer(html) if card[3] == other_sku)
+        new = {**self.row, "sku": new_sku}
+        self.write("products/pbs-sar-003.json", new)
+        self.write("register/NEW/pbs-sar-003.json", new)
+        self.gallery.generated(self.sku, self.register.snapshot(self.sku)["sha256"],
+                               source["sha256"], self.review(source), actor="fixture operator")
+        with patch.object(Gallery, "inspect", autospec=True, side_effect=Gallery.inspect) as inspect:
+            receipt = refresh_cards(self.root, [new_sku, self.sku.lower()])
+        self.assertEqual([call.args[1] for call in inspect.call_args_list], [self.sku, new_sku])
+        self.assertEqual(receipt, {"refreshedSkus": [self.sku, new_sku], "verified": True, "problems": []})
+        view = self.register.path(VIEW_PATH).read_text()
+        cards = {match[3]: match[0] for match in CARD_PATTERN.finditer(view)}
+        self.assertEqual(list(cards), [self.sku, other_sku, new_sku])
+        self.assertIn("Approved hero", cards[self.sku])
+        self.assertEqual(cards[other_sku], old_other_card)
+        self.assertIn(f"{other_sku}: example existing problem", view)
 
     def test_inspection_resolves_ordered_original_files_without_using_generated_cover(self):
         second = self.image("second-source.png", "red")

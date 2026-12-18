@@ -30,6 +30,13 @@ also preserving its old version and logging the URL change.
 
 ## Metadata checkpoints
 
+An explicitly confirmed, unpublished duplicate with no Shopify product can be
+retired with `retire-duplicate --sku SKU --expected-sha256 HASH --duplicate-of LIVE_SKU`.
+The reservation under `products/_retired` makes the number unavailable in Build
+28. The helper archives the row, submission, gallery manifest and job, and keeps
+the original assets. Rerun with the same fingerprint to resume an interrupted
+retirement. Reconcile Shopify units separately from this command.
+
 PATCH_FILE is a JSON object, not shell code. Supported keys are stage, productId,
 variantId, inventoryItemId, handle, imageFileIds, imageHashes,
 inventoryIdempotencyKey, inventoryInitialized, manualHold and lastError. Store only metadata,
@@ -93,7 +100,9 @@ Save this JSON from the actual final Shopify read/checks, with real values:
 }
 ```
 
-For a Drive-backed product, also record the actual `featuredMediaId`; it must
+When the row has `initialQuantity`, record the actual `availableQuantity` at the
+Shop location from the verified Shopify inventory read. For a Drive-backed
+product, also record the actual `featuredMediaId`; it must
 match the approved durable hero, and the job's `sourceGalleryRevision` must match
 the current source revision. The helper rechecks every durable source/generated
 asset hash. A supplied per-item weight requires actual `weightGrams` and

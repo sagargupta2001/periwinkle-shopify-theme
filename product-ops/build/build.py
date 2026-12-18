@@ -216,7 +216,7 @@ class Store(Shortcut):
     def row_fields(self, file_var):
         dictionary = self.add("detect.dictionary", output="Record", WFInput=attachment(file_var))
         keys = ["sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl", "submittedAt",
-                "publishedAt", "lastStockUpdateAt", "operatorNotes", "weightGrams", "weightBasis", "weightSource", "material"]
+                "publishedAt", "lastStockUpdateAt", "operatorNotes", "weightGrams", "weightBasis", "weightSource", "material", "initialQuantity"]
         row = {key: self.field(dictionary, key) for key in keys}
         # Null/missing legacy values become the literal JSON null, never zero.
         grams = self.compose(row["weightGrams"])
@@ -227,6 +227,15 @@ class Store(Shortcut):
         row["weightGrams"] = self.compose(named("rowWeight"))
         return row
 
+    def initial_quantity_json(self, row):
+        quantity = self.compose(row.get("initialQuantity", ""))
+        self.add("setvariable", WFVariableName="initialQuantityJson", WFInput=attachment(self.literal("")))
+        present = self.if_(quantity, IS_NOT, string="")
+        field = self.compose(',"initialQuantity":', quantity)
+        self.add("setvariable", WFVariableName="initialQuantityJson", WFInput=attachment(field))
+        self.end_if(present)
+        return self.compose(named("initialQuantityJson"))
+
     def save_row(self, status_folder, lower, row):
         """row maps field names to a variable or literal string."""
         content = self.compose(
@@ -236,7 +245,8 @@ class Store(Shortcut):
             '","publishedAt":"', row["publishedAt"], '","lastStockUpdateAt":"', row["lastStockUpdateAt"],
             '","operatorNotes":"', row["operatorNotes"], '","weightGrams":', row.get("weightGrams", "null"),
             ',"weightBasis":"', row.get("weightBasis", ""), '","weightSource":"', row.get("weightSource", "unknown"),
-            '","material":"', self.json_string_content(row.get("material", "")), '"}', output="Row")
+            '","material":"', self.json_string_content(row.get("material", "")), '"',
+            self.initial_quantity_json(row), '}', output="Row")
         self.save(content, "register/", status_folder, "/", lower, ".json")
 
     def log(self, time_id, iso, lower, slug, sku, event, previous, new, source, notes=""):
@@ -338,7 +348,7 @@ class Store(Shortcut):
         return self.compose(named("weightSummary"))
 
     def ask_material(self, sku, current=""):
-        answer = self.ask(text(sku, " fabric / material (optional). Examples: cotton, silk-cotton blend, wood or metal. Enter only what is known; include blend percentages only if known. Leave blank if unknown."),
+        answer = self.ask(text(sku, " fabric / material (optional). Enter what is known. For a two-piece salwar set, add a separate sentence such as ‘Set includes: top and bottom only’ or ‘Set includes: top and dupatta only’."),
                           default=text(current))
         cleaned = self.add("text.replace", output="Material entry", WFInput=text(answer),
                            WFReplaceTextFind=r"[\x00-\x1f\x7f]+", WFReplaceTextReplace=" ",
@@ -400,6 +410,15 @@ class Store(Shortcut):
         joined = self.add("text.combine", output="Names", text=attachment(names), WFTextSeparator="New Lines")
         used = self.add("text.match", output="Numbers", text=text(joined), WFMatchTextPattern=text("(?m)(?<=^pbs-", lower, "-)[0-9]+"), WFMatchTextCaseSensitive=True)
         self.add("appendvariable", WFVariableName="numbers", WFInput=attachment(used))
+        retired = self.get("products/_retired")
+        has_retired_folder = self.if_(retired, HAS_VALUE)
+        names = self.add("properties.files", output="Retired names", WFInput=attachment(self.list_folder("products/_retired")),
+                         WFContentItemPropertyName="Name")
+        joined = self.add("text.combine", output="Retired names", text=attachment(names), WFTextSeparator="New Lines")
+        used = self.add("text.match", output="Retired numbers", text=text(joined),
+                        WFMatchTextPattern=text("(?m)(?<=^pbs-", lower, "-)[0-9]+"), WFMatchTextCaseSensitive=True)
+        self.add("appendvariable", WFVariableName="numbers", WFInput=attachment(used))
+        self.end_if(has_retired_folder)
         starts = self.add("detect.dictionary", output="Starts", WFInput=attachment(self.get("sku-start.json")))
         start = self.add("getvalueforkey", output="Start", WFInput=attachment(starts), WFGetDictionaryValueType="Value", WFDictionaryKey=text(code))
         check = self.if_(start, HAS_VALUE)
@@ -486,6 +505,18 @@ class Store(Shortcut):
         self.end_if(check)
         return cleaned
 
+    def ask_quantity(self, prompt):
+        answer = self.ask(prompt, default=text("1"))
+        digits = self.add("text.trimwhitespace", output="Quantity entry", WFInput=text(answer))
+        valid = self.add("text.match", output="Valid quantity", text=text(digits),
+                         WFMatchTextPattern=NUMBER_RULE, WFMatchTextCaseSensitive=True)
+        invalid = self.if_(valid, NO_VALUE)
+        self.alert("Please check the quantity", "Enter a whole number, 1 or more. Nothing has been saved.")
+        self.stop()
+        self.end_if(invalid)
+        return self.add("text.replace", output="Quantity", WFInput=text(digits), WFReplaceTextFind=r"^0+",
+                        WFReplaceTextReplace="", WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+
     def pick(self, prompt, options):
         """Asks a question and returns the answer. Branch on the answer with if_ afterwards, so
         a flow's steps read in one place rather than spread across menu cases."""
@@ -528,6 +559,11 @@ def show_linked_photo(s, lower, *, explain_missing=True):
 def new_product(folder):
     s = Store("Periwinkle – New Product", folder, PURPLE, guard=True)
     sku, lower = s.ask_new_sku()
+    retired_file = s.lookup("products", "_retired/", lower, ".json")
+    retired = s.if_(retired_file, HAS_VALUE)
+    s.alert("SKU retired", sku, " was retired. Start again with another number.")
+    s.stop()
+    s.end_if(retired)
     s.find_row(lower)
     existing = s.if_(named("rowFile"), HAS_VALUE)
     s.alert("This SKU has a current record", sku, ". Use Fix Product → Manage product photos to finish an interrupted photo save, or choose another number. Do not submit the same physical piece twice.")
@@ -542,6 +578,7 @@ def new_product(folder):
     selling = s.ask_price(text(sku, " selling price in ₹"))
     weight = s.ask_weight(sku)
     material = s.ask_material(sku)
+    quantity = s.ask_quantity(text(sku, " initial quantity of identical pieces"))
     photos = s.add("selectphoto", output="Photos", WFSelectMultiplePhotos=True)
     count = s.add("count", output="Photo count", Input=attachment(photos), WFCountType="Items")
     check = s.if_(count, IS, number=0)
@@ -552,14 +589,16 @@ def new_product(folder):
     confirmation = s.pick(text("SKU: ", sku, "\nCost: ₹", cost, "\nSelling: ₹", selling,
                           "\nWeight: ", s.weight_summary(weight),
                           "\nFabric / material: ", s.material_summary({"material": material}),
-                          "\nPhotos: ", count, "\nConfirm every photo belongs to this physical piece. Include its SKU label where possible."),
+                          "\nInitial quantity: ", quantity,
+                          "\nPhotos: ", count, "\nConfirm these photos show the product submitted under this SKU. Include its SKU label where possible."),
                           ["Save this product and gallery", "Cancel"])
     cancel = s.if_(confirmation, IS, string="Cancel")
     s.stop()
     s.end_if(cancel)
     iso, time_id = s.stamps()
     row = {"sku": sku, "costPrice": cost, "sellingPrice": selling, "productStatus": "NEW", "stockStatus": "IN_STOCK",
-           "shopifyUrl": "", "submittedAt": iso, "publishedAt": "", "lastStockUpdateAt": "", "operatorNotes": "", "material": material, **weight}
+           "shopifyUrl": "", "submittedAt": iso, "publishedAt": "", "lastStockUpdateAt": "", "operatorNotes": "",
+           "material": material, "initialQuantity": quantity, **weight}
     # Current row first. An interrupted asset copy remains recoverable in Fix Product.
     s.save_row("NEW", lower, row)
     s.log(time_id, iso, lower, "submitted", sku, "PRODUCT_SUBMITTED", "", "NEW", "client",
@@ -611,20 +650,38 @@ def update_stock(folder):
     s.end_if(usable)
     s.end_each(scan)
     known = s.add("gettext", output="Current stock", WFTextActionText=text(row["stockStatus"]))
-    requested = s.pick(text(row["sku"], " · ₹", row["sellingPrice"], "\nPublication: ", named("rowStatus"), "\nStock on record: ", known,
-                            "\n\nWhat is the stock status now?"), ["OUT_OF_STOCK", "IN_STOCK"])
+    ADD = "Add stock to this SKU"
+    action = s.pick(text(row["sku"], " · ₹", row["sellingPrice"], "\nPublication: ", named("rowStatus"), "\nStock on record: ", known,
+                         "\n\nWhat needs updating?"), ["OUT_OF_STOCK", "IN_STOCK", ADD])
+    add = s.if_(action, IS, string=ADD)
+    not_live = s.if_(named("rowStatus"), IS_NOT, string="LIVE")
+    s.alert("Product is not live", "Add stock is for an existing Shopify listing.")
+    s.stop()
+    s.end_if(not_live)
+    quantity = s.ask_quantity(text("How many identical pieces are you adding to ", sku, "?"))
+    s.add("setvariable", WFVariableName="addQuantity", WFInput=attachment(quantity))
+    s.add("setvariable", WFVariableName="requestedStock", WFInput=attachment(s.literal("IN_STOCK")))
+    s.else_(add)
+    s.add("setvariable", WFVariableName="addQuantity", WFInput=attachment(s.literal("null")))
+    s.add("setvariable", WFVariableName="requestedStock", WFInput=attachment(s.compose(action)))
+    requested = s.compose(action)
     same = s.if_(requested, IS, string=text(known))
     again = s.pick(text("This SKU is already recorded as ", known, ". Submit a request anyway?"), ["Don't submit", "Submit anyway"])
     check = s.if_(again, IS, string="Don't submit")
     s.stop()
     s.end_if(check)
     s.end_if(same)
+    s.end_if(add)
 
+    requested = s.compose(named("requestedStock"))
+    quantity = s.compose(named("addQuantity"))
     iso, time_id = s.stamps()
     request = s.compose('{"requestId":"', time_id, "-", lower, '","sku":"', row["sku"], '","requestedStockStatus":"', requested,
-                        '","requestStatus":"PENDING","requestedAt":"', iso, '","processedAt":"","operatorNotes":""}', output="Request")
+                        '","addQuantity":', quantity, ',"requestStatus":"PENDING","requestedAt":"', iso,
+                        '","processedAt":"","operatorNotes":""}', output="Request")
     s.save(request, "stock-requests/PENDING/", time_id, "-", lower, ".json")
-    s.log(time_id, iso, lower, "stock-requested", row["sku"], "STOCK_REQUESTED", known, requested, "client")
+    s.log(time_id, iso, lower, "stock-requested", row["sku"], "STOCK_REQUESTED", known, requested, "client",
+          s.compose("addQuantity=", quantity))
     s.alert("Done", "Stock update request submitted.")
     return s
 
@@ -913,6 +970,27 @@ def process_stock_requests(folder):
     sku = s.field(request, "sku")
     wanted = s.field(request, "requestedStockStatus")
     asked_at = s.field(request, "requestedAt")
+    quantity = s.compose(s.field(request, "addQuantity"))
+    s.add("setvariable", WFVariableName="requestQuantityJson", WFInput=attachment(s.literal("null")))
+    s.add("setvariable", WFVariableName="requestInstructions", WFInput=attachment(s.literal("Update Shopify first, then choose.")))
+    has_quantity = s.add("text.match", output="Stock addition field", text=text(quantity),
+                         WFMatchTextPattern=r"^(?!null$).+$", WFMatchTextCaseSensitive=True)
+    addition = s.if_(has_quantity, HAS_VALUE)
+    valid_quantity = s.add("text.match", output="Valid restock quantity", text=text(quantity),
+                           WFMatchTextPattern=r"^[1-9][0-9]*$", WFMatchTextCaseSensitive=True)
+    invalid_quantity = s.if_(valid_quantity, NO_VALUE)
+    s.alert("Request needs review", "The number of pieces to add is invalid.")
+    s.stop()
+    s.end_if(invalid_quantity)
+    invalid_status = s.if_(s.compose(wanted), IS_NOT, string="IN_STOCK")
+    s.alert("Request needs review", "An add-stock request must use IN_STOCK.")
+    s.stop()
+    s.end_if(invalid_status)
+    s.add("setvariable", WFVariableName="requestQuantityJson", WFInput=attachment(quantity))
+    instructions = s.compose("Add ", quantity, " to the SKU's current inventory in Shopify. If already applied, verify the change there before completing this request.")
+    s.add("setvariable", WFVariableName="requestInstructions", WFInput=attachment(instructions))
+    s.end_if(addition)
+    quantity_json = s.compose(named("requestQuantityJson"))
     for value, pattern, label in [(sku, r"^PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|HFR|JEW)-[0-9]{3,}$", "SKU"),
                                   (wanted, r"^(?:IN_STOCK|OUT_OF_STOCK)$", "stock status")]:
         valid = s.add("text.match", output="Valid request field", text=text(value), WFMatchTextPattern=pattern, WFMatchTextCaseSensitive=True)
@@ -932,7 +1010,7 @@ def process_stock_requests(folder):
     reject_missing = s.if_(missing_choice, IS, string="Reject missing product request")
     iso, time_id = s.stamps()
     rejected = s.compose('{"requestId":"', named("oldestRequest"), '","sku":"', sku, '","requestedStockStatus":"', wanted,
-                         '","requestStatus":"REJECTED","requestedAt":"', asked_at, '","processedAt":"', iso,
+                         '","addQuantity":', quantity_json, ',"requestStatus":"REJECTED","requestedAt":"', asked_at, '","processedAt":"', iso,
                          '","operatorNotes":"No current product row; explicit operator rejection"}')
     s.save(rejected, "stock-requests/REJECTED/", named("oldestRequest"), ".json")
     s.log(time_id, iso, lower, "stock-rejected", sku, "STOCK_REQUEST_REJECTED", "", wanted, "operator", "No current product row")
@@ -945,13 +1023,19 @@ def process_stock_requests(folder):
 
     DONE, REJECT = "Shopify updated: complete", "Reject"
     choice = s.pick(text(sku, "\nRequested: ", wanted, "\nOn record: ", row["stockStatus"], "\nPublication: ", named("rowStatus"),
-                         "\nAsked: ", asked_at, "\n", row["shopifyUrl"], "\n\nUpdate Shopify first, then choose."),
+                         "\nAsked: ", asked_at, "\n", row["shopifyUrl"], "\n\n", named("requestInstructions")),
                     [DONE, REJECT, "Skip for now"])
     complete = s.if_(choice, IS, string=DONE)
+    adding = s.if_(has_quantity, HAS_VALUE)
+    not_live = s.if_(named("rowStatus"), IS_NOT, string="LIVE")
+    s.alert("Product is not live", "Verify the listing before completing the stock addition, or reject the request.")
+    s.stop()
+    s.end_if(not_live)
+    s.end_if(adding)
     iso, time_id = s.stamps()
     s.save_row(named("rowStatus"), lower, {**row, "stockStatus": wanted, "lastStockUpdateAt": iso})
     done = s.compose('{"requestId":"', named("oldestRequest"), '","sku":"', sku, '","requestedStockStatus":"', wanted,
-                     '","requestStatus":"COMPLETED","requestedAt":"', asked_at, '","processedAt":"', iso, '","operatorNotes":""}', output="Request")
+                     '","addQuantity":', quantity_json, ',"requestStatus":"COMPLETED","requestedAt":"', asked_at, '","processedAt":"', iso, '","operatorNotes":""}', output="Request")
     s.save(done, "stock-requests/COMPLETED/", named("oldestRequest"), ".json")
     s.log(time_id, iso, lower, "stock-completed", sku, "STOCK_REQUEST_COMPLETED", row["stockStatus"], wanted, "operator")
     s.archive(("stock-requests/PENDING",), named("oldestRequest"), "stock-requests/_handled")
@@ -962,7 +1046,7 @@ def process_stock_requests(folder):
     note = s.json_safe(answer)
     iso, time_id = s.stamps()
     done = s.compose('{"requestId":"', named("oldestRequest"), '","sku":"', sku, '","requestedStockStatus":"', wanted,
-                     '","requestStatus":"REJECTED","requestedAt":"', asked_at, '","processedAt":"', iso, '","operatorNotes":"', note, '"}', output="Request")
+                     '","addQuantity":', quantity_json, ',"requestStatus":"REJECTED","requestedAt":"', asked_at, '","processedAt":"', iso, '","operatorNotes":"', note, '"}', output="Request")
     s.save(done, "stock-requests/REJECTED/", named("oldestRequest"), ".json")
     s.log(time_id, iso, lower, "stock-rejected", sku, "STOCK_REQUEST_REJECTED", row["stockStatus"], wanted, "operator", note)
     s.archive(("stock-requests/PENDING",), named("oldestRequest"), "stock-requests/_handled")

@@ -49,32 +49,37 @@ Avoid displaying large schema dumps or re-reading every skill/reference per SKU.
 1. Snapshot/claim only this SKU. Miniatures use a styled product hero followed by
    a wider tabletop lifestyle image with illustrative notebook scale, following
    the MIN prompt. Generate the finished worn-product hero plus a
-   complementary worn view with a different pose or drape for apparel. Jewellery
+   complementary worn view with a different pose or drape for apparel; DUP adds
+   a third seated worn view after the standing support. Jewellery
    uses an Indian-model face close-up wearing hero and a product-only tabletop
    image second. For sarees add genuine side and back views, ordered hero, side,
    back, complementary worn view. Inspect the complete set before
    upload. Draft inputs use the row's
    current price/cost and no gift tag for any category.
-2. Create one DRAFT using create_product with options ["Title"], one Default
-   Title variant, exact SKU, selling price and inventoryItem.tracked true. Persist
-   product/variant IDs immediately. One product read supplies the returned handle,
-   inventoryItem ID and current quantity; checkpoint them and a stable inventory UUID.
-3. Configure product category/handle/SEO through productUpdate; configure cost,
-   shipping/tax/inventory policy through productVariantsBulkUpdate; set existing
-   colour references through metafieldsSet. These can be roots in one mutation
-   when the category precedes its constrained metafield. Inspect every userErrors
-   array because separate roots can succeed independently.
+2. After the exact collision check, use synchronous `productSet` to create one
+   DRAFT when the connector supports it. Include category, collections,
+   handle, SEO, existing colour/fabric references and the one Default Title
+   variant with exact SKU, cost, price, inventory tracking, tax and shipping
+   settings. Persist the returned product, variant, inventory-item IDs and
+   handle immediately. Leave stock initialization to the separate guarded write.
+   `productSet` replaces list fields on existing products, so use narrow
+   updates when resuming a saved draft.
+3. If using separate creation and setup, configure category/handle/SEO with
+   `productUpdate`, cost and variant settings with `productVariantsBulkUpdate`,
+   and colour references with `metafieldsSet`. Inspect every userErrors array
+   because separate roots can succeed independently.
 4. Upload the final images through the known working route below, checkpoint each
    successful file ID, and attach the existing IDs with fileUpdate. Initialize stock
-   once using the verified current quantity and persisted idempotency key. Never
+   once to the Register's initial quantity using the verified Shopify quantity
+   and persisted idempotency key. Never
    repeat initialization on a resumed ACTIVE listing.
 5. Read the complete draft once: content/SEO, current row prices, one default
    variant, inventory, category/colour, intended collections, no gift tag or gift
    collections, READY media and the actual featured hero. Record READY/link.
-6. Show the complete final gallery in its intended order and ask for one explicit
-   image confirmation. Save the decision against the exact ordered image hashes;
-   keep the prepared listing DRAFT/READY_TO_PUBLISH until approval. Then recheck
-   pending stock/current row, activate and publish only to Online Store.
+6. Follow the active image review procedure in the skill and record the decision
+   against the exact ordered hashes. With delegated approval, proceed directly
+   after the verified draft and source checks. Then recheck pending stock/current
+   row, activate and publish only to Online Store.
    One fresh final query verifies all receipt fields and publication; then the
    helper records LIVE. Clean local working image copies after verified attachment.
 
@@ -92,6 +97,15 @@ noninteractive route for this environment. If a tool requires upload_file first,
 pass the original generated chat path, check its app update/get_uploaded_files,
 then use the direct route after a bounded failed handoff; avoid minutes of polling.
 Before retrying an ambiguous upload, check Files for the SKU/hash to prevent copies.
+
+When `upload_image` is absent, use the staged route verified on the dupatta
+batch and PBS-SAR-011. Request the final filenames together with
+`stagedUploadsCreate`, POST each exact reviewed file to its returned HTTPS
+target using the returned multipart fields and file part last, then use
+`fileCreate` with the returned `resourceUrl` and the exact filename. Keep
+upload parameters private. Use one file-readiness query for all returned IDs
+before attaching them by reference. If the attachment reply is delayed, inspect
+the actual Shopify media in the draft audit before attempting another write.
 
 Keep project/cache copies for inspection only. The path actually used for upload
 must remain available until the upload has returned a real file ID. fileUpdate

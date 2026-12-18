@@ -53,8 +53,9 @@ class CategoryIntake(unittest.TestCase):
             if NEW_PRODUCT_CATEGORIES[code] != 'enabled':
                 continue
             with self.subTest(code=code):
+                answers = ['1','100','200','500','Cotton'] + (['2'] if code == 'SKZ' else [])
                 h = PreviewHarness(self.tree(NEW_PRODUCT_CATEGORIES),
-                    {'answers':['1','100','200','500','Cotton'],
+                    {'answers':answers,
                      'photoSelections':[[{'name':'one','extension':'jpeg'}]]},
                     menu_choices=[f'{label} ({code})','Save this product and gallery','Finish for now'])
                 h.run(build.new_product({'filename':'test'}))
@@ -62,6 +63,20 @@ class CategoryIntake(unittest.TestCase):
                 saved=json.loads(next(value for target,value in h.saves if target == path))
                 self.assertEqual(saved['sku'],f'PBS-{code}-001')
                 self.assertEqual(saved['material'],'Cotton')
+                quantity = 2 if code == 'SKZ' else 1
+                self.assertEqual(saved['initialQuantity'],quantity)
+                submission=json.loads(next(value for target,value in h.saves if target == f'products/pbs-{code.lower()}-001.json'))
+                self.assertEqual(submission['initialQuantity'],quantity)
+
+    def test_retired_number_is_refused_before_intake(self):
+        tree = self.tree(NEW_PRODUCT_CATEGORIES)
+        product_dir = next(folder for folder in tree if folder["name"] == "products")
+        product_dir["children"].append({"name": "_retired", "children": [
+            {"name": "pbs-skz-018.json", "data": {"sku": "PBS-SKZ-018", "state": "retired"}}]})
+        h = PreviewHarness(tree, {"answers": ["18"]}, menu_choices=["Salwar Kameez (SKZ)"])
+        h.run(build.new_product({"filename": "test"}))
+        self.assertIn("SKU retired", h.alerts)
+        self.assertEqual(h.saves, [])
 
     def test_same_compiled_shortcut_obeys_changed_shared_policy(self):
         s=build.new_product({'filename':'test'})

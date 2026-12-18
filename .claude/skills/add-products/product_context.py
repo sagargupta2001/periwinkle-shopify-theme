@@ -15,7 +15,8 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "product-ops/build"))
 from gallery_ops import Gallery
 from operations_config import operations_root
-from register_ops import Register, RegisterError
+from register_ops import Register, RegisterError, initial_quantity
+from listing_material import listing_material
 
 
 def workdir(row, processing=None):
@@ -54,6 +55,8 @@ def current_context(register, sku, processing=None):
     # Do not hydrate irrelevant originals for a known identity block or manual hold.
     if job.get("stage") == "blocked" or job.get("manualHold"):
         return {**result, "nextAction": "blocked; explicit resolution required"}
+    fabric, components = listing_material(sku.upper(), row.get("material"))
+    result.update(initialQuantity=initial_quantity(row), listingMaterial=fabric, includedComponents=components)
     inspected = Gallery(register.root).inspect(sku)
     manifest = inspected["manifest"] or {}
     sources = inspected.get("sourceFiles", [])

@@ -48,6 +48,30 @@ folds and camera angles can make the same stripe appear diagonal. An explicit
 client correction is authoritative for that detail; keep an older generated
 hero only as a model/setting reference when its textile layout is wrong.
 
+Record the number of motif rows, repeats across each visible full-width row,
+and their relative scale before the first generation. If folds or cropping hide
+part of a row, record the visible portion without guessing its total. When a
+source lies sideways or the end panel is hard to read, rotate or crop a preview
+for inspection and reference it alongside the original only if it clarifies
+the geometry. Check these same facts in the hero before generating any support
+views. Use the checked hero and the same short textile description for each
+support. If a view still fails, edit only that view and keep the passing files.
+
+Use the widest source view for the layout and close-ups for the print, weave
+and finishing. Check edge motifs separately from the center of the body. For a
+banded pallu, count the bands from the body to the terminal edge and check each
+band for its own repeats, including the last band. If the hero misses one
+element, reference the originals and the hero in a targeted edit. Specify the
+location and exact correction and preserve the pose, drape and passing textile
+details. Check the revised view against the originals before reusing it.
+
+Natural folds may hide repeats in the supporting views. Where an entire row
+is visible, check the full count and stagger. Keep the evidenced pallu face
+visible and allow a partly photographed second pallu to stay tucked into the
+wrap. If generation fails to return one view, save the completed views and
+their prompts against the current source revision and hashes. On an authorized
+retry, verify those bindings and request only the missing or failed views.
+
 > Create a premium Indian textile-house editorial product photograph of an adult
 > Indian woman wearing the ACTUAL saree in the reference. Use a natural drape and
 > a three-quarter/full-length composition showing the body, pleats and border.
@@ -106,6 +130,13 @@ attaching them, preserve the existing hero and other media, and verify positions
 
 ## DUP — dupattas
 
+Prepare three portrait 4:5 worn views in order: hero, a complementary standing
+pose with a different drape, then a seated pose. In the seated view, keep the
+dupatta worn over the shoulders and draped naturally across the lap, with its
+evidenced border readable. Keep the same model, outfit and textile identity in
+all three views. The seated view must add useful drape information rather than
+repeat or crop a standing image.
+
 > Photograph an adult Indian woman showcasing the ACTUAL dupatta over a plain,
 > understated neutral outfit. Drape it naturally across her shoulders/arms so the
 > reference's border, motifs and any visible end finishing are readable. Preserve
@@ -114,6 +145,26 @@ attaching them, preserve the existing hero and other media, and verify positions
 > architectural texture. Do not invent tassels, embroidery or an unseen reverse.
 
 ## SKZ — unstitched salwar suit sets
+
+The source note may declare a two-piece set. For top and bottom only, omit the
+dupatta in all five views. For top and dupatta only, show the actual dupatta
+and use plain neutral straight-cut ankle-length styling pants, identified in
+the listing as styling only. A coordinated look does not establish that bottom
+fabric is supplied. Match all supplied pieces to originals and ask for a missing
+reference when the note says a piece is included.
+
+When an SKZ submission has verified photos of the kurta and dupatta, no
+identifiable separate bottom fabric, and no conflicting contents note, treat
+it as a kurta-and-dupatta set. This applies to the older submissions entered
+before the client started adding contents notes. Record the photo-based
+decision in the listing review, list the two supplied pieces, and use neutral
+styling pants as above.
+
+Client source-photo guidance, 11 December 2026: the usual upload order is
+kameez fabric first, pants fabric second and dupatta third. This is a helpful
+starting point, not a fixed rule or a three-photo limit. Inspect every original,
+including extra views, and identify each component from its visible content;
+do not assume a component or included piece solely from its position.
 
 Sagar requires the model to wear a finished salwar kameez visualization, including
 when the source is an unstitched set. Use a simple conservative cut with a plain
@@ -336,7 +387,8 @@ clear subject. Its approved hero becomes the Drive gallery cover.
 
 Order for sarees: finished worn-product hero, side view, back view, then a
 complementary worn detail/view. For SKZ: hero, side, back, complementary front,
-seated. For other apparel: hero, then a complementary worn
+seated. For DUP: hero, complementary standing drape, seated worn view.
+For other apparel: hero, then a complementary worn
 view with a different pose or drape. A zoomed or cropped repeat of the hero does
 not add a useful second view. Every apparel image must show the finished product on a model.
 For jewellery: face-close-up wearing hero, then product-only aesthetic tabletop
@@ -351,9 +403,9 @@ stripe direction, motif orientation, shoulder continuity and fringe placement
 must describe the same textile. Check these before approving derivative angles.
 Inspect detail crops for added construction or invented fine detail.
 
-Prepare and audit the draft, then show the complete final gallery in its intended order
-and ask once for explicit image confirmation before publication. Record approval
-for those exact ordered image hashes; if they change, show the revised set again.
+Prepare and audit the draft, then follow the skill's active image review procedure.
+Record approval for the exact ordered image hashes. If they change, review the
+revised set and show it again when separate confirmation is enabled.
 
 Upload and attach by file ID. If the hero was the third upload, use
 productReorderMedia to move it to zero; poll its job and verify the actual first

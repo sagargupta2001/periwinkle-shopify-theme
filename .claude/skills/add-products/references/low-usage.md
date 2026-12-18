@@ -70,18 +70,34 @@ or GraphQL already available in the batch's saved scripts/operation files.
 
 - Cache verified store mappings and validated operation shapes for the batch.
   Refresh only after an API/store change, rejected field or missing context.
-- One complete draft audit, one fresh pre-publication check after the user's
-  reply, one complete post-publication verification. Avoid duplicate reads in
-  adjacent tool calls unless an intervening change/error requires them.
+- Run one complete draft audit and one complete post-publication verification.
+  Before activation, recheck current Register facts, stock requests, source and
+  approval bindings, and read the Shopify draft's current status, publication,
+  featured and ordered media IDs, price and available quantity. If any field
+  changed after the audit, investigate and re-audit the affected data first.
+- If a media attachment response is slow or missing, check actual ordered
+  media, statuses and featured ID as part of the draft audit before retrying.
+  Reuse that audit if it passes in full.
 - Source inspection, image QA, exact-image approval and final LIVE verification
   remain mandatory. Inspect generated images once; do not reopen unchanged images
   on every approval. Two final images for MIN, four for SAR; no extra variants.
+  Save original-size outputs for upload and evidence. When separate approval is
+  disabled, keep generation and QA previews compact, with full-resolution checks
+  wherever fine details are needed. Show the ordered gallery if the user asks.
 - Combine compatible mutation roots and independent reads, preserving dependency
   order, individual errors, fresh fingerprints and inventory idempotency.
-- Refresh the visual Register once after the previous LIVE plus current READY/
-  block changes, and at batch end. A failure/interruption requires the pending
-  refresh before reporting it complete. No full index refresh between each
-  small checkpoint. Keep per-product durable cover verification.
+- Refresh the changed Visual Register cards at the READY/block handoff or
+  batch end. Use the existing export and pass each changed SKU once. The
+  command reads gallery bytes only for those SKUs and verifies its saved view.
+  Check its returned problems before reporting the requested cards as refreshed.
+  Run a full export for initial setup or a requested catalogue-wide refresh.
+  Catalogue-wide gallery problems are carried forward until a full export.
+
+  ```bash
+  python3 product-ops/build/visual_register.py --sku PBS-SAR-011
+  ```
+
+  Use a Python runtime with Pillow. Keep per-product durable cover verification.
 - Write concise current-product evidence at handoff. Keep the frozen batch file
   current; update the relevant status paragraph rather than reading/rebuilding
   the entire historical store log. Broader catalogue audits belong at batch end.

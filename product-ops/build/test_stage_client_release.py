@@ -23,7 +23,8 @@ class ClientRelease(unittest.TestCase):
             readme=(destination/'README.txt').read_text()
             self.assertIn('The shared-folder switch is complete',readme)
             self.assertIn('Replace the installed Client',readme)
-            self.assertIn('older writers do not preserve the new optional field',readme)
+            self.assertIn('using quantity entry or add-stock requests',readme)
+            self.assertIn('Initial quantity starts at 1',readme)
             self.assertNotIn('installing alone does not enable them',readme)
 
     def test_shared_handoff_readme_names_actual_location_and_first_client_check(self):

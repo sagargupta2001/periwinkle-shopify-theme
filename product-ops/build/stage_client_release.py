@@ -54,7 +54,7 @@ def stage(source, destination, folderref):
                "Fix Product and Print Product Label are available in this installed shortcut.\n"
                "Use Periwinkle Operations for all product work. Replace the installed Client\n"
                "with this build. Sagar must also update his Client and Operator copies before\n"
-               "material entry begins; older writers do not preserve the new optional field."
+               "using quantity entry or add-stock requests."
                if active else
                "Register is available while Sagar finishes the shared-folder cutover. New Product,\n"
                "Update Stock, Fix Product and Print Product Label require that cutover to be\n"
@@ -81,11 +81,15 @@ Allow access to the selected shared folder if iPhone asks.
 
 {rollout}
 
-New Product: accept/change the suggested category number and item-only weight,
-enter prices and optional Fabric / material, choose every useful photo of ONE physical piece, review them all,
-then confirm the SKU, prices, weight and count. Weight defaults are estimates;
+New Product: accept or change the suggested category number and item-only weight,
+enter prices and optional Fabric / material, and enter the number of identical
+pieces under that SKU. Initial quantity starts at 1. Review the product photos,
+then confirm the SKU, prices, weight and quantity. Weight defaults are estimates;
 change them or leave blank if unknown. Home Furnishing (HFR) and Home Decor
 (HOM) have no fixed default. You can enter grams or e.g. 0.5 kg.
+
+Update Stock → Add stock to this SKU sends the operator a request to add the
+number of pieces entered to a live Shopify listing.
 
 CATEGORY AVAILABILITY — BUILD 24
 New Product reads the selected category's enabled/paused state from shared
@@ -104,8 +108,9 @@ percentages, purity or allergy-suitability claims are inferred. Register and
 exports show the value. Client → Fix Product → Correct fabric / material can
 correct or clear material on NEW, IN_PROGRESS, READY_TO_PUBLISH or LIVE products. Material
 corrections do not alter photos, prices or stock, and do not update Shopify.
-The operator uses the supplied text in the listing description and, where useful,
-the title. Existing material-less records remain valid without a data reset.
+For a two-piece salwar set, add a separate sentence such as “Set includes: top
+and bottom only” or “Set includes: top and dupatta only”. The listing will show
+the included pieces separately from the fabric wording.
 
 All original photos are saved in Drive. Shared Album posting is optional.
 If copying stops, use Fix Product → Manage product photos to finish that SKU;
