@@ -33,6 +33,9 @@ again only when the store owner explicitly re-enables it.
   `live SKU`: publish its prepared listing after the active review procedure
   is complete for the exact images.
 - `status`: read Register and relevant Shopify state; no claims or repairs.
+- `review`: read the client's storefront review comments, propose corrections to
+  live products and apply only the approved ones. Follow
+  [review corrections](references/review-corrections.md). Starts no new listings.
 - Skill/efficiency/documentation requests never authorize real product processing.
 - Existing blocked jobs and manual holds stay blocked until explicit resolution.
   The [saree correction checklist](../../../docs/product-operations/client-fixes.md)

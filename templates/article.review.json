@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "product-review": {
+      "type": "periwinkle-product-review",
+      "settings": {}
+    }
+  },
+  "order": [
+    "product-review"
+  ]
+}
