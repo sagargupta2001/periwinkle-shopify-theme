@@ -3,8 +3,13 @@
 A living snapshot of the Periwinkle store. For why it is set up this way, see
 [decisions.md](decisions.md).
 
-Last updated 18 December 2026. Earlier Register snapshots retain their stated
+Last updated 19 December 2026. Earlier Register snapshots retain their stated
 dates and counts.
+
+**Product review blog — 19 December 2026:** created the temporary blog
+`product-review` (comments moderated) and its article `notes` through the Shopify
+connector. They store the client's pre-launch product review. Neither is in a menu.
+See [product-review.md](product-review.md).
 
 **PBS-SAR-024–028 published on 18 December 2026.** Shopify and the Visual
 Register were verified for all five sarees. Each listing has four images in
@@ -1125,6 +1130,8 @@ contains the storefront test evidence and live order/return steps.
 
 ### Blocking launch
 
+- [ ] Finish the client's product review, then remove the review box and delete
+      the **Product review** blog. Follow [product-review.md](product-review.md#remove-it-before-launch).
 - [x] PR #33 merged; MAIN theme settings/code and mobile rendering verified.
 - [ ] Client completes policy identity/address/GST/support-hour details.
       Sagar explicitly deferred these on 29 November while they are arranged.

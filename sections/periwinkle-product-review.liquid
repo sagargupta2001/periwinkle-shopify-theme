@@ -1,0 +1,277 @@
+{%- comment -%}
+  TEMPORARY, remove before launch. Lets the client review products before the
+  store opens. See docs/product-review.md for how it works and how to remove it.
+
+  One section, three places:
+  - product pages: the review box
+  - /collections/all?view=review (collection.review.json): the start page
+  - the review article (article.review.json): where Shopify lands after sending
+
+  The product box stays hidden until this device has opened the start page, so
+  test orders and other visitors behind the storefront password don't see it.
+
+  Answers are kept on the device, then sent in batches as one comment on an
+  article in a moderated blog. A theme can't write to products, and contact form
+  emails can't be read back through the Admin API, but comments can. They go in
+  batches because Shopify shows a robot check after repeated submissions.
+{%- endcomment -%}
+
+{{ 'section-periwinkle-product-review.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'periwinkle-product-review.js' | asset_url }}" defer="defer"></script>
+
+{%- style -%}
+  #PeriwinkleReview-{{ section.id }} {
+    --review-background: {{ section.settings.background_color }};
+    --review-surface: {{ section.settings.surface_color }};
+    --review-text: {{ section.settings.text_color }};
+    --review-accent: {{ section.settings.accent_color }};
+    --review-muted: {{ section.settings.text_color | color_modify: 'alpha', 0.8 }};
+    --review-line: {{ section.settings.text_color | color_modify: 'alpha', 0.3 }};
+  }
+
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }}-padding {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+{%- endstyle -%}
+
+{%- liquid
+  assign review_id = 'PeriwinkleReview-' | append: section.id
+  assign review_form_id = review_id | append: '-form'
+  assign review_article = articles[section.settings.article_handle]
+  assign review_sent = false
+
+  case template.name
+    when 'product'
+      assign review_page = 'product'
+    when 'article'
+      assign review_page = 'sent'
+    else
+      assign review_page = 'start'
+  endcase
+-%}
+
+{%- capture send_form -%}
+  {%- if review_article.id == blank -%}
+    <p class="periwinkle-review__message" data-state="error">
+      Answers can't be sent yet. The “{{ section.settings.article_handle | escape }}” article is missing.
+    </p>
+  {%- else -%}
+    {%- form 'new_comment', review_article, id: review_form_id -%}
+      {%- if form.posted_successfully? -%}
+        {%- assign review_sent = true -%}
+      {%- endif -%}
+      {%- comment -%}
+        Shopify requires a name and email on every comment. The client is the
+        only reviewer, so these are fixed rather than typed each time.
+      {%- endcomment -%}
+      <input type="hidden" name="comment[author]" value="Product review">
+      <input type="hidden" name="comment[email]" value="{{ shop.email | escape }}">
+      <input type="hidden" name="comment[body]" value="">
+      <div class="periwinkle-review__send">
+        <p class="periwinkle-review__unsent" data-review-unsent></p>
+        <button type="button" class="periwinkle-review__button periwinkle-review__button--secondary" data-review-send>
+          Send my answers
+        </button>
+      </div>
+      <p class="periwinkle-review__message" data-review-send-error data-state="error" role="alert" hidden></p>
+    {%- endform -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+<periwinkle-product-review
+  id="{{ review_id }}"
+  class="periwinkle-review"
+  data-page="{{ review_page }}"
+  data-root="{{ routes.root_url }}"
+  data-sent="{{ review_sent }}"
+  {% if review_page == 'product' %}
+    data-product-id="{{ product.id }}"
+    data-sku="{{ product.selected_or_first_available_variant.sku | default: 'NO-SKU' | escape }}"
+    {% unless request.design_mode %}
+      hidden
+    {% endunless %}
+  {% endif %}
+>
+  <div class="page-width section-{{ section.id }}-padding">
+    <div class="periwinkle-review__panel" role="region" aria-labelledby="{{ review_id }}-heading">
+      {%- if review_page == 'product' -%}
+        <p class="periwinkle-review__eyebrow">
+          Your review · {{ product.selected_or_first_available_variant.sku | default: 'No SKU' | escape }}
+        </p>
+        <h2 class="periwinkle-review__heading" id="{{ review_id }}-heading">Is this product ready?</h2>
+        <p class="periwinkle-review__message" data-review-status role="status" tabindex="-1" hidden></p>
+
+        <div class="periwinkle-review__actions">
+          <button type="button" class="periwinkle-review__button" data-review-good>Looks good</button>
+          <button
+            type="button"
+            class="periwinkle-review__button periwinkle-review__button--secondary"
+            data-review-changes
+            aria-expanded="false"
+            aria-controls="{{ review_id }}-changes"
+          >
+            Needs changes
+          </button>
+        </div>
+
+        <div class="periwinkle-review__changes" id="{{ review_id }}-changes" data-review-panel hidden>
+          <fieldset class="periwinkle-review__topics">
+            <legend class="periwinkle-review__label">What needs changing?</legend>
+            {%- assign topics = 'Title,Description,Images,Price,Other' | split: ',' -%}
+            {%- for topic in topics -%}
+              <label class="periwinkle-review__topic">
+                <input type="checkbox" value="{{ topic }}" data-review-topic>
+                <span>{{ topic }}</span>
+              </label>
+            {%- endfor -%}
+          </fieldset>
+
+          <label class="periwinkle-review__label" for="{{ review_id }}-note">Tell us what to correct</label>
+          <textarea
+            id="{{ review_id }}-note"
+            class="periwinkle-review__note"
+            rows="4"
+            maxlength="1000"
+            data-review-note
+          ></textarea>
+          <button type="button" class="periwinkle-review__button" data-review-save>Save changes</button>
+        </div>
+      {%- elsif review_page == 'sent' -%}
+        <p class="periwinkle-review__eyebrow">Your review</p>
+        <h1 class="periwinkle-review__heading" id="{{ review_id }}-heading">
+          {% if review_sent %}Your answers are sent{% else %}Your product review{% endif %}
+        </h1>
+      {%- else -%}
+        <p class="periwinkle-review__eyebrow">Before we open</p>
+        <h1 class="periwinkle-review__heading" id="{{ review_id }}-heading">Review your products</h1>
+        <div class="periwinkle-review__intro">
+          <p>
+            Each product page now has a review box below the product. Check the photos, title, description and price, then
+            tap <strong>Looks good</strong> or <strong>Needs changes</strong>.
+          </p>
+          <p>
+            Your answers are saved on this phone or computer. Tap <strong>Send my answers</strong> every 20 products or so,
+            and whenever you stop. Open this page again to carry on.
+          </p>
+        </div>
+      {%- endif -%}
+
+      <div class="periwinkle-review__footer">
+        <span data-review-progress role="status">Loading your products…</span>
+        <a
+          class="{% if review_page == 'product' %}periwinkle-review__next{% else %}periwinkle-review__button{% endif %}"
+          data-review-next
+          hidden
+        >
+          {%- if review_page == 'product' -%}
+            Next product <span aria-hidden="true">→</span>
+          {%- else -%}
+            Start reviewing
+          {%- endif -%}
+        </a>
+      </div>
+
+      <div data-review-outbox hidden>
+        {{ send_form }}
+      </div>
+
+      {%- if review_page == 'start' -%}
+        <noscript><p class="periwinkle-review__message">Please turn on JavaScript to review products.</p></noscript>
+        <p class="periwinkle-review__exit">
+          <button type="button" class="periwinkle-review__link" data-review-exit>
+            Hide the review box on this device
+          </button>
+        </p>
+      {%- endif -%}
+    </div>
+  </div>
+</periwinkle-product-review>
+
+{% schema %}
+{
+  "name": "Peri product review",
+  "tag": "section",
+  "class": "section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Temporary. Remove this section before the store opens."
+    },
+    {
+      "type": "text",
+      "id": "article_handle",
+      "label": "Article that stores the reviews",
+      "info": "Blog handle, a slash, then the article handle. The blog's comments must be moderated.",
+      "default": "product-review/notes"
+    },
+    {
+      "type": "header",
+      "content": "Colours"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Panel",
+      "default": "#E8E6F2"
+    },
+    {
+      "type": "color",
+      "id": "surface_color",
+      "label": "Fields and button label",
+      "default": "#FAF8F3"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text",
+      "default": "#2E2C35"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent",
+      "default": "#4F4A70"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Top padding",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom padding",
+      "default": 36
+    }
+  ],
+  "presets": [
+    {
+      "name": "Peri product review"
+    }
+  ]
+}
+{% endschema %}

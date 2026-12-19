@@ -25,6 +25,7 @@ load, so read only the ones your task needs.
 | Editing the home page or any template JSON | [docs/customizations.md](customizations.md), [docs/decisions.md](decisions.md) | Decisions 3–4; check collection handles in [docs/store-status.md](store-status.md#collections) |
 | Changing collections, menus, tags or gifting | [docs/store-status.md](store-status.md), [docs/decisions.md](decisions.md) | Collections and Menus tables; decisions 1–8 |
 | Adding a new product, or handling a stock change | [docs/product-operations/README.md](product-operations/README.md), [agent processing](product-operations/agent-processing.md) | Two role shortcuts; add-products requests one SKU photo at a time and completes images, publishing and logged register updates |
+| Running the client's pre-launch product review, or removing it | [docs/product-review.md](product-review.md) | Review link, processing the notes, removal steps |
 | Tracking miniature dimension images or existing-product material entry | [Miniature size images](product-operations/miniature-size-images.md) | Approval/upload tracker and installed Shopify material field |
 | Reviewing the completed archived-catalogue removal | [Legacy catalogue cleanup](product-operations/legacy-catalogue-cleanup.md) | Deleted selection, verification and limits of the private export |
 | Improving a shortcut, or looking for known bugs | [docs/product-operations/improvements.md](product-operations/improvements.md) | The list on hold until the client's phone is tested |
@@ -49,6 +50,8 @@ load, so read only the ones your task needs.
   accessibility, and how to verify a change.
 - [docs/our-story-page.md](our-story-page.md): spec for the Our Story timeline
   page.
+- [docs/product-review.md](product-review.md): the temporary review box on
+  product pages, how its notes are processed, and how to remove it before launch.
 - [docs/launch-audit.md](launch-audit.md): 29 November storefront/Shopify audit,
   launch blockers, staged-menu dependencies and the live order/return checklist.
 - [docs/store-status.md](store-status.md): open launch items, then a snapshot
