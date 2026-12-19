@@ -23,6 +23,20 @@ then to the home page, so the review link is lost and has to be opened again.
 before then loses them. She should use one phone or computer, and not a private
 window.
 
+## Where the reviews are stored
+
+Reviews are stored in **Shopify**, not in the iCloud Periwinkle Operations folder.
+
+| Stage | Where the answer is |
+|---|---|
+| Answered, not sent yet | Only in the browser on the client's phone or computer |
+| Sent | In Shopify, as a hidden comment on the **Product review notes** article in the **Product review** blog |
+| Being processed | Also copied to `product-ops/local/product-review/` on the operator's Mac. Git ignores this folder, so the copy is never uploaded to GitHub |
+| Finished | Deleted from Shopify once the operator approves. The copy on the Mac stays |
+
+The reviews never go into the Register. An approved price or material correction
+still updates the Register through its usual steps.
+
 ## Processing the notes
 
 Ask the agent to run **add-products** with `review`. It reads the notes, proposes
