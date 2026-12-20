@@ -1016,3 +1016,22 @@ Track exact-image approval separately from verified upload completion. MIN-023
 is the first completed guide, with supplier-stated height 14 cm and width 7.5 cm.
 See the [size-image tracker](product-operations/miniature-size-images.md) and
 [category prompts](../.claude/skills/add-products/references/product-imagery.md).
+
+### 48. Collect the client's product review on the product pages
+
+19 December 2026.
+
+Before launch the client reviews every published product on the storefront and
+answers **Looks good** or **Needs changes** in a temporary box on the product
+page. Answers are saved on her device and sent in batches, as moderated comments on
+one article in a separate **Product review** blog.
+
+**Why:** a theme can't write to products without an app, and contact form emails
+can't be read by the Shopify connector. Comments need no app, stay hidden, and can
+be read and cleared through the connector. Recording "Looks good" separates
+approved products from ones nobody has opened. Batches are needed because Shopify
+shows a robot check after repeated comments.
+
+The notes are requests. The operator approves each correction before it is applied
+through the **add-products** skill. The box and the blog must both be removed
+before the storefront password comes off. See [product-review.md](product-review.md).

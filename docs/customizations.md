@@ -18,6 +18,7 @@ before touching one of these areas.
 | 11 | Peri journal article template | `sections/periwinkle-journal-article.liquid`, `section-periwinkle-journal.css`, `periwinkle-journal.js`, `templates/article.journal.json` | — |
 | 14 | Contact Us page | `sections/periwinkle-contact.liquid`, `section-periwinkle-contact.css`, `templates/page.contact.json`, `assets/icon-location.svg` | — |
 | 13 | The Unbroken Thread community page | `sections/periwinkle-community.liquid`, `section-periwinkle-community.css`, `templates/page.community.json` | — |
+| 16 | Product review box (**temporary**) | `sections/periwinkle-product-review.liquid`, `section-periwinkle-product-review.css`, `periwinkle-product-review.js`, `templates/collection.review.json`, `templates/article.review.json`, `templates/product.json` | — |
 | 10 | Peri coming soon section | `sections/periwinkle-coming-soon.liquid`, `section-periwinkle-coming-soon.css`, `periwinkle-coming-soon.js` | — |
 
 Theme settings (colours, fonts, radii) are also customized, but those live in
@@ -378,3 +379,21 @@ the original collection image when unset. Image dimensions, responsive sources,
 alt text and adapt ratio all use that selected image. The launch Salwar Kameez
 tile uses approved SKZ-004, without changing its collection target or the live
 collection's image.
+
+## 16. Product review box (`periwinkle-product-review`), temporary
+
+- The client's review box on product pages before launch. How to use and remove
+  it is in [product-review.md](product-review.md).
+- It posts to Shopify's blog **comment** form, because comments can be read back
+  through the Admin API. Contact form messages can't.
+- Answers are kept in `localStorage` and sent in batches. Shopify limits repeated
+  comments, whatever the spam protection setting, so don't go back to one
+  comment per product.
+- Sending must stay a normal page submit. A `fetch` fails because Shopify can
+  redirect to its `/challenge` robot check page.
+- Shopify's captcha script prepares a form only after someone edits it, and
+  swallows the first submit otherwise. The JS dispatches a `change` event early to
+  get the form ready.
+- Sending doesn't work on `localhost:9292`: the dev server adds a login token that
+  the comment endpoint rejects with a 401. Test on the real domain with the
+  development theme's preview link, in a normal browser.

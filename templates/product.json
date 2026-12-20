@@ -82,6 +82,10 @@
         "padding_bottom": 12
       }
     },
+    "product-review": {
+      "type": "periwinkle-product-review",
+      "settings": {}
+    },
     "disclosures": {
       "type": "disclosures",
       "settings": {
@@ -110,6 +114,7 @@
   },
   "order": [
     "main",
+    "product-review",
     "disclosures",
     "related-products"
   ]
