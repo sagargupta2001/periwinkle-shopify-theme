@@ -1,5 +1,9 @@
 # Periwinkle – Work on Product
 
+> **Removed from the Operator in [build 29](build-29.md)** (26 December 2026). An agent now does
+> this work from a SKU and the change. Only the photo option stays, as its own action.
+> The rest of this page describes Operator build 28 and earlier.
+
 Build 23 adds **Correct fabric / material** for current products at any status. It records the correction while preserving photos, prices and stock; Shopify descriptions/titles need a separate authorized update. See [material rollout](build-23.md).
 
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.

@@ -1,5 +1,10 @@
 # Periwinkle – Register
 
+> **Operator [build 29](build-29.md)** has no Register menu. **Find a product** and
+> **Browse products** are top-level actions, faster, and show one photo with the
+> details. Export to Numbers is gone. The Client's Register is unchanged. Below,
+> Operator instructions describe build 28 and earlier.
+
 Build 23 shows optional **Fabric / material** in both role viewers, Products CSV/Numbers exports and the searchable cover index. Missing legacy values show Not provided. See [material rollout](build-23.md).
 
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.

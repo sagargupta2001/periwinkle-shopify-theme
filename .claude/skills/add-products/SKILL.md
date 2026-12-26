@@ -1,6 +1,6 @@
 ---
 name: add-products
-description: Process Periwinkle products one at a time from verified Drive galleries through image approval, Shopify publication and Register cover linking. Status is read-only; skill maintenance never starts a batch.
+description: Process Periwinkle products one at a time from verified Drive galleries through image approval, Shopify publication and Register cover linking. Also corrects a named product's price, weight or material and handles the client's stock requests. Status is read-only; skill maintenance never starts a batch.
 ---
 
 # Create Periwinkle products
@@ -36,6 +36,9 @@ again only when the store owner explicitly re-enables it.
 - `review`: read the client's storefront review comments, propose corrections to
   live products and apply only the approved ones. Follow
   [review corrections](references/review-corrections.md). Starts no new listings.
+- `correct SKU` or `stock`: fix a named product's price, weight or material, or handle
+  the client's stock requests. Follow [corrections and stock](references/corrections-and-stock.md).
+  Starts no new listings.
 - Skill/efficiency/documentation requests never authorize real product processing.
 - Existing blocked jobs and manual holds stay blocked until explicit resolution.
   The [saree correction checklist](../../../docs/product-operations/client-fixes.md)

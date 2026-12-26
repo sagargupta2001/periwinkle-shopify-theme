@@ -1,5 +1,20 @@
 # Two role shortcuts
 
+**Current source — 26 December 2026:** Client **build 28**, unchanged, and Operator
+**[build 29](build-29.md)**, which has three actions and no submenus around them.
+
+| Periwinkle - Client (28) | Periwinkle - Operator (29) |
+|---|---|
+| Register | Find a product |
+| New Product | Browse products |
+| Update Stock | View or manage product photos |
+| Fix Product | |
+| Print Product Label | |
+
+The roles can have different build numbers: `BUILD` is the Client's and
+`OPERATOR_BUILD` the Operator's. A test stops an Operator change from altering the
+Client by accident. The notes below describe earlier releases.
+
 **Build 23 material update prepared:** [Fabric / material](build-23.md) requires replacing both Sagar role copies and the client’s separately bound Client copy. Build 22 remains the installed predecessor pending confirmation.
 
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.

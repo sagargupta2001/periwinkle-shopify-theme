@@ -3,6 +3,10 @@ from photo_links import read_metadata_file, text_field
 from shortcutlib import GREATER, HAS_VALUE, IS, IS_NOT, NO_VALUE, REPEAT_ITEM, attachment, named, text
 
 
+def source_path_rule(lower):
+    return text("^gallery-assets/", lower, r"/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|heic|heif|webp|tif|tiff)$")
+
+
 def save_submission(s, lower, row, count, *, only_if_missing=False):
     # Preparing photos in the inactive snapshot must not create submissions.
     if s.preparation:
@@ -91,8 +95,12 @@ def save_source_gallery(s, lower, sku, submitted, photos, count, *, reason="inta
     return manifest
 
 
-def show_drive_gallery(s, lower, submitted=None):
-    """Preview durable cover first, then every original; caller owns fallback."""
+def show_drive_gallery(s, lower, submitted=None, *, originals=True):
+    """Preview durable cover first, then every original; caller owns fallback.
+
+    originals=False opens a single image: the cover, or the first original when
+    there is no cover yet. Each original not on the phone is a separate download.
+    """
     s.add("setvariable", WFVariableName="galleryPhotoCount", WFInput=attachment(s.literal("Not recorded (legacy)")))
     s.add("setvariable", WFVariableName="galleryCoverStatus", WFInput=attachment(s.literal("Pending")))
     file, found = read_metadata_file(s, "galleries", lower, "driveGallery")
@@ -114,6 +122,8 @@ def show_drive_gallery(s, lower, submitted=None):
     s.add("setvariable", WFVariableName="galleryPhotoCount", WFInput=attachment(count))
     state = text_field(s, gallery, "state")
     complete = s.if_(state, IS, string="complete")
+    if not originals:
+        s.add("setvariable", WFVariableName="galleryImageShown", WFInput=attachment(s.literal("no")))
     cover = s.field(gallery, "cover")
     cover_text = s.compose(cover)
     has_cover = s.if_(cover_text, IS_NOT, string="")
@@ -133,21 +143,35 @@ def show_drive_gallery(s, lower, submitted=None):
     s.end_if(retained)
     s.end_if(draft)
     s.add("previewdocument", WFInput=attachment(s.get(cover_path)))
+    if not originals:
+        s.add("setvariable", WFVariableName="galleryImageShown", WFInput=attachment(s.literal("yes")))
     s.end_if(present)
     s.end_if(not_null)
     s.end_if(has_cover)
-    sources = s.field(gallery, "sources")
-    empty = s.add("text.match", output="Empty gallery preview", text=text(""), WFMatchTextPattern=r"(?!)", WFMatchTextCaseSensitive=True)
-    s.add("setvariable", WFVariableName="driveGalleryPhotos", WFInput=attachment(empty))
-    loop = s.each(sources)
-    path = text_field(s, REPEAT_ITEM, "path")
-    valid = s.add("text.match", output="Safe source path", text=text(path),
-                  WFMatchTextPattern=text("^gallery-assets/", lower, r"/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|heic|heif|webp|tif|tiff)$"), WFMatchTextCaseSensitive=True)
-    safe = s.if_(valid, HAS_VALUE)
-    s.add("appendvariable", WFVariableName="driveGalleryPhotos", WFInput=attachment(s.get(path)))
-    s.end_if(safe)
-    s.end_each(loop)
-    s.add("previewdocument", WFInput=attachment(named("driveGalleryPhotos")))
+    if originals:
+        sources = s.field(gallery, "sources")
+        empty = s.add("text.match", output="Empty gallery preview", text=text(""), WFMatchTextPattern=r"(?!)", WFMatchTextCaseSensitive=True)
+        s.add("setvariable", WFVariableName="driveGalleryPhotos", WFInput=attachment(empty))
+        loop = s.each(sources)
+        path = text_field(s, REPEAT_ITEM, "path")
+        valid = s.add("text.match", output="Safe source path", text=text(path),
+                      WFMatchTextPattern=source_path_rule(lower), WFMatchTextCaseSensitive=True)
+        safe = s.if_(valid, HAS_VALUE)
+        s.add("appendvariable", WFVariableName="driveGalleryPhotos", WFInput=attachment(s.get(path)))
+        s.end_if(safe)
+        s.end_each(loop)
+        s.add("previewdocument", WFInput=attachment(named("driveGalleryPhotos")))
+    else:
+        loop = s.each(s.field(gallery, "sources"))
+        unseen = s.if_(named("galleryImageShown"), IS, string="no")
+        path = text_field(s, REPEAT_ITEM, "path")
+        valid = s.add("text.match", output="Safe source path", text=text(path), WFMatchTextPattern=source_path_rule(lower), WFMatchTextCaseSensitive=True)
+        safe = s.if_(valid, HAS_VALUE)
+        s.add("previewdocument", WFInput=attachment(s.get(path)))
+        s.add("setvariable", WFVariableName="galleryImageShown", WFInput=attachment(s.literal("yes")))
+        s.end_if(safe)
+        s.end_if(unseen)
+        s.end_each(loop)
     s.else_(complete)
     s.alert("Photos pending", "This gallery did not finish saving. Use Fix Product → Manage product photos to resume. Do not submit another SKU.")
     s.end_if(complete)
@@ -179,7 +203,7 @@ def existing_source_json(s, lower, entry):
     """Keep the original file identity/path/hash; never recopy retained photos."""
     asset_id, path = text_field(s, entry, "assetId"), text_field(s, entry, "path")
     for value, pattern in [(asset_id, r"^[a-zA-Z0-9_-]+$"),
-                           (path, text("^gallery-assets/", lower, r"/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|heic|heif|webp|tif|tiff)$"))]:
+                           (path, source_path_rule(lower))]:
         valid = s.add("text.match", output="Valid retained source", text=text(value), WFMatchTextPattern=pattern, WFMatchTextCaseSensitive=True)
         invalid = s.if_(valid, NO_VALUE)
         s.alert("Source gallery needs review", "A saved photo reference is invalid. No current gallery has been changed.")

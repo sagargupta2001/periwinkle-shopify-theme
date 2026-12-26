@@ -3,7 +3,7 @@ import copy
 import json
 import unittest
 
-from build import BLUE, PURPLE, Store, client_register, work_on_product, new_product, update_stock, register
+from build import BLUE, PURPLE, Store, client_register, operator_bundle, new_product, update_stock
 from operations_config import ROOT_ID
 from drive_galleries import manage_source_gallery, show_drive_gallery
 from test_photo_links import PreviewHarness
@@ -20,21 +20,13 @@ class PhoneGalleryEditing(unittest.TestCase):
         h.run(client_register({"filename": "Periwinkle Operations"}))
         self.assert_client_view(h)
 
-    def test_staged_register_export_cannot_modify_derived_view_files(self):
-        self.staged_tree()
-        h = PreviewHarness(copy.deepcopy(self.tree), menu_choices=["Export to Numbers"])
-        h.run(register({"filename": "Periwinkle Operations"}))
-        self.assertIn("Product changes await cutover", h.alerts)
-        self.assertEqual(h.saves, [])
-        self.assertEqual(h.moves, [])
-
     def test_staged_operator_can_prepare_photos_without_row_submission_or_activity_writes(self):
         self.staged_tree()
         original_row = copy.deepcopy(self.row)
         h = PreviewHarness(copy.deepcopy(self.tree), {"answers": ["1", "verified physical label"],
              "listChoices": ["Photo 2"], "photoSelections": [[{"name": "correct", "extension": "jpeg"}]]},
              menu_choices=["View or manage product photos", "Saree (SAR)", "Manage product photos", "Replace one photo", "Save photo change"])
-        h.run(work_on_product({"filename": "Periwinkle Operations"}))
+        h.run(operator_bundle({"filename": "Periwinkle Operations"}))
         self.assertTrue(h.saves)
         self.assertTrue(all(path.startswith(("galleries/", "gallery-assets/", "gallery-history/")) for path, _ in h.saves))
         self.assertEqual(self.file(h, "register/NEW/pbs-sar-001.json")["data"], original_row)
@@ -42,13 +34,6 @@ class PhoneGalleryEditing(unittest.TestCase):
         self.assertEqual(h.moves, [])
 
     def test_staged_product_writers_stop_before_changes(self):
-        for action in ("Start a new product", "Add or fix a Shopify link", "Move a product back", "Correct a product's prices", "Correct a product weight", "Correct fabric / material"):
-            self.staged_tree()
-            h = PreviewHarness(copy.deepcopy(self.tree), menu_choices=[action])
-            h.run(work_on_product({"filename": "Periwinkle Operations"}))
-            self.assertIn("Product changes await cutover", h.alerts)
-            self.assertEqual(h.saves, [])
-            self.assertEqual(h.moves, [])
         for maker in (new_product, update_stock):
             self.staged_tree()
             h = PreviewHarness(copy.deepcopy(self.tree))
@@ -62,7 +47,7 @@ class PhoneGalleryEditing(unittest.TestCase):
         h = PreviewHarness(copy.deepcopy(self.tree), {"answers": ["1", "verified physical label"],
              "photoSelections": [[{"name": "body", "extension": "jpeg"}, {"name": "pallu", "extension": "png"}]]},
              menu_choices=["View or manage product photos", "Saree (SAR)", "Manage product photos", "Save complete gallery"])
-        h.run(work_on_product({"filename": "Periwinkle Operations"}))
+        h.run(operator_bundle({"filename": "Periwinkle Operations"}))
         self.assertEqual(self.file(h, "galleries/pbs-sar-001.json")["data"]["savedCount"], 2)
         self.assertTrue(all(path.startswith(("galleries/", "gallery-assets/", "gallery-history/")) for path, _ in h.saves))
         self.assertEqual(self.file(h, "register/NEW/pbs-sar-001.json")["data"], self.row)

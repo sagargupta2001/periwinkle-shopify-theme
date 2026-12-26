@@ -11,12 +11,13 @@ from unittest.mock import patch
 import build
 import migrate_operations
 
-from build import BLUE, Store, named, process_stock_requests
+from build import BLUE, Store, named
 from drive_galleries import save_source_gallery, save_submission
 from gallery_ops import Gallery, RegisterError
 from migrate_operations import activate, inventory, stage, verify, reconcile_preparation
 from operations_config import ROOT_ID, ROOT_NAME
 import test_agent_register as fixtures
+from register_ops import Register
 from test_photo_links import PreviewHarness
 from weights import parse_weight, shipping_weight
 from visual_register import CARD_PATTERN, refresh_cards, render, save_views, VIEW_PATH
@@ -74,7 +75,7 @@ class WeightChecks(unittest.TestCase):
 
 
 class PhoneFlowChecks(unittest.TestCase):
-    def test_add_stock_records_delta_and_operator_keeps_it_on_completion(self):
+    def test_add_stock_request_records_the_delta_and_the_agent_helper_accepts_it(self):
         settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
         sku = "PBS-SKZ-017"
         row = {"sku": sku, "costPrice": 100, "sellingPrice": 200, "productStatus": "LIVE", "stockStatus": "IN_STOCK",
@@ -89,13 +90,15 @@ class PhoneFlowChecks(unittest.TestCase):
         request = json.loads(payload)
         self.assertEqual((request["sku"], request["addQuantity"]), (sku, 3))
         self.assertFalse(any(p.startswith("register/") for p, _ in h.saves))
-        operator = PreviewHarness(h.root["children"], menu_choices=["Shopify updated: complete"])
-        operator.run(process_stock_requests({"filename": "test"}))
-        self.assertIn("Add 3 to the SKU's current inventory", operator.menu_prompts[0])
-        completed = next(json.loads(d) for p, d in operator.saves if p.startswith("stock-requests/COMPLETED/"))
-        self.assertEqual(completed["addQuantity"], 3)
-        saved = next(json.loads(d) for p, d in operator.saves if p.startswith("register/LIVE/"))
-        self.assertEqual(saved["initialQuantity"], 2)
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ["products", "register/_replaced", "log", "stock-requests/PENDING", *("register/" + x for x in build.STATUSES)]:
+                (Path(folder) / name).mkdir(parents=True)
+            pending = Path(folder) / path
+            # The harness clock need not produce a real timestamp; the rest is the client's exact file.
+            request_id = "20261226100000-pbs-skz-017"
+            pending.with_name(request_id + ".json").write_text(json.dumps({**request, "requestId": request_id}))
+            accepted, _ = Register(folder).stock_request(request_id)
+        self.assertEqual((accepted["addQuantity"], accepted["requestedStockStatus"]), (3, "IN_STOCK"))
 
     def test_phone_startup_does_not_require_mac_scratch_but_still_checks_shared_agent_folders(self):
         settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
@@ -115,20 +118,6 @@ class PhoneFlowChecks(unittest.TestCase):
             self.assertTrue(harness.exited)
             self.assertIn("Operations folder is incomplete", harness.alerts)
             self.assertEqual(harness.saves, [])
-    def test_cancelled_products_request_can_be_rejected_without_touching_another_product(self):
-        settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
-        request = {"sku": "PBS-SAR-999", "requestedStockStatus": "OUT_OF_STOCK", "requestedAt": "2026-12-08T12:00:00+05:30"}
-        children = self.complete_tree([{"name": "settings.json", "data": settings},
-                    {"name": "stock-requests", "children": [{"name": "PENDING", "children": [
-                    {"name": "20261208120000-pbs-sar-999.json", "data": request}]}]}])
-        harness = PreviewHarness(children, {"rowFile": {"data": {"sku": "PBS-SAR-001"}}, "rowStatus": "NEW"},
-                                 menu_choices=["Reject missing product request"])
-        harness.run(process_stock_requests({"filename": "test"}))
-        rejected = [json.loads(data) for path, data in harness.saves if path.startswith("stock-requests/REJECTED/")]
-        self.assertEqual([row["sku"] for row in rejected], ["PBS-SAR-999"])
-        self.assertFalse(any(path.startswith("register/") for path, _ in harness.saves))
-        self.assertEqual(harness.moves, ["20261208120000-pbs-sar-999.json"])
-
     def test_photo_repair_only_creates_a_missing_submission_marker(self):
         row = {"sku": "PBS-SAR-001", "costPrice": "10", "sellingPrice": "20", "submittedAt": "original"}
         for records, expected_saves in [([{ "name": "pbs-sar-001.json", "data": {"clientNote": "retain", **row}}], 0), ([], 1)]:
@@ -176,24 +165,9 @@ class PhoneFlowChecks(unittest.TestCase):
         self.assertIn("Current row missing", harness.alerts)
         self.assertEqual(harness.saves, [])
 
-    def test_stock_review_selects_the_oldest_request_despite_folder_order(self):
-        settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
-        rows = [{"name": "pbs-sar-001.json", "data": {"sku": "PBS-SAR-001", "stockStatus": "IN_STOCK"}},
-                {"name": "pbs-sar-002.json", "data": {"sku": "PBS-SAR-002", "stockStatus": "IN_STOCK"}}]
-        requests = [{"name": stamp + "-" + sku.lower() + ".json", "data": {"sku": sku, "requestedAt": stamp, "requestedStockStatus": "OUT_OF_STOCK"}}
-                    for stamp, sku in (("20261208120000", "PBS-SAR-002"), ("20261207120000", "PBS-SAR-001"))]
-        children = [{"name": "settings.json", "data": settings},
-                    {"name": "stock-requests", "children": [{"name": "PENDING", "children": requests}]},
-                    {"name": "register", "children": [{"name": status, "children": rows if status == "NEW" else []}
-                     for status in ("NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE")]}]
-        harness = PreviewHarness(self.complete_tree(children), menu_choices=["Skip for now"])
-        harness.run(process_stock_requests({"filename": "test"}))
-        self.assertTrue(harness.menu_prompts[0].startswith("PBS-SAR-001"))
-        self.assertEqual(harness.saves, [])
-
     def test_missing_wrong_and_incompatible_root_stop_before_writes(self):
         for settings in (None, {"rootId": "old"}, {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "staging"},
-                         {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": build.BUILD + 1}):
+                         {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": build.OPERATOR_BUILD + 1}):
             s = Store("Guard", {"filename": "test"}, BLUE, guard=True)
             children = [] if settings is None else [{"name": "settings.json", "data": settings}]
             harness = PreviewHarness(children)

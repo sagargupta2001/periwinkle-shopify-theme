@@ -1,9 +1,13 @@
 """Prove packaging preserves each operation without installed helper shortcuts."""
+import hashlib
+import json
 import re
 import unittest
 
 import build
 from test_build import action_name
+
+CLIENT_28_GRAPH = "35db00203b849d921dcd959fd599ba5031e8f93ec353a3a0b69f19eaaf9a030c"
 
 
 def normalize(actions, root_uuid):
@@ -22,9 +26,9 @@ def normalize(actions, root_uuid):
 
 
 class RoleBundles(unittest.TestCase):
-    def test_each_top_level_choice_preserves_the_complete_original_operation(self):
+    def test_each_client_choice_preserves_the_complete_original_operation(self):
         folder = {"filename": "account-specific-test-folder"}
-        for maker, operations in [(build.client_bundle, build.CLIENT_MENU), (build.operator_bundle, build.OPERATOR_MENU)]:
+        for maker, operations in [(build.client_bundle, build.CLIENT_MENU)]:
             bundle = maker(folder)
             root = bundle.actions[0]["WFWorkflowActionParameters"]
             menu = bundle.actions[1]["WFWorkflowActionParameters"]
@@ -60,13 +64,31 @@ class RoleBundles(unittest.TestCase):
                          ["Register", "New Product", "Update Stock", "Fix Product", "Print Product Label"])
         self.assertNotIn("file.delete", [action_name(a) for a in bundle.actions])
 
-    def test_only_the_operator_register_case_can_delete_a_derived_view(self):
+    def test_operator_release_leaves_the_installed_client_graph_unchanged(self):
+        """Client stays build 28. If this changes, raise BUILD and release a new Client on purpose."""
+        bundle = build.client_bundle({"filename": "test"})
+        graph = normalize(bundle.actions, bundle.actions[0]["WFWorkflowActionParameters"]["UUID"])
+        digest = hashlib.sha256(json.dumps(graph, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        self.assertEqual((build.BUILD, len(bundle.actions), digest), (28, 4184, CLIENT_28_GRAPH))
+
+    def test_operator_offers_exactly_three_top_level_actions(self):
         bundle = build.operator_bundle({"filename": "test"})
-        group = bundle.actions[1]["WFWorkflowActionParameters"]["GroupingIdentifier"]
-        current = None
+        menu = bundle.actions[1]["WFWorkflowActionParameters"]  # The first thing after the folder binding.
+        self.assertEqual(menu["WFMenuItems"], ["Find a product", "Browse products", "View or manage product photos"])
+        self.assertIn(f"build {build.OPERATOR_BUILD}", menu["WFMenuPrompt"])
+        prompts = {item for a in bundle.actions for item in a["WFWorkflowActionParameters"].get("WFMenuItems", [])}
+        for removed in ("Register", "Work on Product", "Publish Products", "Process Stock Requests", "Export to Numbers",
+                        "Start a new product", "Correct a product's prices", "Move a product back"):
+            self.assertNotIn(removed, prompts)
+
+    def test_operator_can_only_write_galleries_labels_photo_links_and_their_log(self):
+        bundle = build.operator_bundle({"filename": "test"})
+        names = [action_name(a) for a in bundle.actions]
+        self.assertNotIn("file.delete", names)
+        self.assertNotIn("file.move", names)
         for action in bundle.actions:
-            p = action["WFWorkflowActionParameters"]
-            if p.get("GroupingIdentifier") == group and p.get("WFControlFlowMode") == 1:
-                current = p["WFMenuItemTitle"]
-            if action_name(action) == "file.delete":
-                self.assertEqual(current, "Register")
+            if action_name(action) == "documentpicker.save":
+                path = action["WFWorkflowActionParameters"]["WFFileDestinationPath"]
+                path = path["Value"]["string"] if isinstance(path, dict) else path
+                self.assertTrue(path.startswith(("galleries/", "gallery-assets/", "gallery-history/", "log/", "products/",
+                                                 "photo-links/", "photo-pending/", "\ufffc")), path)

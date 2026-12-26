@@ -42,7 +42,7 @@ def references(value):
 
 class ShortcutChecks(unittest.TestCase):
     def setUp(self):
-        self.shortcuts = [builder({"filename": "test"}) for builder in build.CLIENT + build.OPERATOR + build.BUNDLES]
+        self.shortcuts = [builder({"filename": "test"}) for builder in build.CLIENT + build.BUNDLES]
 
     def test_names_are_unique_and_prefixed(self):
         names = [s.name for s in self.shortcuts]
@@ -134,10 +134,8 @@ class ShortcutChecks(unittest.TestCase):
                                      f"{s.name}: {action_name(later)} uses a value read from a file after it moved")
 
     def test_records_are_never_deleted(self):
-        """Only Register deletes, and only its rebuilt Numbers copy."""
         for s in self.shortcuts:
-            if s.name not in {"Periwinkle – Register", "Periwinkle - Operator"}:
-                self.assertNotIn("file.delete", [action_name(a) for a in s.actions], s.name)
+            self.assertNotIn("file.delete", [action_name(a) for a in s.actions], s.name)
 
     def test_manual_full_sku_entry_is_not_offered(self):
         for shortcut in self.shortcuts:
@@ -145,15 +143,6 @@ class ShortcutChecks(unittest.TestCase):
                 if action_name(action) == "ask":
                     prompt = action["WFWorkflowActionParameters"].get("WFAskActionPrompt")
                     self.assertNotEqual(prompt, "Enter product SKU", shortcut.name)
-
-    def test_operator_corrections_both_use_the_category_number_picker(self):
-        shortcut = build.work_on_product({"filename": "test"})
-        category_menus = [a["WFWorkflowActionParameters"] for a in shortcut.actions
-                          if action_name(a) == "choosefrommenu"
-                          and a["WFWorkflowActionParameters"].get("WFMenuPrompt") == "Which category?"]
-        self.assertEqual(len(category_menus), 5)
-        for menu in category_menus:
-            self.assertEqual(menu["WFMenuItems"], [f"{label} ({code})" for label, code in build.CATEGORIES])
 
     def test_every_shortcut_can_be_serialized(self):
         # A bare Var in a text-only field looks fine in memory but cannot import.

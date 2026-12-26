@@ -23,10 +23,14 @@ publishedAt. An explicit draft hold preserves publishedAt, and republication
 retains that original time. They copy the old row to register/_replaced/agent-UUID/, write the
 usual operator activity event and remove the superseded current-status copy.
 Repeating a completed matching transition is a no-op, not another event or reset
-of publishedAt. They never change product submissions, price/cost or stock fields.
+of publishedAt. These listing actions never change product submissions, price/cost or stock fields.
 Checkpoint both the product ID and its current handle before ready; the URL must
 match that handle. A later verified handle correction can update a READY row,
 also preserving its old version and logging the URL change.
+
+Price, weight and material corrections, `move-back` and client stock requests are in
+[corrections and stock](corrections-and-stock.md). They use the same hashes, history
+and recovery, and are the only actions here that change price, weight, material or stock.
 
 ## Metadata checkpoints
 
@@ -123,6 +127,14 @@ the checkpointed product ID and the recorded canonical URL. Derived booleans
 represent actual field/membership/content checks; never fill them just to pass.
 This receipt is an agent assertion backed by tool results, not a cryptographic
 proof or an independent Shopify query by the helper.
+
+## An old copy of a row
+
+If `snapshot` says it expected one current row and nothing is pending, an old copy may
+have come back in a previous status folder. `archive-leftover --sku SKU` clears it only
+when it is byte-identical to a row a completed transaction already replaced. The current
+row is not touched, the old one stays in `register/_replaced/`, and
+LEFTOVER_ROW_ARCHIVED is logged. If it refuses, stop and show the user the differences.
 
 ## Interrupted writes
 

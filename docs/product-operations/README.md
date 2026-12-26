@@ -1,5 +1,9 @@
 # Product operations
 
+**Current source:** Client build 28 and **[Operator build 29](build-29.md)**, which has
+three actions (find, browse, photos) and faster lookups. An agent does the rest of the
+operator's work from a SKU and the change. Phone testing of build 29 is pending.
+
 [Miniature size-image tracker](miniature-size-images.md): source-backed dimension
 images, exact-image approval and verified upload status; first entry PBS-MIN-023.
 Also records the installed Shopify Admin material-entry field for existing products.
@@ -18,8 +22,7 @@ including build 25's material-condition fix and build 24's category controls.
 New source references need review without removing the recognition cover.
 
 [Deferred scalability work](improvements.md#scalability--deferred-not-implemented):
-C13 category indexes, C14 Register pagination and C15 persistent next-SKU counters.
-Recorded for future sessions; none is implemented or enabled in the current release.
+C13 and C14 are not needed for the Operator after build 29; C15 is still deferred.
 
 **Earlier correction — build 25:** [Typed string conditions](build-25.md) fix the
 client's blank `rowStatus` comparison when correcting material. It includes
@@ -59,7 +62,7 @@ and [decision 37](../decisions.md#37-process-products-one-by-one-with-a-photo-ha
 
 The installed releases are **Periwinkle - Client build 22** and
 **Periwinkle - Operator build 22**, using the active client-owned folder.
-Client starts with five choices (Register first); Operator has four choices. Only Client is shared with the
+Client starts with five choices (Register first); Operator had four choices until build 29. Only Client is shared with the
 client; the operator can install both for testing. One operation runs per launch.
 The generator keeps operations modular and inlines them into the two files,
 so neither file depends on other installed shortcuts.
@@ -76,10 +79,12 @@ Each operation still has its own page and diagram.
 | [Print Product Label](new-product.md#print-again-without-resubmitting) | Client | Prepare or reprint a submitted piece's SKU label in NIIMBOT |
 | [Update Stock](update-stock.md) | Client | Report that a piece is out of stock or back in stock |
 | [Fix Product](fix-product.md) | Client | Correct a price or cancel a wrong SKU, until work starts |
-| [Work on Product](work-on-product.md) | Operator | Start a product, record its link, move it back, correct prices |
-| [Publish Products](publish-products.md) | Operator | Mark a batch of ready products as LIVE |
-| [Process Stock Requests](process-stock-requests.md) | Operator | Complete or reject the client's stock requests |
-| [Register](register.md) | Both | Browse/find products and optionally export tables to Numbers |
+| [Register](register.md) | Client | Find or browse products |
+| [Find a product, Browse products](build-29.md) | Operator | Look up a product's details |
+| [View or manage product photos](build-29.md) | Operator | See, add, replace or remove originals |
+
+Removed from the Operator in build 29, now done by an agent: [Work on Product](work-on-product.md),
+[Publish Products](publish-products.md) and [Process Stock Requests](process-stock-requests.md).
 
 Also here:
 - [Agent processing](agent-processing.md): invoke the skill, inspect one SKU's
@@ -105,31 +110,29 @@ Also here:
 ```mermaid
 flowchart LR
     C["Client:<br/>New Product"] --> NEW
-    NEW -->|"Work on Product:<br/>Start a new product"| IP[IN_PROGRESS]
+    NEW -->|"Agent starts it"| IP[IN_PROGRESS]
     IP -->|"Lists it in Shopify,<br/>then adds the link"| RTP[READY_TO_PUBLISH]
-    RTP -->|"Publish Products"| LIVE
-    IP -->|"Link added, already<br/>checked it's live"| LIVE
+    RTP -->|"Agent publishes<br/>and checks it"| LIVE
     NEW -->|"Fix Product:<br/>wrong SKU"| X[Cancelled]
-    LIVE -.->|"Work on Product:<br/>Move a product back"| IP
-    RTP -.-> IP
-    IP -.-> NEW
+    LIVE -.->|"Agent holds it<br/>as a draft"| IP
+    RTP -.->|"Agent moves it back"| IP
 ```
 
 Publication status and stock status are separate. A product can be `LIVE` and
 `OUT_OF_STOCK` at once, and changing one never changes the other. A link alone
-never makes a product `LIVE`: the operator has to confirm it.
+never makes a product `LIVE`: Shopify has to be checked first.
 
 ## How a stock change moves
 
 ```mermaid
 flowchart LR
     C["Client:<br/>Update Stock"] --> P[PENDING]
-    P -->|"Operator updates Shopify,<br/>then completes it"| D[COMPLETED]
-    P -->|"Operator rejects it"| R[REJECTED]
+    P -->|"Agent updates Shopify,<br/>then completes it"| D[COMPLETED]
+    P -->|"Agent rejects it"| R[REJECTED]
     D --> S["Product's stock status<br/>and update time change"]
 ```
 
-The client reports a status only, never a quantity. Every variant tracks its
+The client reports a status, or how many pieces to add. Every variant tracks its
 quantity and stops selling at zero
 ([decision 16](../decisions.md#16-every-variant-tracks-stock-and-stops-selling-at-zero)),
 so bringing a piece back in stock means entering a number in Shopify. Most
@@ -157,11 +160,10 @@ pieces are one of a kind, so that's usually 1.
    eligible gallery. Manual photo transfer is only needed for missing/unusable
    sources; existing identity holds remain in place.
 3. Review the final product links and any blocked items. Printing/attaching labels
-   remains manual for the client. Process Stock Requests remains a separate workflow.
+   remains manual for the client. Ask the agent for `stock` to handle stock requests.
 
-For manual listing, the Operator menu still supports Work on Product → Start,
-Add or fix a Shopify link and Publish Products. Do not use the manual and agent
-writers concurrently on the same SKU. Status-only agent requests are read-only.
+To change one product, give the agent the SKU and the change. Status-only agent
+requests are read-only.
 
 ## Where the data lives
 

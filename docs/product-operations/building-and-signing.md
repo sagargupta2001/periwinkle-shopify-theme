@@ -1,6 +1,9 @@
 # Building and signing
 
-**Build 28 is staged for installation:** [initial quantities and restock requests](build-28.md).
+**Operator build 29:** [three actions and faster lookups](build-29.md). Operator
+only; the Client stays at build 28.
+
+**Client build 28 is staged for installation:** [initial quantities and restock requests](build-28.md).
 
 **Build 27:** [material corrections](build-27.md)
 work for started/LIVE products, with a current-row reread before saving. Client
@@ -42,6 +45,7 @@ See [Recovery](recovery.md) before recreating a deleted operations folder.
 | `shortcutlib.py` | Plist actions, variables, menus and control flow |
 | `photo_links.py` | Legacy category albums, confirmation and pending snapshots |
 | `drive_galleries.py`, `gallery_ops.py` | Complete Drive originals, manifests, revision edits and durable generated covers |
+| `quick_lookup.py` | The Operator's find and browse, without a loop over every file |
 | `operations_config.py`, `weights.py` | Shared root/build/category constants and per-item/default weights |
 | `migrate_operations.py`, `prepare_fixture.py` | Verified staged migration/activation and isolated phone fixtures |
 | `visual_register.py` | Derived offline cover index and Problems snapshot. Pass `--sku SKU` for each changed product to refresh its card without reading unrelated galleries. Omit `--sku` for a full export. |
@@ -59,7 +63,7 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Current source is **build 28**. The client reports build 26 installed; the shared
+Current source is **Client build 28 and Operator build 29**. The client reports build 26 installed; the shared
 minimum remains 22 until every installed writer is confirmed updated. Use a Mac with Shortcuts, Python 3 and internet
 for Apple's signing service. For a new system, create/share/scaffold the actual
 client-owned root using [Recovery / setup](recovery.md) first; rerunning setup
@@ -79,7 +83,7 @@ The build-22-named references remain valid for build 28 while that root/account
 is unchanged; recreated roots require fresh exports. `--role all` creates the
 operator account's Client testing bundle and Operator bundle. `--role client`
 creates only the client's own Client bundle. `--role operator` produces only
-Operator. `--only` filters bundle names, not operation names. There are no
+Operator, which is all build 29 needs. `--only` filters bundle names, not operation names. There are no
 separately installed helper dependencies; operations are inlined into each role.
 The builder signs outputs using Apple's signing service; verify decoded action
 graphs, account binding and output hashes before installation.
@@ -111,8 +115,9 @@ photo galleries or a backup. They do not activate a staged folder.
 
 ## Test and install a change
 
-1. Fetch the current main branch and edit the generators. Raise BUILD for an
-   operational release; both role shortcuts show it in their first menu.
+1. Fetch the current main branch and edit the generators. Raise `BUILD` for a Client
+   release and `OPERATOR_BUILD` for an Operator release; each first menu shows its own.
+   `test_role_bundles.py` fails if the Client changes without a deliberate update.
 2. Run all checks from the repo root:
 
 ```bash

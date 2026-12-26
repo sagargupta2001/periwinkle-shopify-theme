@@ -1,5 +1,9 @@
 # Periwinkle – Process Stock Requests
 
+> **Removed from the Operator in [build 29](build-29.md)** (26 December 2026). An agent now
+> [handles the client's requests](../../.claude/skills/add-products/references/corrections-and-stock.md#stock-requests).
+> The rest of this page describes Operator build 28 and earlier.
+
 **Build 22 active — 8 December 2026:** [Periwinkle Operations](build-22.md) is the authoritative shared folder. Both installed roles use separate account references and support their full menus without reinstalling. Client 20 / Operator 21 and their old-folder instructions are historical; keep those writers retired. See [current handoff](shared-handoff.md) for installation and photo migration.
 
 **Who runs it:** the operator. **Source:** `process_stock_requests` in

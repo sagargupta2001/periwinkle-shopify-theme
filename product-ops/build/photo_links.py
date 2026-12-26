@@ -1,4 +1,5 @@
 """Shared Album previews using metadata-only SKU links, never image copies."""
+import quick_lookup
 from shortcutlib import CONTAINS, HAS_VALUE, IS, NO_VALUE, REPEAT_ITEM, attachment, named, text
 
 PHOTO_DATE_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ"
@@ -55,6 +56,8 @@ def date_match_key(s, date):
 
 
 def read_metadata_file(s, directory, lower, prefix):
+    if s.quick:
+        return quick_lookup.metadata_file(s, directory, lower, prefix)
     # Never Get File on a path that might not exist. On iPhone a missing-path
     # result/blank placeholder passed the old Has Value gate and reached Photos.
     # Only a positively matched, enumerated file can set this explicit flag.

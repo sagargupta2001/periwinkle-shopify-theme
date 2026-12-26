@@ -43,8 +43,9 @@ reinstallation; the switch did not change its bytes.
 Sagar's permanent **Periwinkle - Client** and **Periwinkle - Operator** use his
 own account reference. Both roles and the Mac helpers now use the active
 149-record Periwinkle Operations root. Client offers Register, New Product,
-Update Stock, Fix Product and Print Product Label. Operator offers Register,
-Work on Product, Publish Products and Process Stock Requests. Product actions
+Update Stock, Fix Product and Print Product Label. Operator then offered Register,
+Work on Product, Publish Products and Process Stock Requests; [build 29](build-29.md)
+replaces these with three lookup and photo actions. Product actions
 are enabled; remaining functional device cases stay in the phone-test matrix.
 
 The final cutover privately backed up 1,643 source files and preserved 102

@@ -45,7 +45,19 @@ checks before replacing the current per-product storage workflow. Counter design
 depends on an agreed cross-device write/conflict strategy; page size and index
 schema remain design choices for that future work.
 
-No scalability code, counters or indexes have been deployed. Database migration
+**Outcome for the Operator — build 29, 26 December 2026:** C13 and C14 are not
+needed there. Build 28 did not open every product JSON to build a list; it ran several
+actions for every file name. Reading the names in one action keeps the work constant up
+to the 5,000 products measured, so there is no index to keep fresh or pages to add. See
+[the measurements](build-29.md#why-lookups-were-slow-and-the-fix). iPhone timings are
+pending. C15 was not part of the delay and stays deferred.
+
+- [ ] **Give the Client the same lookups.** Its Register, Update Stock and Fix Product
+  still use the slow ones. It needs a new Client build and a reinstall, so do it after
+  build 29 works on the operator's phone, together with other Client changes. Its hint
+  naming **Operator → Work on Product** should change at the same time.
+
+No indexes or counters have been deployed. Database migration
 is outside these three deferred items and needs its own future decision.
 
 ## Backup and restore resilience — proposed
@@ -109,6 +121,10 @@ it's done, and record any lasting change in [decisions.md](../decisions.md).
   client's phone.
 - Follow [Changing a shortcut](building-and-signing.md#changing-a-shortcut). Anything marked
   *new action* has to be tried on an iPhone first, because some actions behave differently there.
+
+**Closed by build 29:** items 4, 5, 7 and 8, and the Process Stock Requests parts of 1
+and 3, were in Operator features that no longer exist. The agent's replacements check for
+these cases. Item 19 no longer applies.
 
 ## Bugs that can leave wrong records
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Logged, resumable operator transitions; never calls Shopify or changes stock/prices."""
+"""Logged, resumable Register changes: listing steps, corrections and stock requests. Never calls Shopify."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -17,8 +17,8 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from read_register import DEFAULT_ROOT, STATUSES, read_register
-from weights import shipping_weight
-from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION
+from weights import parse_weight, shipping_weight
+from operations_config import OPERATOR_BUILD, ROOT_ID, SCHEMA_VERSION
 from listing_material import listing_material
 
 SKU = re.compile(r"PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|HFR|JEW)-[0-9]{3,}")
@@ -28,6 +28,13 @@ STAGES = {"awaiting_photo", "photo_received", "images_prepared", "draft_created"
           "inventory_initialized", "media_attached", "ready", "published", "blocked"}
 ROW_FIELDS = {"sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl",
               "submittedAt", "publishedAt", "lastStockUpdateAt", "operatorNotes"}
+
+# Same-status changes to a current row: the fields each may change, and its event.
+CORRECTIONS = {"correct-price": ({"costPrice", "sellingPrice"}, "PRICE_CORRECTED"),
+               "correct-weight": ({"weightGrams", "weightBasis", "weightSource"}, "WEIGHT_CORRECTED"),
+               "correct-material": ({"material"}, "MATERIAL_CORRECTED"),
+               "complete-stock": ({"stockStatus", "lastStockUpdateAt"}, "STOCK_REQUEST_COMPLETED")}
+REQUEST_ID = re.compile(r"[0-9]{14}-(pbs-[a-z]{3}-[0-9]{3,})")
 
 
 class RegisterError(Exception):
@@ -110,6 +117,20 @@ def money(value):
         return result
     except (InvalidOperation, ValueError):
         raise RegisterError("Invalid price or cost")
+
+
+def rupees(value):
+    """A price as the shortcuts store it: a plain JSON number with at most two decimals."""
+    amount = money(value)
+    if amount != amount.quantize(Decimal("0.01")):
+        raise RegisterError("Prices have at most two decimal places")
+    return int(amount) if amount == int(amount) else float(amount)
+
+
+def recently_checked(receipt):
+    checked = datetime.fromisoformat(receipt["checkedAt"])
+    age = datetime.now(timezone.utc) - checked.astimezone(timezone.utc)
+    return checked.tzinfo is not None and timedelta(seconds=-60) <= age <= timedelta(minutes=10)
 
 
 def canonical_url(value):
@@ -355,7 +376,7 @@ class Register:
         except (KeyError, TypeError, ValueError, RegisterError):
             raise RegisterError("Fresh Shopify draft-hold verification is incomplete or mismatches the row")
 
-    def transition(self, action, sku, expected, url=None, receipt=None, *, material=None):
+    def transition(self, action, sku, expected, url=None, receipt=None, *, reason=None):
         if self.path("settings.json").exists() and self.json("settings.json").get("fixtureKey"):
             raise RegisterError("Phone test records cannot enter the agent listing workflow")
         with self.lock():
@@ -367,24 +388,17 @@ class Register:
             if job and ((action == "start" and status == "IN_PROGRESS")
                         or (action == "ready" and status == "READY_TO_PUBLISH" and row["shopifyUrl"] == canonical_url(url))
                         or (action == "publish" and status == "LIVE")
+                        or (action == "move-back" and status == "IN_PROGRESS")
                         or (action == "hold" and status == "IN_PROGRESS" and job.get("manualHold") is True)):
                 return {"changed": False, "row": row}
             self.assert_fresh(snapshot, expected)
-            if action != "correct-material" and job and job.get("manualHold") is True:
+            if job and job.get("manualHold") is True:
                 raise RegisterError("Explicitly release the manual hold before continuing this product")
-            if action not in {"hold", "correct-material"} and money(row["sellingPrice"]) <= money(row["costPrice"]):
+            if action not in {"hold", "move-back"} and money(row["sellingPrice"]) <= money(row["costPrice"]):
                 raise RegisterError("Selling price must be above cost before automatic processing")
             timestamp, transaction_id = now(), str(uuid.uuid4())
             after = dict(row)
-            if action == "correct-material" and status == "IN_PROGRESS" and job:
-                if not isinstance(material, str) or not material.strip() or len(material) > 4000:
-                    raise RegisterError("Provide a nonempty material correction of at most 4000 characters")
-                previous = row.get("material", "")
-                if previous == material:
-                    return {"changed": False, "row": row}
-                after["material"] = material
-                event_type, new = "MATERIAL_CORRECTED", material
-            elif action == "start" and status == "NEW":
+            if action == "start" and status == "NEW":
                 if job:
                     raise RegisterError("This submission was already claimed and moved back; explicit rework is required")
                 self.stock_ready(row)
@@ -404,6 +418,12 @@ class Register:
                 job = {**job, "stage": "blocked", "manualHold": True,
                        "lastError": receipt["reason"], "holdReceipt": receipt, "updatedAt": timestamp}
                 event_type, previous, new = "STATUS_MOVED_BACK", "LIVE", "IN_PROGRESS"
+            elif action == "move-back" and status == "READY_TO_PUBLISH" and job:
+                if not isinstance(reason, str) or not reason.strip() or len(reason) > 4000:
+                    raise RegisterError("Give a short reason for moving this product back")
+                after["productStatus"] = "IN_PROGRESS"
+                job = {**job, "stage": "media_attached", "updatedAt": timestamp}
+                event_type, previous, new = "STATUS_MOVED_BACK", status, "IN_PROGRESS"
             elif action == "ready" and status in {"IN_PROGRESS", "READY_TO_PUBLISH"} and job:
                 if not re.fullmatch(r"gid://shopify/Product/[0-9]+", job.get("productId", "")):
                     raise RegisterError("Checkpoint the verified Shopify product ID first")
@@ -420,49 +440,290 @@ class Register:
                 job = {**job, "stage": "published", "publicationReceipt": receipt}
             else:
                 raise RegisterError("Unsupported transition or product not owned by this agent workflow")
-            event = {"timestamp": timestamp, "sku": row["sku"], "eventType": event_type,
-                     "previousValue": previous, "newValue": new, "source": "operator",
-                     "writerBuild": BUILD,
-                     "notes": "Agent /add-products; transaction " + transaction_id
-                              + ("; " + receipt["reason"] if action == "hold" else "")}
-            before_bytes = self.path(snapshot["path"]).read_bytes()
-            if digest(before_bytes) != expected:
-                raise RegisterError("Register changed before transaction preparation")
-            intent = {"version": 1, "id": transaction_id, "state": "pending", "action": action,
-                      "sku": row["sku"], "beforeText": before_bytes.decode(),
-                      "beforeSha256": expected, "before": row, "after": after, "jobAfter": job, "event": event}
+            note = receipt["reason"] if action == "hold" else reason if action == "move-back" else ""
+            event = self.event(timestamp, row["sku"], event_type, previous, new, transaction_id, note)
+            return self.commit(action, snapshot, expected, after, job, event, transaction_id, receipt)
+
+    def event(self, timestamp, sku, event_type, previous, new, transaction_id, note=""):
+        return {"timestamp": timestamp, "sku": sku, "eventType": event_type, "previousValue": previous, "newValue": new,
+                "source": "operator", "writerBuild": OPERATOR_BUILD,
+                "notes": "Agent /add-products; transaction " + transaction_id + ("; " + note if note else "")}
+
+    def commit(self, action, snapshot, expected, after, job, event, transaction_id, receipt=None, **details):
+        """Persist the intent, then apply it. Called with the lock held."""
+        before_bytes = self.path(snapshot["path"]).read_bytes()
+        if digest(before_bytes) != expected:
+            raise RegisterError("Register changed before transaction preparation")
+        intent = {"version": 1, "id": transaction_id, "state": "pending", "action": action,
+                  "sku": snapshot["row"]["sku"], "beforeText": before_bytes.decode(),
+                  "beforeSha256": expected, "before": snapshot["row"], "after": after, "jobAfter": job, "event": event, **details}
+        self.immutable(f"agent/transactions/{transaction_id}.json", encoded(intent))
+        self.fault("intent")
+        return self.finish(intent, receipt)
+
+    def correct(self, action, sku, expected, values, *, reason=""):
+        """Correct prices, item weight or material at any status, listed or not.
+
+        The Register is corrected first; the result says whether Shopify now differs.
+        """
+        if action not in {"correct-price", "correct-weight", "correct-material"} or set(values) != CORRECTIONS[action][0]:
+            raise RegisterError("Unsupported correction")
+        self.refuse_fixture()
+        with self.lock():
+            if self.pending(sku):
+                raise RegisterError("Recover the pending transaction for this SKU first")
+            snapshot = self.snapshot(sku)
+            row, job = snapshot["row"], snapshot["job"]
+            self.assert_fresh(snapshot, expected)
+            listed = bool(row["shopifyUrl"] or (job or {}).get("productId"))
+            if all(row.get(key, "") == value for key, value in values.items()):
+                return {"changed": False, "row": row, "shopifyUpdateNeeded": False}
+            transaction_id = str(uuid.uuid4())
+            describe = {"correct-price": lambda r: f"cost {r['costPrice']} selling {r['sellingPrice']}",
+                        "correct-weight": lambda r: "null" if r.get("weightGrams") in (None, "") else str(r["weightGrams"]),
+                        "correct-material": lambda r: r.get("material", "")}[action]
+            after = {**row, **values}
+            event = self.event(now(), row["sku"], CORRECTIONS[action][1], describe(row), describe(after), transaction_id, reason)
+            return {**self.commit(action, snapshot, expected, after, job, event, transaction_id), "shopifyUpdateNeeded": listed}
+
+    def archive_leftover(self, sku):
+        """Clear an old copy of a row that came back in its previous status folder.
+
+        The latest completed transaction says which status is current. Any other copy
+        must be byte-identical to a row that a completed transaction already replaced.
+        """
+        self.refuse_fixture()
+        key = self.key(sku)
+        with self.lock():
+            if self.pending(sku):
+                raise RegisterError("Recover the pending transaction for this SKU first")
+            rows = {status: self.path(f"register/{status}/{key}.json") for status in STATUSES}
+            rows = {status: path.read_bytes() for status, path in rows.items() if path.exists()}
+            if len(rows) == 1:
+                return {"changed": False, "row": self.snapshot(sku)["row"]}
+            done = [item for item in (self.json(str(p.relative_to(self.root)))
+                                      for p in sorted(self.path("agent/transactions").glob("*.json")))
+                    if item.get("state") == "complete" and item.get("sku", "").upper() == sku.upper() and "after" in item]
+            if not rows or not done:
+                raise RegisterError("No completed transaction explains these rows; review them by hand")
+            when = lambda item: datetime.fromisoformat(item["event"]["timestamp"])
+            newest = [item for item in done if when(item) == max(map(when, done))]
+            # Within one second, the last change is the one no other change started from.
+            newest = [item for item in newest if not any(other["before"] == item["after"] for other in newest if other is not item)]
+            if len(newest) != 1:
+                raise RegisterError("The latest change is unclear; review these rows by hand")
+            latest = newest[0]
+            current = latest["after"]["productStatus"]
+            if current not in rows or json.loads(rows[current]).get("submittedAt") != latest["after"]["submittedAt"]:
+                raise RegisterError("The current row is missing or belongs to another submission; review it by hand")
+            replaced = {}
+            for status, content in rows.items():
+                if status != current:
+                    match = next((item for item in done if item["before"]["productStatus"] == status
+                                  and item["beforeText"].encode() == content), None)
+                    if not match:
+                        raise RegisterError(f"The {status} copy differs from every replaced row; review it by hand")
+                    replaced[status] = match["id"]
+            for status, transaction_id in replaced.items():
+                self.immutable(f"register/_replaced/agent-{transaction_id}/{key}.json", rows[status])
+                self.fault("archive")
+                self.immutable(f"log/agent-{uuid.uuid4()}-{key}.json", encoded(self.event(
+                    now(), latest["after"]["sku"], "LEFTOVER_ROW_ARCHIVED", status, current, transaction_id)))
+                self.fault("log")
+                path = self.path(f"register/{status}/{key}.json")
+                if path.read_bytes() != rows[status]:
+                    raise RegisterError("The old copy changed before it was cleared")
+                path.unlink()  # An exact copy was verified in _replaced first.
+            return {"changed": True, "archived": sorted(replaced), "row": self.snapshot(sku)["row"]}
+
+    def refuse_fixture(self):
+        if self.path("settings.json").exists() and self.json("settings.json").get("fixtureKey"):
+            raise RegisterError("Phone test records cannot enter the agent listing workflow")
+
+    # Stock requests
+    def request_sku(self, request_id):
+        match = REQUEST_ID.fullmatch(request_id)
+        if not match:
+            raise RegisterError("Invalid stock request ID")
+        return match[1].upper()
+
+    def stock_request(self, request_id):
+        """One pending client request, checked against its file name and its older siblings."""
+        key = self.request_sku(request_id).lower()
+        names = [p.name for p in self.path("stock-requests/PENDING").iterdir() if p.is_file()]
+        if any(name.startswith(request_id) and name != request_id + ".json" for name in names):
+            raise RegisterError("Possible conflict copy of this stock request")
+        if request_id + ".json" not in names:
+            raise RegisterError("No pending stock request has this ID")
+        earlier = [n for n in names if n.endswith("-" + key + ".json") and n < request_id]
+        if earlier:
+            raise RegisterError("Handle this SKU's older request first: " + min(earlier).removesuffix(".json"))
+        raw = self.path(f"stock-requests/PENDING/{request_id}.json").read_text()
+        request = json.loads(raw)
+        quantity = request.get("addQuantity") if isinstance(request, dict) else None
+        if (not isinstance(request, dict) or str(request.get("sku", "")).lower() != key
+                or request.get("requestId", request_id) != request_id
+                or request.get("requestStatus", "PENDING") != "PENDING"
+                or request.get("requestedStockStatus") not in {"IN_STOCK", "OUT_OF_STOCK"}
+                or (quantity is not None and (type(quantity) is not int or quantity < 1
+                                              or request["requestedStockStatus"] != "IN_STOCK"))):
+            raise RegisterError("The stock request is malformed or does not match its file name")
+        self.key(request["sku"])
+        return request, raw
+
+    def stock_queue(self):
+        """Read-only list of pending requests, oldest first, with what is needed to act on each."""
+        result = []
+        for path in sorted(self.path("stock-requests/PENDING").glob("*.json")):
+            if path.name.startswith("_"):
+                continue
+            item = {"requestId": path.stem}
+            try:
+                request = self.json(str(path.relative_to(self.root)))
+                item.update({k: request.get(k) for k in ("sku", "requestedStockStatus", "addQuantity", "requestedAt")})
+                self.stock_request(path.stem)
+                snapshot = self.snapshot(request["sku"])
+                row, job = snapshot["row"], snapshot["job"] or {}
+                item.update(productStatus=row["productStatus"], stockStatus=row["stockStatus"], shopifyUrl=row["shopifyUrl"],
+                            productId=job.get("productId"), rowSha256=snapshot["sha256"])
+            except (RegisterError, OSError, ValueError) as error:
+                item["problem"] = str(error)
+            result.append(item)
+        return result
+
+    def stock_receipt(self, row, job, request, receipt):
+        """The Shopify quantity was changed and read back before the request is recorded as done."""
+        try:
+            quantity, add = receipt["availableQuantity"], request.get("addQuantity")
+            if (not recently_checked(receipt) or receipt["sku"] != row["sku"]
+                    or not re.fullmatch(r"gid://shopify/Product/[0-9]+", receipt["productId"])
+                    or (job or {}).get("productId", receipt["productId"]) != receipt["productId"]
+                    or receipt["tracked"] is not True or type(quantity) is not int
+                    or (quantity != 0 if request["requestedStockStatus"] == "OUT_OF_STOCK" else quantity < 1)
+                    or (add is not None and (type(receipt["quantityBefore"]) is not int
+                                             or quantity != receipt["quantityBefore"] + add))):
+                raise ValueError()
+        except (KeyError, TypeError, ValueError):
+            raise RegisterError("Fresh Shopify stock verification is incomplete or does not match the request")
+
+    def complete_stock(self, request_id, expected, receipt=None):
+        """Record a request whose Shopify change is already made and verified."""
+        self.refuse_fixture()
+        with self.lock():
+            sku = self.request_sku(request_id)
+            if self.pending(sku):
+                raise RegisterError("Recover the pending transaction for this SKU first")
+            closed = self.closed_request(request_id, "COMPLETED")
+            if closed:
+                return closed
+            request, raw = self.stock_request(request_id)
+            snapshot = self.snapshot(sku)
+            row, job = snapshot["row"], snapshot["job"]
+            self.assert_fresh(snapshot, expected)
+            if request.get("addQuantity") is not None and row["productStatus"] != "LIVE":
+                raise RegisterError("Stock can only be added to a LIVE product")
+            if row["shopifyUrl"] or (job or {}).get("productId"):
+                self.stock_receipt(row, job, request, receipt)
+            elif receipt is not None:
+                raise RegisterError("This product has no Shopify listing recorded; do not supply a receipt")
+            timestamp, transaction_id = now(), str(uuid.uuid4())
+            after = {**row, "stockStatus": request["requestedStockStatus"], "lastStockUpdateAt": timestamp}
+            quantity = request.get("addQuantity")
+            event = self.event(timestamp, row["sku"], "STOCK_REQUEST_COMPLETED", row["stockStatus"], after["stockStatus"],
+                               transaction_id, f"request {request_id}" + (f"; added {quantity}" if quantity else ""))
+            return self.commit("complete-stock", snapshot, expected, after, job, event, transaction_id,
+                               requestId=request_id, requestText=raw, stockReceipt=receipt)
+
+    def reject_stock(self, request_id, reason):
+        """Close a request without changing the product. Works when the product's row is gone."""
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 4000:
+            raise RegisterError("Give a short reason for rejecting the request")
+        self.refuse_fixture()
+        with self.lock():
+            sku = self.request_sku(request_id)
+            if self.pending(sku):
+                raise RegisterError("Recover the pending transaction for this SKU first")
+            closed = self.closed_request(request_id, "REJECTED")
+            if closed:
+                return closed
+            request, raw = self.stock_request(request_id)
+            key = self.key(sku)
+            exists = any(self.path(f"register/{status}/{key}.json").exists() for status in STATUSES)
+            previous = self.snapshot(sku)["row"]["stockStatus"] if exists else ""
+            timestamp, transaction_id = now(), str(uuid.uuid4())
+            event = self.event(timestamp, sku, "STOCK_REQUEST_REJECTED", previous, request["requestedStockStatus"],
+                               transaction_id, reason)
+            intent = {"version": 1, "id": transaction_id, "state": "pending", "action": "reject-stock", "sku": sku,
+                      "event": event, "requestId": request_id, "requestText": raw, "operatorNotes": reason}
             self.immutable(f"agent/transactions/{transaction_id}.json", encoded(intent))
             self.fault("intent")
-            return self.finish(intent, receipt)
+            return self.finish(intent)
+
+    def closed_request(self, request_id, outcome):
+        """Repeating a finished request is a no-op, never a second stock change."""
+        if (not self.path(f"stock-requests/PENDING/{request_id}.json").exists()
+                and self.path(f"stock-requests/{outcome}/{request_id}.json").exists()):
+            return {"changed": False, "request": self.json(f"stock-requests/{outcome}/{request_id}.json")}
+        return None
+
+    def close_request(self, intent, outcome):
+        """Outcome first, exact copy to _handled second, pending file last."""
+        request_id, raw = intent["requestId"], intent["requestText"].encode()
+        request = json.loads(raw)
+        match = REQUEST_ID.fullmatch(request_id)
+        if not match or match[1] != self.key(intent["sku"]) or str(request.get("sku", "")).lower() != match[1]:
+            raise RegisterError("Invalid stock request in the transaction")
+        pending = self.path(f"stock-requests/PENDING/{request_id}.json")
+        if pending.exists() and pending.read_bytes() != raw:
+            raise RegisterError("The stock request changed; no automatic overwrite")
+        closed = {**request, "requestId": request_id, "requestStatus": outcome,
+                  "processedAt": intent["event"]["timestamp"], "operatorNotes": intent.get("operatorNotes", "")}
+        self.immutable(f"stock-requests/{outcome}/{request_id}.json", encoded(closed))
+        self.fault("request_closed")
+        self.immutable(f"stock-requests/_handled/agent-{intent['id']}/{request_id}.json", raw)
+        if pending.exists():
+            pending.unlink()  # An exact copy was verified in _handled first.
+        return closed
+
+    def complete_transaction(self, intent):
+        self.atomic(f"agent/transactions/{intent['id']}.json", encoded({**intent, "state": "complete"}))
 
     def finish(self, intent, receipt=None):
         # Derive every path; never execute path strings from a journal file.
         transaction_id = str(uuid.UUID(intent["id"]))
         key = self.key(intent["sku"])
+        if intent["action"] == "reject-stock":
+            event = intent["event"]
+            if event.get("sku") != intent["sku"] or event.get("eventType") != "STOCK_REQUEST_REJECTED":
+                raise RegisterError("Invalid transaction intent")
+            self.immutable(f"log/agent-{transaction_id}-{key}.json", encoded(event))
+            self.fault("log")
+            closed = self.close_request(intent, "REJECTED")
+            self.complete_transaction(intent)
+            return {"changed": True, "request": closed, "transactionId": transaction_id}
         before, after = intent["before"], intent["after"]
-        material_correction = intent["action"] == "correct-material"
-        allowed_changes = {"material"} if material_correction else {"productStatus", "shopifyUrl", "publishedAt"}
+        correction = intent["action"] in CORRECTIONS
+        allowed_changes = CORRECTIONS[intent["action"]][0] if correction else {"productStatus", "shopifyUrl", "publishedAt"}
         transitions = {"start": {("NEW", "IN_PROGRESS", "PROCESSING_STARTED")},
                        "ready": {("IN_PROGRESS", "READY_TO_PUBLISH", "SHOPIFY_URL_RECORDED"),
                                  ("READY_TO_PUBLISH", "READY_TO_PUBLISH", "SHOPIFY_URL_RECORDED")},
                        "publish": {("READY_TO_PUBLISH", "LIVE", "PRODUCT_PUBLISHED")},
-                       "hold": {("LIVE", "IN_PROGRESS", "STATUS_MOVED_BACK")},
-                       "correct-material": {("IN_PROGRESS", "IN_PROGRESS", "MATERIAL_CORRECTED")}}
-        allowed = transitions.get(intent["action"], set())
-        optional_keys = {"material"} if material_correction else set()
+                       "move-back": {("READY_TO_PUBLISH", "IN_PROGRESS", "STATUS_MOVED_BACK")},
+                       "hold": {("LIVE", "IN_PROGRESS", "STATUS_MOVED_BACK")}}
+        allowed = ({(status, status, CORRECTIONS[intent["action"]][1]) for status in STATUSES} if correction
+                   else transitions.get(intent["action"], set()))
+        # Rows written before weight/material existed gain the field when corrected.
+        optional_keys = allowed_changes if correction else set()
+        job = intent["jobAfter"]
         if ((set(before) - optional_keys) != (set(after) - optional_keys)
                 or any(before[k] != after[k] for k in before if k not in allowed_changes)
                 or (before["productStatus"], after["productStatus"], intent["event"]["eventType"]) not in allowed
-                or before["sku"] != intent["sku"] or intent["jobAfter"]["submittedAt"] != before["submittedAt"]
-                or intent["jobAfter"].get("sku") != before["sku"] or intent["event"].get("sku") != before["sku"]
+                or before["sku"] != intent["sku"] or (job is None and not correction)
+                or (job is not None and (job["submittedAt"] != before["submittedAt"] or job.get("sku") != before["sku"]))
+                or intent["event"].get("sku") != before["sku"]
                 or digest(intent["beforeText"].encode()) != intent["beforeSha256"]
                 or json.loads(intent["beforeText"]) != before):
             raise RegisterError("Invalid transaction intent")
-        if material_correction and (not isinstance(after.get("material"), str) or not after["material"].strip()
-                                    or len(after["material"]) > 4000
-                                    or intent["event"].get("previousValue") != before.get("material", "")
-                                    or intent["event"].get("newValue") != after["material"]):
-            raise RegisterError("Material correction must match the event and current row")
         if intent["action"] == "hold":
             if (after["shopifyUrl"] != before["shopifyUrl"] or after["publishedAt"] != before["publishedAt"]
                     or intent["jobAfter"].get("manualHold") is not True):
@@ -498,8 +759,11 @@ class Register:
                 raise RegisterError("Source changed before archiving completed")
             self.path(source).unlink()  # An exact copy was verified in _replaced first.
         self.fault("source_removed")
-        self.atomic(f"agent/jobs/{key}.json", encoded(intent["jobAfter"]))
-        self.atomic(f"agent/transactions/{transaction_id}.json", encoded({**intent, "state": "complete"}))
+        if intent["action"] == "complete-stock":
+            self.close_request(intent, "COMPLETED")
+        elif not correction:
+            self.atomic(f"agent/jobs/{key}.json", encoded(intent["jobAfter"]))
+        self.complete_transaction(intent)
         return {"changed": True, "row": after, "transactionId": transaction_id}
 
     def recover(self, transaction_id, receipt=None):
@@ -507,7 +771,7 @@ class Register:
             transaction_id = str(uuid.UUID(transaction_id))
             intent = self.json(f"agent/transactions/{transaction_id}.json")
             if intent["state"] == "complete":
-                return {"changed": False, "row": intent["after"]}
+                return {"changed": False, "row": intent.get("after")}
             return self.finish(intent, receipt)
 
     def retire_duplicate(self, sku, expected, duplicate_of):
@@ -555,7 +819,7 @@ class Register:
             event = {"timestamp": marker["timestamp"], "sku": sku, "eventType": "SUBMISSION_CANCELLED",
                      "previousValue": "IN_PROGRESS", "newValue": "CANCELLED", "source": "operator",
                      "notes": "Client confirmed a second unit of " + duplicate_of + "; SKU retired",
-                     "writerBuild": BUILD}
+                     "writerBuild": OPERATOR_BUILD}
             self.immutable(f"log/agent-{archive_id}-{key}.json", encoded(event))
             for source in paths:
                 original = self.path(source)
@@ -619,10 +883,34 @@ class Register:
             return job
 
 
+def correction_values(parser, register, args):
+    """Turn what the user said into the exact fields one correction may change."""
+    if args.action == "correct-material":
+        if args.material is None:
+            parser.error("--material is required; use an empty string to clear it")
+        material = " ".join(re.sub(r"[\x00-\x1f\x7f]+", " ", args.material).split())
+        if len(material) > 4000:
+            raise RegisterError("Keep the material under 4000 characters")
+        return {"material": material}
+    if args.action == "correct-weight":
+        if not (args.weight or "").strip():
+            parser.error("--weight is required; use 'unknown' to clear it")
+        return parse_weight(None if args.weight.strip().lower() == "unknown" else args.weight)
+    if args.cost is None and args.selling is None:
+        parser.error("--cost or --selling is required")
+    row = register.snapshot(args.sku)["row"]
+    prices = {"costPrice": row["costPrice"] if args.cost is None else rupees(args.cost),
+              "sellingPrice": row["sellingPrice"] if args.selling is None else rupees(args.selling)}
+    if money(prices["sellingPrice"]) <= money(prices["costPrice"]) and not args.allow_below_cost:
+        raise RegisterError("The selling price would not be above cost. Confirm with the user, then add --allow-below-cost")
+    return prices
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=DEFAULT_ROOT)
-    parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover", "retire-duplicate", "correct-material"])
+    parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover", "retire-duplicate", "move-back", "archive-leftover",
+                                           "correct-price", "correct-weight", "correct-material", "stock-queue", "complete-stock", "reject-stock"])
     parser.add_argument("--sku")
     parser.add_argument("--expected-sha256")
     parser.add_argument("--url")
@@ -630,7 +918,13 @@ def main():
     parser.add_argument("--patch", type=Path)
     parser.add_argument("--transaction-id")
     parser.add_argument("--duplicate-of")
-    parser.add_argument("--material")
+    parser.add_argument("--cost")
+    parser.add_argument("--selling")
+    parser.add_argument("--allow-below-cost", action="store_true", help="only when the user confirmed selling at or below cost")
+    parser.add_argument("--weight", help="item only, such as 500, 500g or 0.5kg; 'unknown' clears it")
+    parser.add_argument("--material", help="client wording; an empty string clears it")
+    parser.add_argument("--request-id")
+    parser.add_argument("--reason", default="")
     args = parser.parse_args()
     try:
         register = Register(args.root)
@@ -639,8 +933,20 @@ def main():
             result = register.queue()
         elif args.action == "recover":
             result = register.recover(args.transaction_id, receipt)
+        elif args.action == "stock-queue":
+            result = register.stock_queue()
+        elif args.action in {"complete-stock", "reject-stock"}:
+            if not args.request_id:
+                parser.error("--request-id is required")
+            result = (register.complete_stock(args.request_id, args.expected_sha256, receipt) if args.action == "complete-stock"
+                      else register.reject_stock(args.request_id, args.reason))
         elif not args.sku:
             parser.error("--sku is required")
+        elif args.action.startswith("correct-"):
+            result = register.correct(args.action, args.sku, args.expected_sha256, correction_values(parser, register, args),
+                                      reason=args.reason)
+        elif args.action == "archive-leftover":
+            result = register.archive_leftover(args.sku)
         elif args.action == "snapshot":
             result = register.snapshot(args.sku)
         elif args.action == "checkpoint":
@@ -650,7 +956,7 @@ def main():
                 parser.error("--duplicate-of is required")
             result = register.retire_duplicate(args.sku, args.expected_sha256, args.duplicate_of)
         else:
-            result = register.transition(args.action, args.sku, args.expected_sha256, args.url, receipt, material=args.material)
+            result = register.transition(args.action, args.sku, args.expected_sha256, args.url, receipt, reason=args.reason)
         print(json.dumps(result, indent=2, ensure_ascii=False))
     except (RegisterError, OSError, ValueError, TypeError, KeyError) as error:
         parser.exit(1, f"{error}\n")
