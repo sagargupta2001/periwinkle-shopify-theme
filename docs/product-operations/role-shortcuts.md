@@ -1,9 +1,9 @@
 # Two role shortcuts
 
 **Current source — 26 December 2026:** Client **build 28**, unchanged, and Operator
-**[build 29](build-29.md)**, which has three actions and no submenus around them.
+**[build 32](operator-three-actions.md)**, which has three actions and no submenus around them.
 
-| Periwinkle - Client (28) | Periwinkle - Operator (29) |
+| Periwinkle - Client (28) | Periwinkle - Operator (32) |
 |---|---|
 | Register | Find a product |
 | New Product | Browse products |

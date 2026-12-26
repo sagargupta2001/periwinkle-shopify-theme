@@ -1,4 +1,4 @@
-"""Operator build 29 lookups: right product, no writes, and work that does not grow with the catalogue."""
+"""Operator lookups: right product, no writes, and work that does not grow with the catalogue."""
 import copy
 import unittest
 
@@ -40,6 +40,32 @@ def catalogue(rows, *, settings=None, extra=()):
             folder("galleries", galleries), folder("gallery-assets", assets), folder("gallery-history"),
             folder("products"), folder("log"), folder("views"), folder("agent", [folder("jobs"), folder("transactions")]),
             folder("stock-requests", [folder(name) for name in build.REQUEST_STATUSES]), *extra]
+
+
+def lookup_list(live, photos=(), version=1):
+    names = lambda skus: "\n".join(sku.lower() for sku in skus)
+    return {"name": "lookup.json", "data": {"version": version, "live": names(live), "photos": names(photos)}}
+
+
+def with_list(tree, *args, **kwargs):
+    next(x for x in tree if x["name"] == "views")["children"] = [lookup_list(*args, **kwargs)]
+    return tree
+
+
+def listed_folders(h_run):
+    """Folders whose contents were listed during a run, as sets of the names inside."""
+    listed, original = [], test_photo_links.action_name
+    def watch(action):
+        name = original(action)
+        if name == "file.getfoldercontents":
+            listed.append(action)
+        return name
+    test_photo_links.action_name = watch
+    try:
+        h = h_run()
+    finally:
+        test_photo_links.action_name = original
+    return h, len(listed)
 
 
 def run(tree, *menus, answers=(), choose=None, before_menu=None):
@@ -129,10 +155,12 @@ class QuickLookups(unittest.TestCase):
         self.assertEqual(details(h)["title"], "PBS-SAR-002")
         self.assertIn("Status: IN_PROGRESS", details(h)["message"])
 
-    def test_details_load_one_photo_and_photo_view_loads_all(self):
-        for number, first in [("1", "PBS-SAR-001 cover"), ("2", "PBS-SAR-002 original 1")]:
+    def test_photos_open_cover_first_then_every_original_before_the_details(self):
+        for number, expected in [("1", [["PBS-SAR-001 cover"], ["PBS-SAR-001 original 1", "PBS-SAR-001 original 2"]]),
+                                 ("2", [["PBS-SAR-002 original 1", "PBS-SAR-002 original 2"]])]:
             h = run(catalogue(ROWS), FIND, "Saree (SAR)", "Finish", answers=[number])
-            self.assertEqual([[p["data"] for p in (group if isinstance(group, list) else [group])] for group in h.previews], [[first]])
+            self.assertEqual([[p["data"] for p in (group if isinstance(group, list) else [group])] for group in h.previews], expected)
+            self.assertIn("Photos: 2", details(h)["message"])
         h = run(catalogue(ROWS), PHOTOS, "Saree (SAR)", "View photos", answers=["1"])
         shown = [p["data"] for group in h.previews for p in (group if isinstance(group, list) else [group])]
         self.assertEqual(set(shown), {"PBS-SAR-001 cover", "PBS-SAR-001 original 1", "PBS-SAR-001 original 2"})
@@ -141,13 +169,21 @@ class QuickLookups(unittest.TestCase):
     def test_a_broken_setup_stops_before_any_lookup(self):
         cases = [("Operations setup differs", catalogue(ROWS, settings={"rootId": "other"})),
                  ("Update this shortcut", catalogue(ROWS, settings={"minimumShortcutBuild": build.OPERATOR_BUILD + 1})),
-                 ("Operations folder needs setup", catalogue(ROWS)[1:]),
-                 ("Operations folder is incomplete", [x for x in catalogue(ROWS) if x["name"] != "galleries"])]
+                 ("Operations folder needs setup", catalogue(ROWS)[1:])]
         for alert, tree in cases:
             with self.subTest(alert=alert):
                 h = run(tree, FIND, "Saree (SAR)", "Finish", answers=["1"])
                 self.assertEqual(h.alerts, [alert])
                 self.assertTrue(h.exited)
+
+    def test_photos_cannot_be_changed_when_a_shared_folder_is_missing(self):
+        for name in ("gallery-history", "log", "stock-requests"):
+            with self.subTest(missing=name):
+                tree = [x for x in catalogue(ROWS) if x["name"] != name]
+                h = run(tree, PHOTOS, "Saree (SAR)", "Manage product photos", answers=["1"])
+                self.assertEqual(h.alerts, ["Operations folder is incomplete"])
+                self.assertTrue(h.exited)
+                self.assert_read_only(h)
 
     def test_optional_photo_link_folder_is_only_opened_when_it_exists(self):
         self.assertEqual(details(run(catalogue(ROWS), FIND, "Saree (SAR)", "Finish", answers=["1"]))["title"], "PBS-SAR-001")
@@ -156,6 +192,43 @@ class QuickLookups(unittest.TestCase):
         unchecked = build.Store("Unchecked", {"filename": "test"}, build.BLUE, quick=True)
         with self.assertRaises(ValueError):
             build.quick_lookup.metadata_file(unchecked, "galleries", named("key"), "gallery")
+
+    def test_listed_products_open_their_photo_record_without_listing_the_folder(self):
+        for number, listed in [("1", False), ("2", True)]:
+            opened, original = [], PreviewHarness.value
+            def value(harness, item):
+                result = original(harness, item)
+                if result == "galleries":
+                    opened.append(result)
+                return result
+            PreviewHarness.value = value
+            try:
+                h = run(catalogue(ROWS), FIND, "Saree (SAR)", "Finish", answers=[number])
+            finally:
+                PreviewHarness.value = original
+            self.assertEqual(bool(opened), listed)
+            self.assertIsNotNone(details(h))
+        tree = catalogue(ROWS)  # Still opens if a listed product ever lacks the record.
+        next(x for x in tree if x["name"] == "galleries")["children"] = []
+        h = run(tree, FIND, "Saree (SAR)", "Finish", answers=["1"])
+        self.assertEqual((details(h)["title"], h.previews), ("PBS-SAR-001", []))
+
+    def test_speed_check_is_left_out_of_normal_builds(self):
+        text = repr(build.operator_bundle({"filename": "test"}).actions)
+        self.assertNotIn("speed", text.lower())
+
+    def test_speed_check_copies_the_stages_without_writing(self):
+        build.TIMED = True
+        self.addCleanup(setattr, build, "TIMED", False)
+        h = run(catalogue(ROWS), FIND, "Saree (SAR)", "Copy speed check", answers=["1"])
+        stages = [action["WFWorkflowActionParameters"]["WFDateFormat"].split("'")[1]
+                  for action in build.operator_bundle({"filename": "test"}).actions
+                  if action_name(action) == "format.date" and "'" in action["WFWorkflowActionParameters"]["WFDateFormat"][8:]
+                  and action["WFWorkflowActionParameters"]["WFDateFormat"].startswith("HH:")]
+        self.assertTrue({"started", "setup checked", "number entered", "listed LIVE", "product found", "photo record",
+                         "cover loaded", "cover closed", "source photos loaded"} <= set(stages))
+        self.assertIsNotNone(h.clipboard)
+        self.assert_read_only(h)
 
     def test_work_does_not_grow_with_the_catalogue(self):
         """The cause of the build 28 delay: several actions for every file in every folder."""
@@ -174,6 +247,52 @@ class QuickLookups(unittest.TestCase):
             small, large = count(8, *menus, **kwargs), count(400, *menus, **kwargs)
             self.assertEqual(small, large)
             self.assertLess(large, 400)
+
+
+class QuickLookupsWithList(QuickLookups):
+    """Every lookup above must give the same result when the agent helper's list exists."""
+    def setUp(self):
+        plain = globals()["catalogue"]
+        def listed(rows, **kwargs):
+            tree = plain(rows, **kwargs)
+            live = [sku for sku, status in rows if status == "LIVE"]
+            return with_list(tree, live, [sku for sku, _ in rows if sku not in live])
+        globals()["catalogue"] = listed
+        self.addCleanup(globals().__setitem__, "catalogue", plain)
+
+    def test_listed_products_open_their_photo_record_without_listing_the_folder(self):
+        for number, folders in [("1", 1), ("2", 4)]:  # LIVE: views only. NEW: views and the three earlier statuses.
+            h, listed = listed_folders(lambda: run(catalogue(ROWS), FIND, "Saree (SAR)", "Finish", answers=[number]))
+            self.assertIsNotNone(details(h))
+            self.assertEqual((listed, len(h.previews) > 0), (folders, True))
+
+
+class LookupList(unittest.TestCase):
+    def find(self, tree, number):
+        return run(tree, FIND, "Saree (SAR)", "Finish", answers=[number])
+
+    def test_an_out_of_date_list_never_hides_or_misreports_a_product(self):
+        cases = {"published since": ([], "1", "LIVE"), "moved back since": (["PBS-SAR-001", "PBS-SAR-010"], "10", "IN_PROGRESS"),
+                 "never live": (["PBS-SAR-002"], "2", "NEW")}
+        for label, (live, number, status) in cases.items():
+            with self.subTest(label):
+                h = self.find(with_list(catalogue(ROWS), live), number)
+                self.assertIn("Status: " + status, details(h)["message"])
+                self.assertTrue(h.previews)
+
+    def test_a_product_the_list_names_but_nobody_has_is_not_found(self):
+        h = self.find(with_list(catalogue(ROWS), ["PBS-SAR-099"]), "99")
+        self.assertEqual(h.alerts, ["Product not found"])
+
+    def test_an_unreadable_or_newer_list_is_ignored(self):
+        for version in (2, ""):
+            h = run(with_list(catalogue(ROWS), ["PBS-SAR-777"], version=version), BROWSE, "Live", "Saree (SAR)", "Finish",
+                    choose="PBS-SAR-001 · Live")
+            self.assertEqual(details(h)["title"], "PBS-SAR-001")
+
+    def test_similar_numbers_are_not_confused(self):
+        h = self.find(with_list(catalogue(ROWS), ["PBS-SAR-0010", "PBS-SAR-1000"]), "10")
+        self.assertIn("Status: IN_PROGRESS", details(h)["message"])
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 import test_agent_register as agent
-from operations_config import BUILD, OPERATOR_BUILD
+from operations_config import BUILD, OPERATOR_BUILD, ROOT_ID, SCHEMA_VERSION
 from register_ops import Register, RegisterError
 
 KEY = "pbs-sar-001"
@@ -56,6 +56,51 @@ class AgentCase(unittest.TestCase):
     def command(self, *arguments, check=True):
         return subprocess.run([sys.executable, str(agent.SKILL / "register_ops.py"), "--root", str(self.root), *arguments],
                               capture_output=True, text=True, check=check)
+
+
+class LookupList(AgentCase):
+    def setUp(self):
+        super().setUp()
+        for name in ("views", "galleries"):
+            (self.root / name).mkdir(exist_ok=True)
+        self.path = self.root / "views/lookup.json"
+
+    def saved(self):
+        value = json.loads(self.path.read_text())
+        self.assertEqual(value["version"], 1)
+        return value["live"].split(), value["photos"].split()
+
+    def test_the_list_follows_every_move_into_and_out_of_live(self):
+        (self.root / f"galleries/{KEY}.json").write_text("{}")
+        self.command("refresh-lookup")
+        self.assertEqual(self.saved(), ([], [KEY]))
+        (self.root / f"galleries/{KEY}.json").unlink()
+        self.live()
+        self.assertEqual(self.saved(), ([KEY], []))
+        self.move("hold", receipt=self.receipt(status="DRAFT", onlineStorePublished=False, reason="Fix listing"))
+        self.assertEqual(self.saved(), ([], []))
+
+    def test_only_record_files_are_listed_and_unchanged_lists_are_not_rewritten(self):
+        for name in ("_keep.txt", ".DS_Store", "pbs-sar-009 2.json", "pbs-sar-009.json.icloud"):
+            (self.root / "register/LIVE" / name).write_text("{}")
+        self.command("refresh-lookup")
+        self.assertEqual(self.saved(), ([], []))
+        before = self.path.stat().st_ino
+        self.command("refresh-lookup")
+        self.assertEqual(self.path.stat().st_ino, before)
+
+    def test_a_failed_refresh_never_fails_the_change_itself(self):
+        def broken():
+            raise OSError("disk full")
+        self.register.refresh_lookup = broken
+        self.assertTrue(self.correct("correct-price", {"costPrice": 120, "sellingPrice": 300}, reason="Client review")["changed"])
+
+    def test_a_staged_copy_gets_no_list(self):
+        settings = {"schemaVersion": SCHEMA_VERSION, "rootId": ROOT_ID, "mode": "staging"}
+        (self.root / "settings.json").write_text(json.dumps(settings))
+        with self.register.lock(staged_gallery_preparation=True):
+            pass
+        self.assertFalse(self.path.exists())
 
 
 class Corrections(AgentCase):
@@ -395,7 +440,7 @@ class StockRequests(AgentCase):
 
 class Builds(unittest.TestCase):
     def test_agent_writes_the_operator_build_while_client_releases_keep_theirs(self):
-        self.assertEqual((BUILD, OPERATOR_BUILD), (28, 29))
+        self.assertEqual((BUILD, OPERATOR_BUILD), (28, 32))
 
 
 if __name__ == "__main__":

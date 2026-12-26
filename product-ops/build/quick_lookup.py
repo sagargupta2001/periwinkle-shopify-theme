@@ -1,12 +1,13 @@
-"""Lookups whose action count does not grow with the catalogue (Operator build 29).
+"""Lookups whose action count does not grow with the catalogue (Operator build 32).
 
 Shortcuts is slow per action, not per file name. The older lookups run several
 actions for every file in a folder; these read all the names of a folder in one
 action and let one regular expression pick the wanted ones. New Product has used
 the same list -> Name -> Combine -> Match steps on iPhone since build 11.
 
-Nothing is cached. Every run lists the folders again and reads the selected
-record itself, so there is no index that could go stale or need a writer.
+Listing is also slow, about 10 ms per file, so LIVE products come from a short list
+that the agent helper rewrites whenever it changes the register (refresh_lookup in
+register_ops.py). The selected record itself is always read fresh.
 Stores opt in with quick=True; the Client keeps the older lookups.
 """
 from shortcutlib import HAS_VALUE, IS, IS_NOT, NO_VALUE, attachment, named, text
@@ -32,39 +33,102 @@ def has_name(s, names, *pattern):
                  WFMatchTextCaseSensitive=True)
 
 
+def root_names(s):
+    contents = s.add("file.getfoldercontents", output="Root files", WFFolder=attachment(s.root), Recursive=False)
+    s.add("setvariable", WFVariableName="setupRootNames", WFInput=attachment(joined_names(s, contents)))
+
+
+def load_list(s):
+    """Read views/lookup.json, the agent helper's list of LIVE products and photo records.
+
+    It only says which record to open. Without it, or for a product it does not
+    name, the folders are listed instead, so an old list costs time, not accuracy.
+    """
+    for variable, value in (("lookupReady", "no"), ("lookupLive", ""), ("lookupPhotos", "")):
+        s.add("setvariable", WFVariableName=variable, WFInput=attachment(s.literal(value)))
+    present = s.if_(has_name(s, joined_names(s, s.list_folder("views")), r"lookup(?:\.json)?"), HAS_VALUE)
+    saved = s.add("detect.dictionary", output="Lookup list", WFInput=attachment(s.get("views/lookup.json")))
+    known = s.if_(s.compose(s.field(saved, "version")), IS, string="1")
+    for variable, key in (("lookupLive", "live"), ("lookupPhotos", "photos")):
+        s.add("setvariable", WFVariableName=variable, WFInput=attachment(s.compose(s.field(saved, key))))
+    s.add("setvariable", WFVariableName="lookupReady", WFInput=attachment(s.literal("yes")))
+    s.end_if(known)
+    s.end_if(present)
+
+
+def open_row(s, lower, status):
+    """Open one current record. If it has moved, rowFound stays "no" and the search goes on."""
+    s.add("setvariable", WFVariableName="rowFile", WFInput=attachment(s.get("register/", status, "/", lower, ".json")))
+    opened = s.if_(named("rowFile"), HAS_VALUE)
+    s.add("setvariable", WFVariableName="rowStatus", WFInput=attachment(s.literal(status)))
+    s.add("setvariable", WFVariableName="rowFound", WFInput=attachment(s.literal("yes")))
+    s.end_if(opened)
+
+
 def find_row(s, lower):
-    """Sets rowFile and rowStatus. Looks in the furthest status first and stops there."""
+    """Sets rowFile and rowStatus. LIVE products come from the list; others from their folders."""
     empty = s.add("text.match", output="Empty row", text=text(""), WFMatchTextPattern=r"(?!)", WFMatchTextCaseSensitive=True)
     for variable in ("rowFile", "rowStatus"):
         s.add("setvariable", WFVariableName=variable, WFInput=attachment(empty))
     s.add("setvariable", WFVariableName="rowFound", WFInput=attachment(s.literal("no")))
-    for status in reversed(s.statuses):
-        searching = s.if_(named("rowFound"), IS, string="no")
-        match = has_name(s, joined_names(s, s.list_folder("register/", status)), lower, r"(?:\.json)?")
-        found = s.if_(match, HAS_VALUE)
-        s.add("setvariable", WFVariableName="rowFile", WFInput=attachment(s.get("register/", status, "/", lower, ".json")))
-        s.add("setvariable", WFVariableName="rowStatus", WFInput=attachment(s.literal(status)))
-        s.add("setvariable", WFVariableName="rowFound", WFInput=attachment(s.literal("yes")))
-        s.end_if(found)
-        s.end_if(searching)
+    listed = s.if_(has_name(s, named("lookupLive"), lower), HAS_VALUE)
+    open_row(s, lower, "LIVE")
+    s.end_if(listed)
+
+    def search(statuses):
+        for status in statuses:
+            searching = s.if_(named("rowFound"), IS, string="no")
+            contents = s.list_folder("register/", status)
+            s.mark("listed " + status)
+            found = s.if_(has_name(s, joined_names(s, contents), lower, r"(?:\.json)?"), HAS_VALUE)
+            open_row(s, lower, status)
+            s.end_if(found)
+            s.end_if(searching)
+
+    elsewhere = s.if_(named("rowFound"), IS, string="no")
+    furthest_first = list(reversed(s.statuses))
+    ready = s.if_(named("lookupReady"), IS, string="yes")
+    search(furthest_first[1:] + furthest_first[:1])  # Not on the LIVE list, so try that long folder last.
+    s.else_(ready)
+    search(furthest_first)
+    s.end_if(ready)
+    s.end_if(elsewhere)
 
 
 def metadata_file(s, directory, lower, prefix):
-    """read_metadata_file() without its two loops. A file is opened only after its name was listed.
+    """read_metadata_file() without its two loops. A file is opened only when it is known to exist.
 
-    setupRootNames comes from this run's setup check, so a folder that does not
-    exist (photo-links on a new system) is never requested.
+    A product is only made ready or published from its photo record, and the list
+    names the other photo records, so those open directly. Otherwise the folder is
+    listed first. The older photo-links folder may not exist, so the root is checked.
     """
     if not s.checked:
-        raise ValueError("Quick lookups need the folder names listed by the setup check")
+        raise ValueError("Quick lookups need the setup check first")
     s.add("setvariable", WFVariableName=prefix + "Found", WFInput=attachment(s.literal("no")))
-    folder = s.if_(has_name(s, named("setupRootNames"), directory), HAS_VALUE)
-    match = has_name(s, joined_names(s, s.list_folder(directory)), lower, r"(?:\.json)?")
-    present = s.if_(match, HAS_VALUE)
-    s.add("setvariable", WFVariableName=prefix + "File", WFInput=attachment(s.get(directory, "/", lower, ".json")))
-    s.add("setvariable", WFVariableName=prefix + "Found", WFInput=attachment(s.literal("yes")))
-    s.end_if(present)
-    s.end_if(folder)
+
+    def open_file():
+        s.add("setvariable", WFVariableName=prefix + "File", WFInput=attachment(s.get(directory, "/", lower, ".json")))
+        opened = s.if_(named(prefix + "File"), HAS_VALUE)
+        s.add("setvariable", WFVariableName=prefix + "Found", WFInput=attachment(s.literal("yes")))
+        s.end_if(opened)
+
+    def search():
+        present = s.if_(has_name(s, joined_names(s, s.list_folder(directory)), lower, r"(?:\.json)?"), HAS_VALUE)
+        open_file()
+        s.end_if(present)
+
+    if directory == "galleries":
+        known = s.if_(has_name(s, s.compose(named("rowStatus"), "\n", named("lookupPhotos")),
+                               "(?:READY_TO_PUBLISH|LIVE|", lower, ")"), HAS_VALUE)
+        open_file()
+        s.else_(known)
+        search()
+        s.end_if(known)
+    else:
+        root_names(s)
+        folder = s.if_(has_name(s, named("setupRootNames"), directory), HAS_VALUE)
+        search()
+        s.end_if(folder)
     return named(prefix + "File"), named(prefix + "Found")
 
 
@@ -80,10 +144,17 @@ def browse(s, categories, status_labels):
     """
     status_filter = s.pick("Which product status?", ["All statuses"] + list(status_labels.values()))
     category = s.pick("Which category?", ["All categories"] + [f"{label} ({code})" for label, code in categories])
-
     listed = []
     for status, label in status_labels.items():
-        names = joined_names(s, s.list_folder("register/", status))
+        if status == "LIVE":
+            ready = s.if_(named("lookupReady"), IS, string="yes")
+            s.add("setvariable", WFVariableName="liveNames", WFInput=attachment(s.compose(named("lookupLive"))))
+            s.else_(ready)
+            s.add("setvariable", WFVariableName="liveNames", WFInput=attachment(joined_names(s, s.list_folder("register/", status))))
+            s.end_if(ready)
+            names = named("liveNames")
+        else:
+            names = joined_names(s, s.list_folder("register/", status))
         keys = s.add("text.match", output="Record keys", text=text(names), WFMatchTextPattern=RECORD_LINES, WFMatchTextCaseSensitive=True)
         skus = s.add("text.changecase", output="Listed SKUs", text=text(keys), WFCaseType="UPPERCASE")
         listed += [s.add("text.replace", output="Labelled SKUs", WFInput=text(skus), WFReplaceTextFind=r"(?m)^(PBS-[A-Z]{3}-[0-9]{3,})$",

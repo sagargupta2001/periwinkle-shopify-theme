@@ -29,7 +29,7 @@ load, so read only the ones your task needs.
 | Tracking miniature dimension images or existing-product material entry | [Miniature size images](product-operations/miniature-size-images.md) | Approval/upload tracker and installed Shopify material field |
 | Reviewing the completed archived-catalogue removal | [Legacy catalogue cleanup](product-operations/legacy-catalogue-cleanup.md) | Deleted selection, verification and limits of the private export |
 | Correcting a price, weight or material, or handling a stock request | [corrections and stock](../.claude/skills/add-products/references/corrections-and-stock.md) | Helper commands, Shopify step and receipts; decision 49 |
-| Installing or testing the current Operator shortcut | [Operator build 29](product-operations/build-29.md) | Three actions, measurements, install and phone checks |
+| Installing or testing the current Operator shortcut | [Operator build 32](product-operations/operator-three-actions.md) | Three actions, measurements, install and phone checks |
 | Improving a shortcut, or looking for known bugs | [docs/product-operations/improvements.md](product-operations/improvements.md) | The list on hold until the client's phone is tested |
 | Changing, recreating or sharing a shortcut | [docs/product-operations/building-and-signing.md](product-operations/building-and-signing.md), then that shortcut's page | Source scripts, role-specific builds, shared-folder releases, and iPhone behaviours; decisions 22, 27–37 |
 | Recovering or recreating the operations folder | [docs/product-operations/recovery.md](product-operations/recovery.md) | Complete setup, photo links/pending metadata, SKU high-water marks and new folder references |
@@ -62,7 +62,7 @@ load, so read only the ones your task needs.
   why they were made.
 - [docs/product-operations/](product-operations/README.md): the Apple Shortcuts
   system for new products and stock changes, with two role shortcuts and a page for each operation.
-- [Operator build 29](product-operations/build-29.md): the three-action Operator, what
+- [Operator build 32](product-operations/operator-three-actions.md): the three-action Operator, what
   the agent took over, and why lookups are faster.
 - [Miniature size images](product-operations/miniature-size-images.md): dimension-image
   tracking and Shopify material-entry workflow for existing products.

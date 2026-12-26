@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 BUILD = 28  # Client, new-folder minimum and migration checks
-OPERATOR_BUILD = 29  # Operator and the agent helpers; released separately from the Client
+OPERATOR_BUILD = 32  # Operator and the agent helpers; released separately from the Client
 SCHEMA_VERSION = 2
 ROOT_ID = "periwinkle-operations-v2"
 ROOT_NAME = "Periwinkle Operations"

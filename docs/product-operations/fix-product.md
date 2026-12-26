@@ -21,7 +21,7 @@ typed-condition import repair and build 26's cover preservation are retained.
    operator must separately update Shopify's description and review its title.
    This shortcut does not write to Shopify.
 
-The operator asks an agent for the same correction ([build 29](build-29.md)).
+The operator asks an agent for the same correction ([build 32](operator-three-actions.md)).
 New Product category pauses do not prevent correcting an existing product.
 
 ## Other corrections

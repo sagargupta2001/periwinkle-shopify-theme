@@ -1,7 +1,17 @@
-# Operator build 29: three actions and faster lookups
+# Operator build 32: three actions and faster lookups
 
 26 December 2026. **Operator only.** The Client stays on build 28 and needs no
-reinstall. Signed privately; not yet tried on an iPhone.
+reinstall.
+
+Tried on the operator's iPhone the same day:
+
+| Build | Entering the number → photo |
+|---|---|
+| 29 | 10–12 seconds; the source photos no longer opened after the cover |
+| 30 | About 4.3 seconds; source photos restored |
+| 31 | **Under 0.2 seconds**, using the lookup list |
+
+Build 32 is build 31 without its temporary speed check.
 
 ## What the Operator does now
 
@@ -59,46 +69,78 @@ Shortcuts is slow per action. With 487 products, browsing ran over 14,000. It al
 searched for the product twice, and loaded every full-size photo before showing the
 details.
 
-Build 29 reads all of a folder's names in one action and picks the matches in one
-more. It finds the product once. Details show one photo: the cover, or the first
-original if there is no cover. **View photos** still shows them all.
+Build 30's speed check, on the iPhone, showed what was left:
 
-There is no index or cache, so nothing can go out of date. Each run lists the
-folders and reads the product's own record.
+| Stage | Seconds |
+|---|---|
+| Setup check, before the questions | 3.0 |
+| **Listing the 377 files in `register/LIVE`** | **4.0** |
+| Everything else until the cover was loaded | 0.3 |
 
-Actions run, before and after:
+Build 31 therefore keeps a short list instead of listing that folder.
 
-| Lookup | 487 products | about 1,000 | about 5,000 |
+### The lookup list
+
+`views/lookup.json` holds the names of the LIVE products and of the other products
+that have a photo record. The agent helper (`register_ops.py`) rewrites it from the real
+folders at the end of every change, because only the helper moves products into or out
+of LIVE. The Client never does.
+
+- **It only says which record to open.** Status, prices and photos always come from the
+  product's own record.
+- **Find still works if the list is missing, old or unreadable.** It lists the folders, as
+  build 30 did, and is slower. A product that is not on the list is searched for in every
+  status, with LIVE last.
+- **Browse shows LIVE products from the list.** If the list is old, a newly published
+  product is missing from Browse until the list is rebuilt. This can happen if an agent
+  publishes with a helper from before this change.
+- **One rare failure:** if a product was just taken off LIVE and the phone has not synced
+  the new list, iPhone may stop with a missing-file error. Nothing is changed; try again
+  after it syncs.
+
+Rebuild the list at any time:
+
+```bash
+python3 .claude/skills/add-products/register_ops.py refresh-lookup
+```
+
+The setup check no longer lists the shared folder before a lookup. It opens the settings
+directly and checks for missing folders only before changing photos.
+
+On the iPhone the setup check fell from 3.0 to 0.3 seconds. The phone also has to download
+the list again when it changes: that check once took 5.3 seconds, and the next two 0.3.
+
+For a live product, after the number is entered:
+
+| | Build 29 | Build 30 | Build 32 |
 |---|---|---|---|
-| Find a LIVE product | 2,405 → 266 | 4,449 → 266 | 20,453 → 266 |
-| Find a NEW product | 2,394 → 294 | 4,438 → 294 | 20,442 → 294 |
-| Browse everything | 14,117 → 303 | 28,425 → 303 | 140,453 → 303 |
-| Browse live sarees | 11,713 → 307 | 23,491 → 307 | 115,597 → 307 |
-| View photos | 2,366 → 251 | 4,410 → 251 | 20,414 → 251 |
+| Actions before the photo | 121 | 85 | 72 |
+| File names listed | 850 | 377 | 0 |
 
-Photos loaded with the details: a median of 10.4 MB before and 2.2 MB after,
-across the 473 galleries on 26 December 2026.
+A NEW, in-progress or ready product lists about 120 names. These counts stay the same for
+a live product at 5,000 products. In all, finding a live product runs 207 actions, against
+2,405 in build 28, and browsing everything 253, against 14,117.
 
-The counts come from running the generated shortcuts in the test harness on made-up
-products shaped like the live register. **They are not iPhone timings.** Listing a
-folder still takes longer as it grows, and a photo that is not on the phone still has
-to download.
+**Speed check.** Set `TIMED = True` in `build.py` to add **Copy speed check** after the
+details. It copies the time each stage finished, to find the slow one on a real iPhone.
+
+The action counts come from running the generated shortcuts in the test harness on made-up
+products shaped like the live register. The seconds are
+from the operator's iPhone. A photo that is not on the phone still has to download.
 
 ## Install (operator's iPhone only)
 
-1. In Files, open **Periwinkle Install - Sagar → Build 29** and tap
+1. In Files, open **Periwinkle Install - Sagar → Build 32** and tap
    **Periwinkle - Operator**.
 2. Choose **Replace**. Leave the Client tile alone.
-3. Open it. The menu says **build 29** and shows the three actions.
+3. Open it. The menu says **build 32** and shows the three actions.
 
-To go back, install Operator from the **Build 28** folder. No data changed, and the
-shared minimum build stays at 22.
+To go back, install Operator from the **Build 31** folder. The shared minimum build stays at 22.
 
 ## Check on the iPhone
 
-Time steps 1–3, and compare with build 28 before replacing it if you can.
-
-1. **Find** a live product: the right SKU, prices and one photo.
+1. **Find** a live product: the right SKU, prices and the cover, then all source
+   photos.
 2. **Browse → All statuses → All categories:** the list appears, and picking an item
    opens that same product.
 3. **Browse → Live → Saree:** only live sarees are listed.
@@ -108,4 +150,4 @@ Time steps 1–3, and compare with build 28 before replacing it if you can.
 7. From a product's details, **Prepare SKU label** opens NIIMBOT.
 
 These steps matter because a Mac cannot prove them: picking from a list made by Match
-Text, reading many file names in one action, and the speed itself.
+Text, and changing photos. The operator tested build 32 on 26 December 2026.

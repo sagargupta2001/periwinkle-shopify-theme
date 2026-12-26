@@ -104,7 +104,7 @@ uses the corrected register prices. Blocked/ambiguous items are reported while
 independent items can continue. Pending stock requests are reported separately;
 a listing batch does not process them or publish through an unresolved out-of-stock
 request. Ask for `stock` or `correct` to handle requests or fix a product; see
-[build 29](build-29.md#who-does-the-removed-work).
+[build 32](operator-three-actions.md#who-does-the-removed-work).
 
 ## What the agent completes
 

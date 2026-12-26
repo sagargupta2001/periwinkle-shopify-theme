@@ -1,8 +1,7 @@
 # Periwinkle – Register
 
-> **Operator [build 29](build-29.md)** has no Register menu. **Find a product** and
-> **Browse products** are top-level actions, faster, and show one photo with the
-> details. Export to Numbers is gone. The Client's Register is unchanged. Below,
+> **Operator [build 32](operator-three-actions.md)** has no Register menu. **Find a product** and
+> **Browse products** are top-level actions and faster. Export to Numbers is gone. The Client's Register is unchanged. Below,
 > Operator instructions describe build 28 and earlier.
 
 Build 23 shows optional **Fabric / material** in both role viewers, Products CSV/Numbers exports and the searchable cover index. Missing legacy values show Not provided. See [material rollout](build-23.md).

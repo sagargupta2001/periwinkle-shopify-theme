@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 from urllib.parse import urlsplit
 import uuid
@@ -34,6 +35,8 @@ CORRECTIONS = {"correct-price": ({"costPrice", "sellingPrice"}, "PRICE_CORRECTED
                "correct-weight": ({"weightGrams", "weightBasis", "weightSource"}, "WEIGHT_CORRECTED"),
                "correct-material": ({"material"}, "MATERIAL_CORRECTED"),
                "complete-stock": ({"stockStatus", "lastStockUpdateAt"}, "STOCK_REQUEST_COMPLETED")}
+LOOKUP_PATH = "views/lookup.json"
+RECORD_NAME = re.compile(r"pbs-[a-z]{3}-[0-9]{3,}\.json")
 REQUEST_ID = re.compile(r"[0-9]{14}-(pbs-[a-z]{3}-[0-9]{3,})")
 
 
@@ -201,6 +204,7 @@ class Register:
 
     @contextmanager
     def lock(self, *, staged_gallery_preparation=False):
+        settings = {}
         if self.path("settings.json").exists():
             settings = self.json("settings.json")
             if settings.get("schemaVersion", 0) >= SCHEMA_VERSION and (
@@ -216,7 +220,33 @@ class Register:
             try:
                 yield
             finally:
+                try:
+                    if settings.get("mode") != "staging":  # A staged copy must match its receipt.
+                        self.refresh_lookup()
+                except (OSError, RegisterError) as error:
+                    # The change itself is saved. The phone falls back to listing the folders.
+                    print(f"Lookup list not refreshed: {error}", file=sys.stderr)
                 fcntl.flock(file, fcntl.LOCK_UN)
+
+    def refresh_lookup(self):
+        """Rewrite the Operator's list of LIVE products from the real folders, if it changed.
+
+        A phone needs about 10 ms per file to list a folder. Only this helper moves
+        products into or out of LIVE, and every such move holds the lock, so rebuilding
+        here keeps the list right. It holds names only; the phone still reads each record.
+        """
+        if not self.path("views").is_dir() or not self.path("galleries").is_dir():
+            return False
+        def keys(folder):
+            return sorted(p.stem for p in self.path(folder).iterdir() if RECORD_NAME.fullmatch(p.name))
+        live = keys("register/LIVE")
+        photos = sorted(set(keys("galleries")) - set(live))
+        payload = encoded({"version": 1, "live": "\n".join(live), "photos": "\n".join(photos)})
+        path = self.path(LOOKUP_PATH)
+        if path.exists() and path.read_bytes() == payload:
+            return False
+        self.atomic(LOOKUP_PATH, payload)
+        return True
 
     def pending(self, sku=None):
         transactions = [self.json(str(p.relative_to(self.root)))
@@ -910,7 +940,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=DEFAULT_ROOT)
     parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover", "retire-duplicate", "move-back", "archive-leftover",
-                                           "correct-price", "correct-weight", "correct-material", "stock-queue", "complete-stock", "reject-stock"])
+                                           "correct-price", "correct-weight", "correct-material", "stock-queue", "complete-stock", "reject-stock",
+                                           "refresh-lookup"])
     parser.add_argument("--sku")
     parser.add_argument("--expected-sha256")
     parser.add_argument("--url")
@@ -933,6 +964,11 @@ def main():
             result = register.queue()
         elif args.action == "recover":
             result = register.recover(args.transaction_id, receipt)
+        elif args.action == "refresh-lookup":
+            with register.lock():
+                pass  # Leaving the lock refreshes the list.
+            saved = register.json(LOOKUP_PATH)
+            result = {"live": len(saved["live"].split()), "otherPhotoRecords": len(saved["photos"].split())}
         elif args.action == "stock-queue":
             result = register.stock_queue()
         elif args.action in {"complete-stock", "reject-stock"}:

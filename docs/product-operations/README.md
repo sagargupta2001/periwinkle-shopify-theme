@@ -1,8 +1,8 @@
 # Product operations
 
-**Current source:** Client build 28 and **[Operator build 29](build-29.md)**, which has
+**Current source:** Client build 28 and **[Operator build 32](operator-three-actions.md)**, which has
 three actions (find, browse, photos) and faster lookups. An agent does the rest of the
-operator's work from a SKU and the change. Phone testing of build 29 is pending.
+operator's work from a SKU and the change. Find was timed on the phone with build 31.
 
 [Miniature size-image tracker](miniature-size-images.md): source-backed dimension
 images, exact-image approval and verified upload status; first entry PBS-MIN-023.
@@ -22,7 +22,7 @@ including build 25's material-condition fix and build 24's category controls.
 New source references need review without removing the recognition cover.
 
 [Deferred scalability work](improvements.md#scalability--deferred-not-implemented):
-C13 and C14 are not needed for the Operator after build 29; C15 is still deferred.
+C14 is not needed for the Operator after build 32, which uses a small part of C13; C15 is still deferred.
 
 **Earlier correction — build 25:** [Typed string conditions](build-25.md) fix the
 client's blank `rowStatus` comparison when correcting material. It includes
@@ -62,7 +62,7 @@ and [decision 37](../decisions.md#37-process-products-one-by-one-with-a-photo-ha
 
 The installed releases are **Periwinkle - Client build 22** and
 **Periwinkle - Operator build 22**, using the active client-owned folder.
-Client starts with five choices (Register first); Operator had four choices until build 29. Only Client is shared with the
+Client starts with five choices (Register first); Operator had four choices until build 32. Only Client is shared with the
 client; the operator can install both for testing. One operation runs per launch.
 The generator keeps operations modular and inlines them into the two files,
 so neither file depends on other installed shortcuts.
@@ -80,10 +80,10 @@ Each operation still has its own page and diagram.
 | [Update Stock](update-stock.md) | Client | Report that a piece is out of stock or back in stock |
 | [Fix Product](fix-product.md) | Client | Correct a price or cancel a wrong SKU, until work starts |
 | [Register](register.md) | Client | Find or browse products |
-| [Find a product, Browse products](build-29.md) | Operator | Look up a product's details |
-| [View or manage product photos](build-29.md) | Operator | See, add, replace or remove originals |
+| [Find a product, Browse products](operator-three-actions.md) | Operator | Look up a product's details |
+| [View or manage product photos](operator-three-actions.md) | Operator | See, add, replace or remove originals |
 
-Removed from the Operator in build 29, now done by an agent: [Work on Product](work-on-product.md),
+Removed from the Operator in build 32, now done by an agent: [Work on Product](work-on-product.md),
 [Publish Products](publish-products.md) and [Process Stock Requests](process-stock-requests.md).
 
 Also here:

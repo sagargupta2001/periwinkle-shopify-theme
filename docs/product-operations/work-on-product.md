@@ -1,6 +1,6 @@
 # Periwinkle – Work on Product
 
-> **Removed from the Operator in [build 29](build-29.md)** (26 December 2026). An agent now does
+> **Removed from the Operator in [build 32](operator-three-actions.md)** (26 December 2026). An agent now does
 > this work from a SKU and the change. Only the photo option stays, as its own action.
 > The rest of this page describes Operator build 28 and earlier.
 

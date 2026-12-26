@@ -1,7 +1,7 @@
 # Correct a product or handle a stock request
 
 For a change the user names by SKU, or for the client's stock requests. The Operator
-shortcut no longer does this work (build 29). Starts no new listings.
+shortcut no longer does this work (build 32). Starts no new listings.
 
 Use only `register_ops.py`; never edit Register JSON. Take a fresh hash before each
 write, and use one editor per SKU. Commands run from the repository root:
@@ -35,6 +35,10 @@ card with `product-ops/build/visual_register.py --sku SKU`.
 
 `move-back --sku SKU --expected-sha256 HASH --reason TEXT` returns READY_TO_PUBLISH to
 IN_PROGRESS. For a LIVE product, use the [draft hold](register-helper.md#explicit-draft-holds).
+
+The helper also rewrites `views/lookup.json`, the phone's list of LIVE products. If it prints
+"Lookup list not refreshed", the change itself is saved: run `refresh-lookup`. Do the same if
+a published product is missing from the Operator's Browse.
 
 ## Stock requests
 

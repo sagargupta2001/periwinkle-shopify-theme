@@ -27,6 +27,7 @@ import quick_lookup
 from drive_galleries import manage_source_gallery, save_source_gallery, save_submission, show_drive_gallery
 
 STATUSES = ["NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE"]
+SHARED_FOLDERS = ["products", "register", "log", "stock-requests", "galleries", "gallery-assets", "gallery-history", "views", "agent"]
 REQUEST_STATUSES = ["PENDING", "COMPLETED", "REJECTED"]
 NUMBER_RULE = r"^0*[1-9][0-9]*$"
 PAD_FIND, PAD_REPLACE = r"^0*([0-9]{3,})$", "$1"  # Applied to "00" + number: 4 -> 004, 1000 -> 1000
@@ -39,6 +40,7 @@ ID = "yyyyMMddHHmmss"
 PURPLE, BLUE = 2071128575, 946986751  # client shortcuts, operator shortcuts
 STATUS_LABELS = {"NEW": "New", "IN_PROGRESS": "In progress", "READY_TO_PUBLISH": "Ready to publish", "LIVE": "Live"}
 BUILD_FIXTURE = False
+TIMED = False  # True adds "Copy speed check" to the Operator, for timing a lookup on a real iPhone
 TEST_REVISION = 4
 
 
@@ -47,9 +49,9 @@ class Store(Shortcut):
 
     statuses = STATUSES
 
-    def __init__(self, name, folder, color, *, guard=False, preparation=False, quick=False):
+    def __init__(self, name, folder, color, *, guard=False, preparation=False, quick=False, timed=False):
         super().__init__(name, color=color)
-        self.preparation, self.quick = preparation, quick
+        self.preparation, self.quick, self.timed = preparation, quick, timed
         self.role = "client" if color == PURPLE else "operator"
         self.build = BUILD if self.role == "client" else OPERATOR_BUILD
         self.root = self.add("file", output="Periwinkle folder", WFFile=folder)
@@ -68,12 +70,12 @@ class Store(Shortcut):
         """Enumerate before parsing; a missing setting must never reach a writer."""
         self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("no")))
         if self.quick:
-            contents = self.add("file.getfoldercontents", output="Root files", WFFolder=attachment(self.root), Recursive=False)
-            self.add("setvariable", WFVariableName="setupRootNames", WFInput=attachment(quick_lookup.joined_names(self, contents)))
-            listed = self.if_(quick_lookup.has_name(self, named("setupRootNames"), r"settings(?:\.json)?"), HAS_VALUE)
+            # This check took 3 seconds on iPhone, before any product was looked up. The settings
+            # file is always there, so open it directly instead of listing the root for it.
             self.add("setvariable", WFVariableName="settingsFile", WFInput=attachment(self.get("settings.json")))
+            opened = self.if_(named("settingsFile"), HAS_VALUE)
             self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("yes")))
-            self.end_if(listed)
+            self.end_if(opened)
         else:
             self.scan_setup_root()
         self.check_settings()
@@ -129,6 +131,10 @@ class Store(Shortcut):
         self.alert("Update this shortcut", "Install the current Client or Operator release before continuing. Nothing has been changed.")
         self.stop()
         self.end_if(old)
+        if self.quick:
+            self.mark("settings read")
+            quick_lookup.load_list(self)
+            return
         def require_names(variable, names):
             for name in names:
                 found = self.add("text.match", output="Required folder", text=text(named(variable)), WFMatchTextPattern="(?m)^" + name + "$", WFMatchTextCaseSensitive=True)
@@ -136,21 +142,36 @@ class Store(Shortcut):
                 self.alert("Operations folder is incomplete", "A required folder is missing: ", name, ". Open the shared folder to sync it, or ask the operator to repair setup. Nothing has been changed.")
                 self.stop()
                 self.end_if(missing)
-        require_names("setupRootNames", ["products", "register", "log", "stock-requests", "galleries", "gallery-assets", "gallery-history", "views", "agent"])
+        require_names("setupRootNames", SHARED_FOLDERS)
         # agent/tmp is Mac-local scratch, created on demand by Register.atomic().
         # iCloud excludes that reserved folder name, so it must not gate phones.
         for parent, names in [("register", STATUSES), ("stock-requests", REQUEST_STATUSES), ("agent", ["jobs", "transactions"])]:
-            if self.quick:
-                self.add("setvariable", WFVariableName="setupChildNames",
-                         WFInput=attachment(quick_lookup.joined_names(self, self.list_folder(parent))))
-                require_names("setupChildNames", names)
-                continue
             self.add("setvariable", WFVariableName="setupChildNames", WFInput=attachment(self.literal("")))
             loop = self.each(self.list_folder(parent))
             filename = self.add("properties.files", output="Child folder", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
             self.add("setvariable", WFVariableName="setupChildNames", WFInput=attachment(self.compose(named("setupChildNames"), "\n", filename)))
             self.end_each(loop)
             require_names("setupChildNames", names)
+
+    def check_folders(self):
+        """The Operator's folder check, needed only before it changes photos."""
+        quick_lookup.root_names(self)
+        every = "".join(rf"(?=[\s\S]*^{name}$)" for name in SHARED_FOLDERS)
+        found = self.add("text.match", output="Required folders", text=text(named("setupRootNames")),
+                         WFMatchTextPattern=r"(?m)\A" + every + r"[\s\S]", WFMatchTextCaseSensitive=True)
+        missing = self.if_(found, NO_VALUE)
+        self.alert("Operations folder is incomplete", "A required folder is missing. Open the shared folder to sync it, or repair its setup. Nothing has been changed.")
+        self.stop()
+        self.end_if(missing)
+
+    def mark(self, stage):
+        """Record when a stage finished, for the speed check. Does nothing unless TIMED."""
+        if not self.timed:
+            return
+        date = self.add("date", output="Date", WFDateActionMode="Current Date")
+        clock = self.add("format.date", output="Clock", WFDate=text(date), WFDateFormatStyle="Custom",
+                         WFDateFormat=f"HH:mm:ss.SSS '{stage}'")
+        self.add("appendvariable", WFVariableName="speedCheck", WFInput=attachment(clock))
 
     # Files
     def get(self, *path):
@@ -557,11 +578,11 @@ def text_pair(cost, selling):
     return ("cost ", cost, " selling ", selling)
 
 
-def show_linked_photo(s, lower, *, explain_missing=True, row=None, originals=True):
-    if row is None:
+def show_linked_photo(s, lower, *, explain_missing=True, submitted=None):
+    if submitted is None:
         s.find_row(lower)
-        row = s.row_fields(named("rowFile"))
-    found = show_drive_gallery(s, lower, submitted=row["submittedAt"], originals=originals)
+        submitted = s.row_fields(named("rowFile"))["submittedAt"]
+    found = show_drive_gallery(s, lower, submitted=submitted)
     legacy = s.if_(found, IS, string="no")
     show_legacy_photo(s, lower, explain_missing=explain_missing)
     s.end_if(legacy)
@@ -755,15 +776,8 @@ def fix_product(folder):
     return s
 
 
-def register_product_details(s, lower, row=None):
-    """Inspect a current row without changing records or recording activity.
-
-    The Operator passes the row it has already read; the Client looks it up here.
-    """
-    if row is not None:
-        # One recognisable image. The originals are several MB each, so they open on request.
-        show_linked_photo(s, lower, explain_missing=False, row=row, originals=False)
-        return product_details(s, row)
+def register_product_details(s, lower):
+    """Inspect a current row without changing records or recording activity."""
     s.find_row(lower)
     missing = s.if_(named("rowFile"), NO_VALUE)
     s.alert("Product not found", "No current register record exists for that category and number.")
@@ -785,7 +799,12 @@ def product_details(s, row):
             "\nNotes: ", row["operatorNotes"])
     COPY, LINK, PRINT, DONE = "Copy SKU", "Copy Shopify link", "Prepare SKU label", "Finish"
     PHOTO = "View or manage product photos" if s.quick else "Manage product photos"
-    action = s.pick("Product actions", [COPY, LINK, PRINT, PHOTO, DONE])
+    SPEED = "Copy speed check"
+    action = s.pick("Product actions", [COPY, LINK, PRINT, PHOTO] + ([SPEED] if s.timed else []) + [DONE])
+    if s.timed:
+        branch = s.if_(action, IS, string=SPEED)
+        s.add("setclipboard", WFInput=attachment(s.compose(named("speedCheck"))), WFLocalOnly=False)
+        s.end_if(branch)
     branch = s.if_(action, IS, string=PHOTO)
     if s.quick:
         s.add("setvariable", WFVariableName="openPhotos", WFInput=attachment(s.literal("yes")))
@@ -945,10 +964,12 @@ def operator_bundle(folder):
     keeps the shortcut small, so it also opens faster.
     """
     display_role = "Operator Test" if BUILD_FIXTURE else "Operator"
-    s = Store(f"Periwinkle - {display_role}", folder, BLUE, preparation=True, quick=True)
+    s = Store(f"Periwinkle - {display_role}", folder, BLUE, preparation=True, quick=True, timed=TIMED)
     revision = f" · Test {TEST_REVISION}" if BUILD_FIXTURE else ""
     action = s.pick(f"Periwinkle - {display_role} (build {s.build}){revision}", OPERATOR_MENU)
-    s.begin()
+    s.mark("started")
+    s.begin()  # Before the questions, so it never adds to the wait after the SKU.
+    s.mark("setup checked")
 
     browsing = s.if_(action, IS, string=BROWSE)
     chosen = quick_lookup.browse(s, CATEGORIES, STATUS_LABELS)
@@ -956,26 +977,35 @@ def operator_bundle(folder):
     s.else_(browsing)
     _, entered = s.ask_existing_sku()
     s.add("setvariable", WFVariableName="productKey", WFInput=attachment(entered))
+    s.mark("number entered")
     s.find_row(entered)
     s.end_if(browsing)
+    s.mark("product found")
     missing = s.if_(named("rowFile"), NO_VALUE)
     s.alert("Product not found", "No current register record exists for that category and number.")
     s.stop()
     s.end_if(missing)
     lower = s.compose(named("productKey"))
+
+    # The photos need only the submission date, so show them before reading the rest.
+    details = s.if_(action, IS_NOT, string=PHOTOS)
+    record = s.add("detect.dictionary", output="Photo identity", WFInput=attachment(named("rowFile")))
+    show_linked_photo(s, lower, explain_missing=False, submitted=s.field(record, "submittedAt"))
+    s.end_if(details)
     row = s.row_fields(named("rowFile"))
 
     s.add("setvariable", WFVariableName="openPhotos", WFInput=attachment(s.literal("yes")))
     details = s.if_(action, IS_NOT, string=PHOTOS)
     s.add("setvariable", WFVariableName="openPhotos", WFInput=attachment(s.literal("no")))
-    register_product_details(s, lower, row)
+    product_details(s, row)
     s.end_if(details)
 
     photos = s.if_(named("openPhotos"), IS, string="yes")
     choice = s.pick(text(row["sku"], " photos"), ["View photos", "Manage product photos"])
     viewing = s.if_(choice, IS, string="View photos")
-    show_linked_photo(s, lower, row=row)
+    show_linked_photo(s, lower, submitted=row["submittedAt"])
     s.else_(viewing)
+    s.check_folders()
     manage_source_gallery(s, lower, row)
     s.end_if(viewing)
     s.end_if(photos)

@@ -1,6 +1,6 @@
 # Periwinkle – Publish Products
 
-> **Removed from the Operator in [build 29](build-29.md)** (26 December 2026). The agent checks
+> **Removed from the Operator in [build 32](operator-three-actions.md)** (26 December 2026). The agent checks
 > Shopify and records the product as LIVE.
 > The rest of this page describes Operator build 28 and earlier.
 

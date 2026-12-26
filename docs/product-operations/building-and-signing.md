@@ -1,6 +1,6 @@
 # Building and signing
 
-**Operator build 29:** [three actions and faster lookups](build-29.md). Operator
+**Operator build 32:** [three actions and faster lookups](operator-three-actions.md). Operator
 only; the Client stays at build 28.
 
 **Client build 28 is staged for installation:** [initial quantities and restock requests](build-28.md).
@@ -63,7 +63,7 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Current source is **Client build 28 and Operator build 29**. The client reports build 26 installed; the shared
+Current source is **Client build 28 and Operator build 32**. The client reports build 26 installed; the shared
 minimum remains 22 until every installed writer is confirmed updated. Use a Mac with Shortcuts, Python 3 and internet
 for Apple's signing service. For a new system, create/share/scaffold the actual
 client-owned root using [Recovery / setup](recovery.md) first; rerunning setup
@@ -83,7 +83,7 @@ The build-22-named references remain valid for build 28 while that root/account
 is unchanged; recreated roots require fresh exports. `--role all` creates the
 operator account's Client testing bundle and Operator bundle. `--role client`
 creates only the client's own Client bundle. `--role operator` produces only
-Operator, which is all build 29 needs. `--only` filters bundle names, not operation names. There are no
+Operator, which is all build 32 needs. `--only` filters bundle names, not operation names. There are no
 separately installed helper dependencies; operations are inlined into each role.
 The builder signs outputs using Apple's signing service; verify decoded action
 graphs, account binding and output hashes before installation.

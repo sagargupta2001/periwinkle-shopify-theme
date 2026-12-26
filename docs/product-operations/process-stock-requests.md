@@ -1,6 +1,6 @@
 # Periwinkle – Process Stock Requests
 
-> **Removed from the Operator in [build 29](build-29.md)** (26 December 2026). An agent now
+> **Removed from the Operator in [build 32](operator-three-actions.md)** (26 December 2026). An agent now
 > [handles the client's requests](../../.claude/skills/add-products/references/corrections-and-stock.md#stock-requests).
 > The rest of this page describes Operator build 28 and earlier.
 
