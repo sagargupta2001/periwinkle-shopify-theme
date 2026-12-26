@@ -1061,3 +1061,8 @@ a record. Find falls back to the folders if the list is missing or wrong.
 **Builds now differ by role:** the Client stays on 28 so the client has nothing to
 reinstall, and the shared minimum stays at 22. See
 [build 32](product-operations/operator-three-actions.md).
+
+**Client, later the same day:** the operator asked for the same lookups in the Client.
+[Build 33](product-operations/client-build-33.md) uses them. Flows that save still check
+every folder unless the product is on the LIVE list, so an old list cannot send a correction
+to an old record or free a used SKU.

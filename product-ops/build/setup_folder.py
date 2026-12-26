@@ -5,7 +5,7 @@ import os
 import sys
 
 from build import CATEGORIES
-from operations_config import BUILD, ROOT_ID, SCHEMA_VERSION, ROOT_NAME, NEW_PRODUCT_CATEGORIES, NEW_PRODUCT_CATEGORY_REASONS
+from operations_config import MINIMUM_BUILD, ROOT_ID, SCHEMA_VERSION, ROOT_NAME, NEW_PRODUCT_CATEGORIES, NEW_PRODUCT_CATEGORY_REASONS
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
     "~/Library/Mobile Documents/com~apple~CloudDocs/" + ROOT_NAME)
@@ -21,7 +21,7 @@ FOLDERS = ["products", "log", "views", "photo-links", "photo-pending", "shortcut
 SETTINGS = {
     "schemaVersion": SCHEMA_VERSION,
     "rootId": ROOT_ID,
-    "minimumShortcutBuild": BUILD,
+    "minimumShortcutBuild": MINIMUM_BUILD,
     "mode": "staging",
     "productStatuses": ["NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE"],
     "stockStatuses": ["IN_STOCK", "OUT_OF_STOCK"],

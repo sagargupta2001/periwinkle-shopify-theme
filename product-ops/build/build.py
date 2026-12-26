@@ -41,7 +41,7 @@ PURPLE, BLUE = 2071128575, 946986751  # client shortcuts, operator shortcuts
 STATUS_LABELS = {"NEW": "New", "IN_PROGRESS": "In progress", "READY_TO_PUBLISH": "Ready to publish", "LIVE": "Live"}
 BUILD_FIXTURE = False
 TIMED = False  # True adds "Copy speed check" to the Operator, for timing a lookup on a real iPhone
-TEST_REVISION = 4
+TEST_REVISION = 5
 
 
 class Store(Shortcut):
@@ -49,9 +49,9 @@ class Store(Shortcut):
 
     statuses = STATUSES
 
-    def __init__(self, name, folder, color, *, guard=False, preparation=False, quick=False, timed=False):
+    def __init__(self, name, folder, color, *, guard=False, preparation=False, timed=False):
         super().__init__(name, color=color)
-        self.preparation, self.quick, self.timed = preparation, quick, timed
+        self.preparation, self.timed = preparation, timed
         self.role = "client" if color == PURPLE else "operator"
         self.build = BUILD if self.role == "client" else OPERATOR_BUILD
         self.root = self.add("file", output="Periwinkle folder", WFFile=folder)
@@ -67,30 +67,15 @@ class Store(Shortcut):
         self.checked = True
 
     def check_setup(self):
-        """Enumerate before parsing; a missing setting must never reach a writer."""
+        """A missing setting must never reach a writer."""
         self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("no")))
-        if self.quick:
-            # This check took 3 seconds on iPhone, before any product was looked up. The settings
-            # file is always there, so open it directly instead of listing the root for it.
-            self.add("setvariable", WFVariableName="settingsFile", WFInput=attachment(self.get("settings.json")))
-            opened = self.if_(named("settingsFile"), HAS_VALUE)
-            self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("yes")))
-            self.end_if(opened)
-        else:
-            self.scan_setup_root()
-        self.check_settings()
-
-    def scan_setup_root(self):
-        self.add("setvariable", WFVariableName="setupRootNames", WFInput=attachment(self.literal("")))
-        loop = self.each(self.add("file.getfoldercontents", output="Root files", WFFolder=attachment(self.root), Recursive=False))
-        filename = self.add("properties.files", output="Setup filename", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
-        self.add("setvariable", WFVariableName="setupRootNames", WFInput=attachment(self.compose(named("setupRootNames"), "\n", filename)))
-        match = self.add("text.match", output="Settings match", text=text(filename), WFMatchTextPattern=r"^settings(?:\.json)?$", WFMatchTextCaseSensitive=True)
-        yes = self.if_(match, HAS_VALUE)
-        self.add("setvariable", WFVariableName="settingsFile", WFInput=attachment(REPEAT_ITEM))
+        # This check took 3 seconds on iPhone, before any product was looked up. The settings
+        # file is always there, so open it directly instead of listing the root for it.
+        self.add("setvariable", WFVariableName="settingsFile", WFInput=attachment(self.get("settings.json")))
+        opened = self.if_(named("settingsFile"), HAS_VALUE)
         self.add("setvariable", WFVariableName="settingsFound", WFInput=attachment(self.literal("yes")))
-        self.end_if(yes)
-        self.end_each(loop)
+        self.end_if(opened)
+        self.check_settings()
 
     def check_settings(self):
         absent = self.if_(named("settingsFound"), IS, string="no")
@@ -131,30 +116,14 @@ class Store(Shortcut):
         self.alert("Update this shortcut", "Install the current Client or Operator release before continuing. Nothing has been changed.")
         self.stop()
         self.end_if(old)
-        if self.quick:
-            self.mark("settings read")
-            quick_lookup.load_list(self)
-            return
-        def require_names(variable, names):
-            for name in names:
-                found = self.add("text.match", output="Required folder", text=text(named(variable)), WFMatchTextPattern="(?m)^" + name + "$", WFMatchTextCaseSensitive=True)
-                missing = self.if_(found, NO_VALUE)
-                self.alert("Operations folder is incomplete", "A required folder is missing: ", name, ". Open the shared folder to sync it, or ask the operator to repair setup. Nothing has been changed.")
-                self.stop()
-                self.end_if(missing)
-        require_names("setupRootNames", SHARED_FOLDERS)
-        # agent/tmp is Mac-local scratch, created on demand by Register.atomic().
-        # iCloud excludes that reserved folder name, so it must not gate phones.
-        for parent, names in [("register", STATUSES), ("stock-requests", REQUEST_STATUSES), ("agent", ["jobs", "transactions"])]:
-            self.add("setvariable", WFVariableName="setupChildNames", WFInput=attachment(self.literal("")))
-            loop = self.each(self.list_folder(parent))
-            filename = self.add("properties.files", output="Child folder", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
-            self.add("setvariable", WFVariableName="setupChildNames", WFInput=attachment(self.compose(named("setupChildNames"), "\n", filename)))
-            self.end_each(loop)
-            require_names("setupChildNames", names)
+        self.mark("settings read")
+        quick_lookup.load_list(self)
 
     def check_folders(self):
-        """The Operator's folder check, needed only before it changes photos."""
+        """Every shared folder must be there before anything is saved. Lookups do not need this.
+
+        Call it once the user has chosen a change and before they enter its details.
+        """
         quick_lookup.root_names(self)
         every = "".join(rf"(?=[\s\S]*^{name}$)" for name in SHARED_FOLDERS)
         found = self.add("text.match", output="Required folders", text=text(named("setupRootNames")),
@@ -289,23 +258,12 @@ class Store(Shortcut):
                                '","notes":"', notes, '","writerBuild":', str(self.build), '}', output="Log entry")
         self.save(content, "log/", time_id, "-", lower, "-", slug, ".json")
 
-    def find_row(self, lower):
+    def find_row(self, lower, *, will_save=False):
         """Sets rowFile and rowStatus. The furthest status wins if a stale copy exists."""
-        if self.quick:
-            return quick_lookup.find_row(self, lower)
-        empty = self.add("text.match", output="Empty row", text=text(""), WFMatchTextPattern=r"(?!)", WFMatchTextCaseSensitive=True)
-        for variable in ("rowFile", "rowStatus"):
-            self.add("setvariable", WFVariableName=variable, WFInput=attachment(empty))
-        for status in STATUSES:
-            found = self.lookup("register/" + status, lower, ".json")
-            check = self.if_(found, HAS_VALUE)
-            self.add("setvariable", WFVariableName="rowFile", WFInput=attachment(found))
-            value = self.literal(status)
-            self.add("setvariable", WFVariableName="rowStatus", WFInput=attachment(value))
-            self.end_if(check)
+        quick_lookup.find_row(self, lower, will_save=will_save)
 
-    def require_row(self, lower, sku):
-        self.find_row(lower)
+    def require_row(self, lower, sku, *, will_save=False):
+        self.find_row(lower, will_save=will_save)
         missing = self.if_(named("rowFile"), NO_VALUE)
         self.alert("Current row missing", "Do not submit this product again. Ask the operator to recover its interrupted submission.")
         self.stop()
@@ -404,7 +362,7 @@ class Store(Shortcut):
         cancelled = self.if_(confirm, IS, string="Cancel")
         self.stop()
         self.end_if(cancelled)
-        current = self.require_row(lower, row["sku"])
+        current = self.require_row(lower, row["sku"], will_save=True)
         stale = self.if_(self.compose(current["submittedAt"]), IS_NOT, string=text(row["submittedAt"]))
         self.alert("Submission changed", "This SKU now belongs to another submission. No material change has been saved. Reopen the current product before correcting it.")
         self.stop()
@@ -578,10 +536,7 @@ def text_pair(cost, selling):
     return ("cost ", cost, " selling ", selling)
 
 
-def show_linked_photo(s, lower, *, explain_missing=True, submitted=None):
-    if submitted is None:
-        s.find_row(lower)
-        submitted = s.row_fields(named("rowFile"))["submittedAt"]
+def show_linked_photo(s, lower, *, submitted, explain_missing=True):
     found = show_drive_gallery(s, lower, submitted=submitted)
     legacy = s.if_(found, IS, string="no")
     show_legacy_photo(s, lower, explain_missing=explain_missing)
@@ -606,6 +561,7 @@ def new_product(folder):
     s.alert("Submission needs recovery", "This SKU has a submission but no current row. Ask the operator to recover it before continuing. Nothing has been changed.")
     s.stop()
     s.end_if(orphan)
+    s.check_folders()
     cost = s.ask_price(text(sku, " cost price in ₹"))
     selling = s.ask_price(text(sku, " selling price in ₹"))
     weight = s.ask_weight(sku)
@@ -667,7 +623,7 @@ def print_product_label(folder):
 def update_stock(folder):
     s = Store("Periwinkle – Update Stock", folder, PURPLE, guard=True)
     sku, lower = s.ask_existing_sku()
-    row = s.require_row(lower, sku)
+    row = s.require_row(lower, sku, will_save=True)
     pending_files = s.list_folder("stock-requests/PENDING")
     scan = s.each(pending_files)
     filename = s.add("properties.files", output="Pending filename", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
@@ -685,6 +641,7 @@ def update_stock(folder):
     ADD = "Add stock to this SKU"
     action = s.pick(text(row["sku"], " · ₹", row["sellingPrice"], "\nPublication: ", named("rowStatus"), "\nStock on record: ", known,
                          "\n\nWhat needs updating?"), ["OUT_OF_STOCK", "IN_STOCK", ADD])
+    s.check_folders()
     add = s.if_(action, IS, string=ADD)
     not_live = s.if_(named("rowStatus"), IS_NOT, string="LIVE")
     s.alert("Product is not live", "Add stock is for an existing Shopify listing.")
@@ -721,9 +678,12 @@ def update_stock(folder):
 def fix_product(folder):
     s = Store("Periwinkle – Fix Product", folder, PURPLE, guard=True)
     sku, lower = s.ask_existing_sku()
-    row = s.require_row(lower, sku)
+    row = s.require_row(lower, sku, will_save=True)
     action = s.pick(text(row["sku"], "\nCost: ₹", row["costPrice"], "\nSelling: ₹", row["sellingPrice"], "\n\nWhat needs fixing?"),
                     ["Manage product photos", "Finish legacy album linking", "Correct fabric / material", "Correct weight", "Correct the prices", "Wrong SKU: cancel this submission", "Leave it as it is"])
+    changing = s.if_(action, IS_NOT, string="Leave it as it is")
+    s.check_folders()
+    s.end_if(changing)
     photos = s.if_(action, IS, string="Finish legacy album linking")
     resolve_photo_reference(s, lower, allow_choose=True, notify=True)
     s.stop()
@@ -777,15 +737,15 @@ def fix_product(folder):
 
 
 def register_product_details(s, lower):
-    """Inspect a current row without changing records or recording activity."""
-    s.find_row(lower)
+    """Show the row that find_row() or browse() opened. Changes no records and logs nothing."""
     missing = s.if_(named("rowFile"), NO_VALUE)
     s.alert("Product not found", "No current register record exists for that category and number.")
     s.stop()
     s.end_if(missing)
-    row = s.row_fields(named("rowFile"))
-    show_linked_photo(s, lower, explain_missing=False)
-    product_details(s, row)
+    # The photos need only the submission date, so show them before reading the rest.
+    record = s.add("detect.dictionary", output="Photo identity", WFInput=attachment(named("rowFile")))
+    show_linked_photo(s, lower, explain_missing=False, submitted=s.field(record, "submittedAt"))
+    product_details(s, s.row_fields(named("rowFile")))
 
 
 def product_details(s, row):
@@ -798,7 +758,8 @@ def product_details(s, row):
             "\nStock updated: ", row["lastStockUpdateAt"], "\nShopify: ", row["shopifyUrl"],
             "\nNotes: ", row["operatorNotes"])
     COPY, LINK, PRINT, DONE = "Copy SKU", "Copy Shopify link", "Prepare SKU label", "Finish"
-    PHOTO = "View or manage product photos" if s.quick else "Manage product photos"
+    operator = s.role == "operator"
+    PHOTO = "View or manage product photos" if operator else "Manage product photos"
     SPEED = "Copy speed check"
     action = s.pick("Product actions", [COPY, LINK, PRINT, PHOTO] + ([SPEED] if s.timed else []) + [DONE])
     if s.timed:
@@ -806,10 +767,10 @@ def product_details(s, row):
         s.add("setclipboard", WFInput=attachment(s.compose(named("speedCheck"))), WFLocalOnly=False)
         s.end_if(branch)
     branch = s.if_(action, IS, string=PHOTO)
-    if s.quick:
+    if operator:
         s.add("setvariable", WFVariableName="openPhotos", WFInput=attachment(s.literal("yes")))
     else:
-        s.alert("Manage photos", "Use Client → Fix Product → Manage product photos, or Operator → Work on Product → View or manage product photos. Browsing does not change records.")
+        s.alert("Manage photos", "Use Client → Fix Product → Manage product photos. Browsing does not change records.")
     s.end_if(branch)
     branch = s.if_(action, IS, string=COPY)
     s.add("setclipboard", WFInput=attachment(row["sku"]), WFLocalOnly=True)
@@ -818,8 +779,7 @@ def product_details(s, row):
     valid = s.add("text.match", output="Valid Shopify link", text=text(row["shopifyUrl"]),
                   WFMatchTextPattern=URL_RULE, WFMatchTextCaseSensitive=False)
     absent = s.if_(valid, NO_VALUE)
-    s.alert("No product link yet", "The link is recorded when the product is listed." if s.quick else
-            "Use Work on Product to record the Shopify link once the listing exists.")
+    s.alert("No product link yet", "The link is recorded when the product is listed.")
     s.stop()
     s.end_if(absent)
     s.add("setclipboard", WFInput=attachment(row["shopifyUrl"]), WFLocalOnly=True)
@@ -829,69 +789,16 @@ def product_details(s, row):
     s.end_if(branch)
 
 
-def register_browser(s):
-    """Filter file names first; only read the selected product's JSON."""
-    status_filter = s.pick("Which product status?", ["All statuses"] + list(STATUS_LABELS.values()))
-    category = s.pick("Which category?", ["All categories"] + [f"{label} ({code})" for label, code in CATEGORIES])
-    code = s.add("text.match", output="Category code", text=text(category),
-                 WFMatchTextPattern=r"[A-Z]{3}(?=\)$)", WFMatchTextCaseSensitive=True)
-    code_lower = s.add("text.changecase", output="Category key", text=text(code), WFCaseType="lowercase")
-    s.add("setvariable", WFVariableName="browserSeen", WFInput=attachment(s.literal("")))
-    # Furthest status wins, matching find_row(). Mark seen before filtering so an
-    # interrupted move cannot put an old copy back into a previous status list.
-    for status in reversed(STATUSES):
-        loop = s.each(s.list_folder("register/", status))
-        filename = s.add("properties.files", output="Record name", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
-        valid = s.add("text.match", output="Valid SKU filename", text=text(filename),
-                      WFMatchTextPattern=r"^pbs-[a-z]{3}-[0-9]{3,}(?:\.json)?$", WFMatchTextCaseSensitive=True)
-        usable = s.if_(valid, HAS_VALUE)
-        key = s.add("text.replace", output="Product key", WFInput=text(filename), WFReplaceTextFind=r"\.json$",
-                    WFReplaceTextReplace="", WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
-        seen = s.add("text.match", output="Already listed", text=text(named("browserSeen")),
-                     WFMatchTextPattern=text("(?m)^", key, "$"), WFMatchTextCaseSensitive=True)
-        unseen = s.if_(seen, NO_VALUE)
-        all_seen = s.compose(named("browserSeen"), "\n", key)
-        s.add("setvariable", WFVariableName="browserSeen", WFInput=attachment(all_seen))
-        s.add("setvariable", WFVariableName="browserInclude", WFInput=attachment(s.literal("no")))
-        for allowed in ["All statuses", STATUS_LABELS[status]]:
-            match = s.if_(status_filter, IS, string=allowed)
-            s.add("setvariable", WFVariableName="browserInclude", WFInput=attachment(s.literal("yes")))
-            s.end_if(match)
-        included = s.if_(named("browserInclude"), IS, string="yes")
-        category_match = s.add("text.match", output="Category match", text=text(key),
-                               WFMatchTextPattern=text("^pbs-", code_lower, "-"), WFMatchTextCaseSensitive=True)
-        all_categories = s.if_(category, IS, string="All categories")
-        s.add("setvariable", WFVariableName="browserCategory", WFInput=attachment(s.literal("yes")))
-        s.else_(all_categories)
-        s.add("setvariable", WFVariableName="browserCategory", WFInput=attachment(category_match))
-        s.end_if(all_categories)
-        matches = s.if_(named("browserCategory"), HAS_VALUE)
-        sku = s.add("text.changecase", output="SKU", text=text(key), WFCaseType="UPPERCASE")
-        label = s.compose(sku, " · ", STATUS_LABELS[status])
-        s.add("appendvariable", WFVariableName="browserChoices", WFInput=attachment(label))
-        s.end_if(matches)
-        s.end_if(included)
-        s.end_if(unseen)
-        s.end_if(usable)
-        s.end_each(loop)
-    s.stop_if_empty("browserChoices", "No matching products", "No current products match those filters. Try another status or category.")
-    choice = s.choose("Choose a product", "browserChoices")
-    sku = s.add("text.match", output="Selected SKU", text=text(choice),
-                WFMatchTextPattern=r"^PBS-[A-Z]{3}-[0-9]{3,}", WFMatchTextCaseSensitive=True)
-    lower = s.add("text.changecase", output="Selected key", text=text(sku), WFCaseType="lowercase")
-    return lower
-
-
 def show_register_snapshot(s, action):
-    for label, filename, prefix in [("Cover index snapshot", r"visual-register(?:\.html)?", "visualIndex"),
-                                    ("Problems snapshot", "problems", "problemIndex")]:
+    for label, name, extension in [("Cover index snapshot", "visual-register", "html"), ("Problems snapshot", "problems", "json")]:
         branch = s.if_(action, IS, string=label)
-        file, found = read_metadata_file(s, "views", s.literal(filename), prefix)
-        yes = s.if_(found, IS, string="yes")
-        s.add("previewdocument", WFInput=attachment(file))
-        s.else_(yes)
+        names = quick_lookup.joined_names(s, s.list_folder("views"))
+        found = s.if_(quick_lookup.has_name(s, names, name, rf"(?:\.{extension})?"), HAS_VALUE)
+        s.add("previewdocument", WFInput=attachment(s.get("views/", name, ".", extension)))
+        s.else_(found)
         s.alert("Snapshot not generated yet", "The operator can refresh the visual register from current data. Browse products or Find a product reads the current register directly.")
-        s.end_if(yes)
+        s.end_if(found)
+        s.stop()
         s.end_if(branch)
 
 
@@ -900,20 +807,22 @@ def client_register(folder):
     s = Store("Periwinkle – Client Register", folder, PURPLE, guard=True, preparation=True)
     action = s.pick(f"Register (build {BUILD})", ["Browse products", "Find a product", "Cover index snapshot", "Problems snapshot"])
     show_register_snapshot(s, action)
-    browse = s.if_(action, IS, string="Browse products")
-    register_product_details(s, register_browser(s))
-    s.end_if(browse)
-    find = s.if_(action, IS, string="Find a product")
-    _, lower = s.ask_existing_sku()
-    register_product_details(s, lower)
-    s.end_if(find)
+    browsing = s.if_(action, IS, string="Browse products")
+    chosen = quick_lookup.browse(s, CATEGORIES, STATUS_LABELS, live_first=True)
+    s.add("setvariable", WFVariableName="productKey", WFInput=attachment(chosen))
+    s.else_(browsing)
+    _, entered = s.ask_existing_sku()
+    s.add("setvariable", WFVariableName="productKey", WFInput=attachment(entered))
+    s.find_row(entered)
+    s.end_if(browsing)
+    register_product_details(s, s.compose(named("productKey")))
     return s
 
 
 CLIENT = [new_product, update_stock, fix_product, print_product_label, client_register]
 CLIENT_MENU = [("Register", client_register), ("New Product", new_product), ("Update Stock", update_stock),
                ("Fix Product", fix_product), ("Print Product Label", print_product_label)]
-# Everything else the Operator once did is done by an agent: see docs/product-operations/build-29.md.
+# Everything else the Operator once did is done by an agent: see docs/product-operations/operator-three-actions.md.
 FIND, BROWSE, PHOTOS = "Find a product", "Browse products", "View or manage product photos"
 OPERATOR_MENU = [FIND, BROWSE, PHOTOS]
 
@@ -964,7 +873,7 @@ def operator_bundle(folder):
     keeps the shortcut small, so it also opens faster.
     """
     display_role = "Operator Test" if BUILD_FIXTURE else "Operator"
-    s = Store(f"Periwinkle - {display_role}", folder, BLUE, preparation=True, quick=True, timed=TIMED)
+    s = Store(f"Periwinkle - {display_role}", folder, BLUE, preparation=True, timed=TIMED)
     revision = f" · Test {TEST_REVISION}" if BUILD_FIXTURE else ""
     action = s.pick(f"Periwinkle - {display_role} (build {s.build}){revision}", OPERATOR_MENU)
     s.mark("started")
@@ -1071,6 +980,14 @@ def main():
                 time.sleep(10 * (attempt + 1))
             else:
                 sys.exit(f"Signing failed: {shortcut.name}")
+            # Two builds signing at once once produced a damaged file without any error.
+            try:
+                intact = read_workflow(signed)["WFWorkflowActions"] == read_workflow(raw)["WFWorkflowActions"]
+            except Exception:
+                intact = False
+            if not intact:
+                os.remove(signed)
+                sys.exit(f"The signed file was damaged and has been removed: {shortcut.name}. Build again, one build at a time.")
             print(f"{len(shortcut.actions):4d} actions  {signed}")
             time.sleep(5)
 

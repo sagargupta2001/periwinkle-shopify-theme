@@ -98,7 +98,7 @@ class LabelPdfChecks(unittest.TestCase):
         self.assertNotIn("costPrice", keys)
 
     def test_operator_register_print_uses_selling_price_without_cost(self):
-        shortcut = build.Store("Details", {"filename": "test"}, build.BLUE)
+        shortcut = build.Store("Details", {"filename": "test"}, build.BLUE, guard=True)
         build.register_product_details(shortcut, build.named("key"))
         self.assert_price_source(shortcut, "sellingPrice")
 

@@ -154,9 +154,7 @@ class ShortcutChecks(unittest.TestCase):
                     self.assertEqual(len(plistlib.load(source)["WFWorkflowActions"]), len(shortcut.actions))
 
     def test_register_inspection_never_writes_product_stock_or_activity_records(self):
-        for build_flow in [build.register_browser, lambda s: build.register_product_details(s, build.named("key"))]:
-            shortcut = build.Store("Inspection", {"filename": "test"}, build.BLUE)
-            build_flow(shortcut)
+        for shortcut in [build.client_register({"filename": "test"}), build.print_product_label({"filename": "test"})]:
             for action in shortcut.actions:
                 self.assertNotIn(action_name(action), {"file.move", "file.delete", "share"})
                 if action_name(action) == "documentpicker.save":
@@ -164,17 +162,14 @@ class ShortcutChecks(unittest.TestCase):
                     self.assertTrue(path.startswith(("photo-links/", "photo-pending/")), path)
 
     def test_register_browse_does_not_load_every_json_record(self):
-        shortcut = build.Store("Browse", {"filename": "test"}, build.BLUE)
-        build.register_browser(shortcut)
-        self.assertNotIn("detect.dictionary", [action_name(a) for a in shortcut.actions])
-        patterns = [a["WFWorkflowActionParameters"]["WFMatchTextPattern"] for a in shortcut.actions
-                    if action_name(a) == "text.match"
-                    and isinstance(a["WFWorkflowActionParameters"]["WFMatchTextPattern"], str)]
-        filename_rule = next(p for p in patterns if p.startswith("^pbs-"))
+        shortcut = build.Store("Browse", {"filename": "test"}, build.PURPLE, guard=True)
+        before = len(shortcut.actions)
+        build.quick_lookup.browse(shortcut, build.CATEGORIES, build.STATUS_LABELS)
+        self.assertNotIn("detect.dictionary", [action_name(a) for a in shortcut.actions[before:]])
         for good in ["pbs-dup-001", "pbs-min-1000.json"]:
-            self.assertRegex(good, filename_rule)
+            self.assertRegex(good, build.quick_lookup.RECORD_LINES)
         for bad in [".DS_Store", "_folder.json", "pbs-dup-001 2.json", "pbs-dup-001 (conflicted copy).json"]:
-            self.assertNotRegex(bad, filename_rule)
+            self.assertNotRegex(bad, build.quick_lookup.RECORD_LINES)
 
 
 class SkuRules(unittest.TestCase):

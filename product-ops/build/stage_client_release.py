@@ -53,8 +53,7 @@ def stage(source, destination, folderref):
     rollout = ("The shared-folder switch is complete. Register, New Product, Update Stock,\n"
                "Fix Product and Print Product Label are available in this installed shortcut.\n"
                "Use Periwinkle Operations for all product work. Replace the installed Client\n"
-               "with this build. Sagar must also update his Client and Operator copies before\n"
-               "using quantity entry or add-stock requests."
+               "with this build."
                if active else
                "Register is available while Sagar finishes the shared-folder cutover. New Product,\n"
                "Update Stock, Fix Product and Print Product Label require that cutover to be\n"
@@ -72,6 +71,10 @@ Install the ONE file: Periwinkle - Client.shortcut. Choose Replace when updating
 Its first menu offers Register, New Product, Update Stock, Fix Product and
 Print Product Label. One operation runs per launch. This copy is bound to the
 CLIENT account; the operator's testing copy must remain private.
+
+WHAT'S NEW — BUILD 33
+Finding and browsing products, stock updates, corrections and labels open faster.
+The menus are the same, and nothing about what they save has changed.
 
 FIRST CHECK AFTER INSTALLATION
 Open Periwinkle - Client → Register → Find a product → Saree → 1.
