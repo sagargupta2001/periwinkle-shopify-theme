@@ -1,5 +1,9 @@
 # Periwinkle – Publish Products
 
+> **Removed from the Operator in [build 32](operator-three-actions.md)** (26 December 2026). The agent checks
+> Shopify and records the product as LIVE.
+> The rest of this page describes Operator build 28 and earlier.
+
 **Who runs it:** the operator. **Source:** `publish_products` in
 [`build.py`](../../product-ops/build/build.py).
 

@@ -1035,3 +1035,29 @@ shows a robot check after repeated comments.
 The notes are requests. The operator approves each correction before it is applied
 through the **add-products** skill. The box and the blog must both be removed
 before the storefront password comes off. See [product-review.md](product-review.md).
+
+### 49. Keep only lookups and photos in the Operator shortcut
+
+26 December 2026.
+
+Operator build 32 has three top-level actions: **Find a product**, **Browse products**
+and **View or manage product photos**. An agent does the rest through logged helper
+actions, including two it could not do before: correcting any product's price, weight
+or material, and completing or rejecting the client's stock requests.
+
+**Why:** the operator used only those three, and already gives other changes to an
+agent. This replaces the part of [decision 24](#24-add-products-lists-what-the-register-holds-and-never-tracks-status)
+that kept stock changes in the shortcut.
+
+**Speed:** the first fix read all file names in one action instead of several per file. On
+the operator's iPhone, build 30 then spent 4.0 of its 4.3 seconds listing the LIVE folder.
+Build 31 replaced that listing with `views/lookup.json`, a list of names that the agent
+helper rewrites after every change. The photo then loaded in under 0.2 seconds.
+
+An index was first rejected because every phone would have to keep it fresh. That does not
+apply here: only the helper moves products into or out of LIVE, and the list never replaces
+a record. Find falls back to the folders if the list is missing or wrong.
+
+**Builds now differ by role:** the Client stays on 28 so the client has nothing to
+reinstall, and the shared minimum stays at 22. See
+[build 32](product-operations/operator-three-actions.md).

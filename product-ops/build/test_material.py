@@ -1,7 +1,5 @@
 """Optional material intake, corrections, display, retention and publication."""
 import copy
-import csv
-import io
 import json
 import unittest
 
@@ -85,18 +83,6 @@ class MaterialPhoneChecks(unittest.TestCase):
                 self.assertEqual(h.saves,[])
                 self.assertEqual(h.root,before)
 
-    def test_operator_can_still_correct_live_material(self):
-        self.set_material('Cotton')
-        current=self.folder('register/NEW').pop()
-        current['data']['productStatus']='LIVE'
-        self.folder('register/LIVE').append(current)
-        h=PreviewHarness(copy.deepcopy(self.tree),{'answers':['1','Silk-cotton blend']},
-              menu_choices=['Correct fabric / material','Saree (SAR)','Save material'])
-        h.run(build.work_on_product({'filename':'test'}))
-        saved=self.file(h,'register/LIVE/pbs-sar-001.json')['data']
-        self.assertEqual(saved['material'],'Silk-cotton blend')
-        self.assertEqual(saved['productStatus'],'LIVE')
-
     def test_client_can_correct_material_at_every_started_status_preserving_other_fields(self):
         for status in ['IN_PROGRESS','READY_TO_PUBLISH','LIVE']:
             with self.subTest(status=status):
@@ -121,10 +107,9 @@ class MaterialPhoneChecks(unittest.TestCase):
                 self.assertIn('Shopify',logs[-1]['notes'])
                 self.assertIn('does not change Shopify',h.alert_details[-1]['message'])
 
-    def test_material_save_rereads_current_row_after_confirmation_for_both_roles(self):
+    def test_material_save_rereads_current_row_after_confirmation(self):
         for actor, maker, choices in [
             ('client',build.fix_product,['Saree (SAR)','Correct fabric / material','Save material']),
-            ('operator',build.work_on_product,['Correct fabric / material','Saree (SAR)','Save material']),
         ]:
             with self.subTest(actor=actor):
                 self.client_tree()
@@ -178,14 +163,6 @@ class MaterialPhoneChecks(unittest.TestCase):
             details=next(x['message'] for x in h.alert_details if x['title']==self.row['sku'])
             self.assertIn('Fabric / material: '+(value or 'Not provided'),details)
             self.assertEqual(h.saves,[])
-
-    def test_csv_round_trips_material_with_commas_and_quotes(self):
-        value='Cotton, "silk" blend'
-        self.set_material(value)
-        h=PreviewHarness(copy.deepcopy(self.tree),menu_choices=['Export to Numbers','Products'])
-        h.run(build.register({'filename':'test'}))
-        output=next(data for path,data in h.saves if path.endswith('.csv'))
-        self.assertEqual(list(csv.DictReader(io.StringIO(output)))[0]['Material'],value)
 
 
 class MaterialPublicationChecks(unittest.TestCase):

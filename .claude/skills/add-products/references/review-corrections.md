@@ -58,8 +58,10 @@ approval. Also report how many products are good, need changes and are unanswere
 |---|---|
 | Title, Description | Follow [listing rules](shopify-listing.md). Keep the existing handle. For material wording, reconcile `row.material` and `custom.material` first. |
 | Images | One SKU at a time, with the category's [imagery rules](product-imagery.md) and the verified Drive originals. Show the new images and get the user's approval before replacing live ones. Then update the Register cover as for any gallery change. |
-| Price | The Register is the authority. Ask the operator to use **Work on Product → Correct prices** first, then match Shopify to the Register and remind them to reprint the label. |
-| Stock, sold or wrong item | Don't change stock here. Use the normal stock request or photo correction workflow. |
+| Price | The Register is the authority. Use [`correct-price`](corrections-and-stock.md#corrections) first, then match Shopify to the Register and remind the user to reprint the label. |
+| Weight, material | Use `correct-weight` or `correct-material` the same way, then update Shopify. |
+| Stock, sold | Don't change stock from a review note alone. Ask the client to use Update Stock, then handle it as a [stock request](corrections-and-stock.md#stock-requests). |
+| Wrong item | Use the photo correction workflow. |
 
 Change only what was approved. Preserve status, stock, weight, collections and
 handles. Read the product again afterwards and check the change is there.
