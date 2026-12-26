@@ -398,6 +398,17 @@ One source may support its category's required views; do not create extra filler
 existing supporting images that meet the current imagery rule during corrections.
 Compare the hero against the source for colour, pattern, border, item geometry
 and included pieces, then check pose/anatomy and storefront thumbnail readability.
+For every final view with a person, inspect the original generated file
+individually at 100% before upload. Check both shoulder-to-arm paths and trace
+each visible hand back through its wrist and forearm to the correct shoulder.
+Zoom in around the waist, elbows, clothing folds, and frame edges where a hand
+or limb can appear twice. Check visible fingers, wrist orientation, and natural
+contact with the garment. A hand may be hidden by the pose or drape. Reject
+duplicate or disconnected hands or limbs, fused or extra digits, impossible
+joints, and unclear anatomy. Repeat the same checks on replacements.
+In `qa.anatomyByView`, record each view name, reviewed SHA-256, pass/fail and a
+short note describing visible and occluded hands. Missing or stale checks block
+upload and approval.
 For sarees, compare the body/pallu/long-border/terminal-edge map in every view:
 stripe direction, motif orientation, shoulder continuity and fringe placement
 must describe the same textile. Check these before approving derivative angles.

@@ -108,6 +108,11 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    unstitched. Jewellery: Indian-model wearing close-up hero plus product-only
    tabletop. Other objects: styled hero and useful supporting view.
    Inspect final images against all originals and verify portrait dimensions.
+   Before uploading any image with a person, open each final view individually
+   at full resolution and apply the [anatomy check](references/product-imagery.md#gallery-and-qa).
+   Record a pass for each view and its SHA-256 in `qa.anatomyByView` in
+   `image-review.json`. A thumbnail or overall gallery pass cannot substitute
+   for these checks. Replace any view with broken or ambiguous anatomy.
    Preserve colour, motifs, borders, shape and included pieces; do not invent
    unseen surfaces, dimensions, origin, functionality or composition. Reject
    unusable sources before spending generations. No speculative variants/filler.
@@ -157,6 +162,11 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    When separate confirmation is enabled, checkpoint
    `lastError: Awaiting user image confirmation` and refresh the visual Register
    once at this handoff after the previous LIVE and current READY changes.
+
+   Before recording image approval, match every anatomy pass to the exact
+   current view and hash. If an attached draft image fails QA, save the failed
+   review, replace that view by file ID, verify the new order and featured
+   hero, and rerun the full draft audit before approval.
 
 5. **Image review.** When separate confirmation is enabled, show the exact final
    gallery in order with the SKU and selling price. Wait for **one explicit
