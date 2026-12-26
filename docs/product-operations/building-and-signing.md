@@ -1,7 +1,9 @@
 # Building and signing
 
 **Operator build 32:** [three actions and faster lookups](operator-three-actions.md). Operator
-only; the Client stays at build 28.
+only.
+
+**Client build 33 passed its phone test:** [faster lookups](client-build-33.md). The client still has to install it.
 
 **Client build 28 is staged for installation:** [initial quantities and restock requests](build-28.md).
 
@@ -45,7 +47,7 @@ See [Recovery](recovery.md) before recreating a deleted operations folder.
 | `shortcutlib.py` | Plist actions, variables, menus and control flow |
 | `photo_links.py` | Legacy category albums, confirmation and pending snapshots |
 | `drive_galleries.py`, `gallery_ops.py` | Complete Drive originals, manifests, revision edits and durable generated covers |
-| `quick_lookup.py` | The Operator's find and browse, without a loop over every file |
+| `quick_lookup.py` | Find, browse and record lookups for both roles, without a loop over every file |
 | `operations_config.py`, `weights.py` | Shared root/build/category constants and per-item/default weights |
 | `migrate_operations.py`, `prepare_fixture.py` | Verified staged migration/activation and isolated phone fixtures |
 | `visual_register.py` | Derived offline cover index and Problems snapshot. Pass `--sku SKU` for each changed product to refresh its card without reading unrelated galleries. Omit `--sku` for a full export. |
@@ -63,7 +65,7 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Current source is **Client build 28 and Operator build 32**. The client reports build 26 installed; the shared
+Current source is **Client build 33 and Operator build 32**. The client reports build 26 installed; the shared
 minimum remains 22 until every installed writer is confirmed updated. Use a Mac with Shortcuts, Python 3 and internet
 for Apple's signing service. For a new system, create/share/scaffold the actual
 client-owned root using [Recovery / setup](recovery.md) first; rerunning setup
@@ -75,8 +77,8 @@ privately as shown below. Source code alone cannot reconstruct these bindings.
 From the repository root, choose fresh output directories:
 
 ```bash
-python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-28/operator-new --role all
-python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-28/client-new --role client
+python3 product-ops/build/build.py product-ops/local/operator-folderref-build-22.shortcut product-ops/local/releases/build-33/operator-new --role all
+python3 product-ops/build/build.py product-ops/local/client-folderref-build-22.shortcut product-ops/local/releases/build-33/client-new --role client
 ```
 
 The build-22-named references remain valid for build 28 while that root/account
@@ -95,7 +97,7 @@ canonical names; choose Replace rather than creating numbered duplicates.
 ## Package the client's file
 
 ```bash
-python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-28/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-28-new" --folderref product-ops/local/client-folderref-build-22.shortcut
+python3 product-ops/build/stage_client_release.py product-ops/local/releases/build-33/client-new "/actual/shared/path/Periwinkle Operations/shortcuts/client-build-33-new" --folderref product-ops/local/client-folderref-build-22.shortcut
 ```
 
 Use the actual root path. Only the single signed Client file is accepted. The
@@ -172,6 +174,9 @@ numbers already exist outside the register; do not reset it during recovery.
 
 ## Signing
 
+**Run one build at a time.** Two builds signing at once produced damaged files without an
+error. `build.py` now reads each signed file back and removes a damaged one.
+
 `build.py` uses Apple's own `shortcuts sign --mode anyone`. It needs internet,
 sends the workflow to Apple for validation, retries transient failures, and
 waits between files. Anyone mode allows installation without requiring the
@@ -185,7 +190,7 @@ the ones it can.
 | Behaviour | What the scripts do |
 |---|---|
 | Using any value read from a file after that file moved or was deleted stops the run with a "ToolDialogHandler" error. Copying it to a Text action first doesn't help. | Moving the old file is the last step in each flow, and messages come before it. |
-| Getting a missing file fails if the phone hasn't loaded that folder, even with "error if not found" off. | `lookup()` lists the folder first. |
+| Getting a missing file fails if the phone hasn't loaded that folder, even with "error if not found" off. | Files are opened only after their folder, or the agent helper's list, names them. |
 | Move File can't replace a file of the same name. | `archive()` moves each file into its own timestamped folder. |
 | The extension in the item's name sets the saved type, whatever the path says. | Register passes its own `name`. |
 | `is.workflow.actions.folder` shows as "Unknown Action", although macOS lists it. | The folder comes from a File action. |

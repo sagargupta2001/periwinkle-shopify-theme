@@ -9,6 +9,13 @@ from shortcutlib import named
 from test_build import action_name
 
 
+def fragment(name="Fragment", color=BLUE):
+    """A Store for testing one step on its own, as if the opening check had passed."""
+    s = Store(name, {"filename": "test"}, color)
+    s.checked = True
+    return s
+
+
 class PreviewHarness:
     """Execute the preview's generated control flow with a small fake filesystem.
 
@@ -270,7 +277,7 @@ class PhotoLinks(unittest.TestCase):
         self.assertEqual(set(CATEGORY_ALBUMS), {code for _, code in CATEGORIES})
         for code, album in CATEGORY_ALBUMS.items():
             with self.subTest(category=code):
-                s = Store("Intake", {"filename": "test"}, BLUE)
+                s = fragment("Intake")
                 sku = s.literal(f"PBS-{code}-001")
                 reference = capture_intake_photo(s, named("selectedPhotos"), sku)
                 snapshot = capture_album_snapshot(s, reference[0])
@@ -289,7 +296,7 @@ class PhotoLinks(unittest.TestCase):
                 self.assertEqual(data["source"], "client_intake_pending")
 
     def inspect(self, children, variables=None, photos=None):
-        s = Store("Preview", {"filename": "test"}, BLUE)
+        s = fragment("Preview")
         show_linked_photo(s, s.literal("pbs-min-001"), explain_missing=False)
         harness = PreviewHarness(children, variables, photos)
         harness.run(s)
@@ -304,7 +311,7 @@ class PhotoLinks(unittest.TestCase):
         return folders
 
     def finish_pending(self, folders, photos):
-        s = Store("Finish", {"filename": "test"}, BLUE)
+        s = fragment("Finish")
         resolve_photo_reference(s, s.literal("pbs-min-001"), allow_choose=True, notify=True)
         harness = PreviewHarness(folders, photos=photos)
         harness.run(s)
@@ -393,13 +400,13 @@ class PhotoLinks(unittest.TestCase):
 
     def test_only_the_matching_product_link_can_start_a_photo_query(self):
         data = {"albumName": "Miniatures Available", "photoName": "IMG_0338", "photoTakenAt": "2026-11-19T18:17:00.000+05:30"}
-        for filename in ["pbs-min-001", "pbs-min-001.json"]:
+        for filename, searches in [("pbs-min-001.json", 1), ("pbs-min-001 2.json", 0), ("pbs-min-0010.json", 0)]:
             result = self.inspect([{"name": "photo-links", "children": [{"name": "pbs-min-002.json", "data": {}}, {"name": filename, "data": data}]}])
-            self.assertEqual(len(result.searches), 1)
-            self.assertIn("Photo unavailable", result.alerts)
+            self.assertEqual(len(result.searches), searches)
+            self.assertEqual("Photo unavailable" in result.alerts, searches == 1)
 
     def test_preview_cannot_persist_or_export_images(self):
-        s = Store("Preview", {"filename": "test"}, BLUE)
+        s = fragment("Preview")
         show_linked_photo(s, named("key"))
         for a in s.actions:
             self.assertNotIn(action_name(a), {"file.move", "file.delete", "share", "setclipboard"})
@@ -408,7 +415,7 @@ class PhotoLinks(unittest.TestCase):
                 self.assertTrue(params["WFFileDestinationPath"]["Value"]["string"].startswith(("photo-links/", "photo-pending/")))
 
     def test_link_saves_only_json_metadata(self):
-        s = Store("Link", {"filename": "test"}, BLUE)
+        s = fragment("Link")
         link_product_photo(s, named("key"), named("sku"))
         saves = [a["WFWorkflowActionParameters"] for a in s.actions if action_name(a) == "documentpicker.save"]
         self.assertEqual(len(saves), 1)
@@ -424,7 +431,7 @@ class PhotoLinks(unittest.TestCase):
         for code, album in CATEGORY_ALBUMS.items():
             with self.subTest(album=album):
                 sku = f"PBS-{code}-001"
-                s = Store("Link", {"filename": "test"}, BLUE)
+                s = fragment("Link")
                 link_product_photo(s, named("key"), named("sku"))
                 photos = [{"album": a, "name": "same-name", "date": date} for a in CATEGORY_ALBUMS.values()]
                 run = PreviewHarness([], {"key": sku.lower(), "sku": sku}, photos,
@@ -440,7 +447,7 @@ class PhotoLinks(unittest.TestCase):
     def test_all_photo_queries_require_album_membership(self):
         for flow in [lambda s: show_linked_photo(s, named("key")),
                      lambda s: link_product_photo(s, named("key"), named("sku"))]:
-            s = Store("Photos", {"filename": "test"}, BLUE)
+            s = fragment("Photos")
             flow(s)
             searches = [a["WFWorkflowActionParameters"] for a in s.actions if action_name(a) == "filter.photos"]
             self.assertTrue(searches)
@@ -450,7 +457,7 @@ class PhotoLinks(unittest.TestCase):
                 self.assertIn("Album", [r["Property"] for r in predicate["WFActionParameterFilterTemplates"]])
 
     def test_preview_has_no_obsolete_quicklook_identifier(self):
-        s = Store("Preview", {"filename": "test"}, BLUE)
+        s = fragment("Preview")
         show_linked_photo(s, named("key"))
         actions = [action_name(a) for a in s.actions]
         self.assertNotIn("quicklook", actions)

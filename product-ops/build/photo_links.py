@@ -56,37 +56,9 @@ def date_match_key(s, date):
 
 
 def read_metadata_file(s, directory, lower, prefix):
-    if s.quick:
-        return quick_lookup.metadata_file(s, directory, lower, prefix)
     # Never Get File on a path that might not exist. On iPhone a missing-path
     # result/blank placeholder passed the old Has Value gate and reached Photos.
-    # Only a positively matched, enumerated file can set this explicit flag.
-    s.add("setvariable", WFVariableName=prefix + "Found", WFInput=attachment(s.literal("no")))
-    s.add("setvariable", WFVariableName=prefix + "FolderFound", WFInput=attachment(s.literal("no")))
-    folders = s.add("file.getfoldercontents", output="Root contents", WFFolder=attachment(s.root), Recursive=False)
-    outer = s.each(folders)
-    folder_name = s.add("properties.files", output="Folder name", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
-    folder_match = s.if_(folder_name, IS, string=directory)
-    s.add("setvariable", WFVariableName=prefix + "Folder", WFInput=attachment(REPEAT_ITEM))
-    s.add("setvariable", WFVariableName=prefix + "FolderFound", WFInput=attachment(s.literal("yes")))
-    s.end_if(folder_match)
-    s.end_each(outer)
-    # Separate loops: a plain Repeat Item in a nested loop still names the outer
-    # item on iPhone. Enumerate files only after the folder loop has finished.
-    folder_exists = s.if_(named(prefix + "FolderFound"), IS, string="yes")
-    files = s.add("file.getfoldercontents", output="Photo link files", WFFolder=attachment(named(prefix + "Folder")), Recursive=False)
-    inner = s.each(files)
-    filename = s.add("properties.files", output="Link filename", WFInput=attachment(REPEAT_ITEM), WFContentItemPropertyName="Name")
-    match = s.add("text.match", output="Matching link filename", text=text(filename),
-                  WFMatchTextPattern=text("^", lower, "(?:\\.json)?$"), WFMatchTextCaseSensitive=True)
-    count = s.add("count", output="Filename matches", Input=attachment(match), WFCountType="Items")
-    file_match = s.if_(count, IS, number=1)
-    s.add("setvariable", WFVariableName=prefix + "File", WFInput=attachment(REPEAT_ITEM))
-    s.add("setvariable", WFVariableName=prefix + "Found", WFInput=attachment(s.literal("yes")))
-    s.end_if(file_match)
-    s.end_each(inner)
-    s.end_if(folder_exists)
-    return named(prefix + "File"), named(prefix + "Found")
+    return quick_lookup.metadata_file(s, directory, lower, prefix)
 
 
 def read_photo_link(s, lower):

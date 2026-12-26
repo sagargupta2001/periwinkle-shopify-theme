@@ -1,9 +1,10 @@
 # Two role shortcuts
 
-**Current source — 26 December 2026:** Client **build 28**, unchanged, and Operator
+**Current source — 26 December 2026:** Client **[build 33](client-build-33.md)**, phone-tested
+but not installed for the client yet, and Operator
 **[build 32](operator-three-actions.md)**, which has three actions and no submenus around them.
 
-| Periwinkle - Client (28) | Periwinkle - Operator (32) |
+| Periwinkle - Client (33) | Periwinkle - Operator (32) |
 |---|---|
 | Register | Find a product |
 | New Product | Browse products |
@@ -12,8 +13,8 @@
 | Print Product Label | |
 
 The roles can have different build numbers: `BUILD` is the Client's and
-`OPERATOR_BUILD` the Operator's. A test stops an Operator change from altering the
-Client by accident. The notes below describe earlier releases.
+`OPERATOR_BUILD` the Operator's. A test stops a change to one
+from altering the other by accident. The notes below describe earlier releases.
 
 **Build 23 material update prepared:** [Fabric / material](build-23.md) requires replacing both Sagar role copies and the client’s separately bound Client copy. Build 22 remains the installed predecessor pending confirmation.
 

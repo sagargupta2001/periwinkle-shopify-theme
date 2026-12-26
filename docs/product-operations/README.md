@@ -1,6 +1,7 @@
 # Product operations
 
-**Current source:** Client build 28 and **[Operator build 32](operator-three-actions.md)**, which has
+**Current source:** **[Client build 33](client-build-33.md)** (faster lookups; phone-tested,
+not installed for the client yet) and **[Operator build 32](operator-three-actions.md)**, which has
 three actions (find, browse, photos) and faster lookups. An agent does the rest of the
 operator's work from a SKU and the change. Find was timed on the phone with build 31.
 

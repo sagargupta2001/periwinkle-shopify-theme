@@ -17,7 +17,7 @@ import sys
 import tempfile
 import uuid
 
-from operations_config import BUILD, CATEGORIES, ROOT_ID, ROOT_NAME, SCHEMA_VERSION, ROOT_CONFIG
+from operations_config import BUILD, CATEGORIES, MINIMUM_BUILD, OPERATOR_BUILD, ROOT_ID, ROOT_NAME, SCHEMA_VERSION, ROOT_CONFIG
 
 PROGRESS = None
 
@@ -141,7 +141,7 @@ def stage(source, target, backup, *, previous=None):
     receipt_dir.mkdir(exist_ok=True)
     (receipt_dir / "legacy-settings.json").write_bytes((backup / "settings.json").read_bytes())
     settings = json.loads((backup / "settings.json").read_text())
-    settings.update(schemaVersion=SCHEMA_VERSION, rootId=ROOT_ID, minimumShortcutBuild=BUILD, mode="staging")
+    settings.update(schemaVersion=SCHEMA_VERSION, rootId=ROOT_ID, minimumShortcutBuild=MINIMUM_BUILD, mode="staging")
     write_json(target / "settings.json", settings)
     starts = json.loads((backup / "sku-start.json").read_text())
     for _, code in CATEGORIES:
@@ -275,7 +275,7 @@ def activate(receipt, phone_tests, client_reference, operator_reference):
     from build import read_folder_reference
     verify(receipt)
     if (phone_tests.get("migrationId") != receipt["id"]
-            or phone_tests.get("clientBuild") != BUILD or phone_tests.get("operatorBuild") != BUILD
+            or phone_tests.get("clientBuild") != BUILD or phone_tests.get("operatorBuild") != OPERATOR_BUILD
             or not all(phone_tests.get(k) is True for k in
                        ("writersStopped", "clientToOperator", "operatorToClient", "oldShortcutsRetired"))):
         raise ValueError("Cutover needs recorded two-account phone tests and old-writer retirement")

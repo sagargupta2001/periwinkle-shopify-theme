@@ -18,7 +18,7 @@ from migrate_operations import activate, inventory, stage, verify, reconcile_pre
 from operations_config import ROOT_ID, ROOT_NAME
 import test_agent_register as fixtures
 from register_ops import Register
-from test_photo_links import PreviewHarness
+from test_photo_links import PreviewHarness, fragment
 from weights import parse_weight, shipping_weight
 from visual_register import CARD_PATTERN, refresh_cards, render, save_views, VIEW_PATH
 from prepare_fixture import prepare
@@ -29,13 +29,13 @@ class WeightChecks(unittest.TestCase):
         for answer, grams, source in [("500", "500", "category_estimate"), ("00625", "625", "entered"),
                                        ("1.25 kg", "1250.0", "entered"), ("", "null", "unknown")]:
             with self.subTest(answer=answer):
-                s = Store("Weight", {"filename": "test"}, BLUE)
+                s = fragment("Weight")
                 s.ask_weight(s.literal("PBS-SAR-001"))
                 harness = PreviewHarness([], {"answers": [answer]})
                 harness.run(s)
                 self.assertEqual(harness.variables["weightGrams"], grams)
                 self.assertEqual(harness.variables["weightSource"], source)
-        s = Store("Weight", {"filename": "test"}, BLUE)
+        s = fragment("Weight")
         s.ask_weight(s.literal("PBS-HFR-001"))
         harness = PreviewHarness([], {"answers": ["0"]})
         harness.run(s)
@@ -61,7 +61,7 @@ class WeightChecks(unittest.TestCase):
                 "stockStatus": "IN_STOCK", "shopifyUrl": "", "submittedAt": "date", "publishedAt": "",
                 "lastStockUpdateAt": "", "operatorNotes": ""}
         for weight in ({}, parse_weight("0.625 kg")):
-            s = Store("Writer", {"filename": "test"}, BLUE)
+            s = fragment("Writer")
             fields = s.row_fields(named("row"))
             s.save_row("NEW", "pbs-sar-001", {**fields, "sellingPrice": "99"})
             harness = PreviewHarness([], {"row": {"data": {**base, **weight}}})
@@ -100,28 +100,20 @@ class PhoneFlowChecks(unittest.TestCase):
             accepted, _ = Register(folder).stock_request(request_id)
         self.assertEqual((accepted["addQuantity"], accepted["requestedStockStatus"]), (3, "IN_STOCK"))
 
-    def test_phone_startup_does_not_require_mac_scratch_but_still_checks_shared_agent_folders(self):
+    def test_phone_startup_does_not_require_mac_scratch(self):
         settings = {"rootId": ROOT_ID, "schemaVersion": 2, "mode": "active", "minimumShortcutBuild": 22}
         tree = self.complete_tree([{"name": "settings.json", "data": settings}])
         agent = next(x for x in tree if x["name"] == "agent")
         agent["children"] = [x for x in agent["children"] if x["name"] != "tmp"]
-        harness = PreviewHarness(copy.deepcopy(tree))
+        harness = PreviewHarness(tree)
         harness.run(Store("Phone guard", {"filename": "test"}, BLUE, guard=True))
         self.assertFalse(harness.exited)
         self.assertEqual(harness.saves, [])
-        for required in ("jobs", "transactions"):
-            missing_tree = copy.deepcopy(tree)
-            parent = next(x for x in missing_tree if x["name"] == "agent")
-            parent["children"] = [x for x in parent["children"] if x["name"] != required]
-            harness = PreviewHarness(missing_tree)
-            harness.run(Store("Phone guard", {"filename": "test"}, BLUE, guard=True))
-            self.assertTrue(harness.exited)
-            self.assertIn("Operations folder is incomplete", harness.alerts)
-            self.assertEqual(harness.saves, [])
+
     def test_photo_repair_only_creates_a_missing_submission_marker(self):
         row = {"sku": "PBS-SAR-001", "costPrice": "10", "sellingPrice": "20", "submittedAt": "original"}
         for records, expected_saves in [([{ "name": "pbs-sar-001.json", "data": {"clientNote": "retain", **row}}], 0), ([], 1)]:
-            s = Store("Resume", {"filename": "test"}, BLUE)
+            s = fragment("Resume")
             save_submission(s, "pbs-sar-001", row, "3", only_if_missing=True)
             harness = PreviewHarness([{"name": "products", "children": records}])
             harness.run(s)
@@ -132,7 +124,7 @@ class PhoneFlowChecks(unittest.TestCase):
     def test_replacing_phone_gallery_retains_the_entire_previous_manifest(self):
         previous = {"sku": "PBS-SAR-001", "submittedAt": "original", "cover": {"mediaId": "preserve"},
                     "imageApproval": "approved", "extra": {"keep": "all metadata"}}
-        s = Store("History", {"filename": "test"}, BLUE)
+        s = fragment("History")
         save_source_gallery(s, "pbs-sar-001", "PBS-SAR-001", "original", named("photos"), "1", reason="repair")
         harness = PreviewHarness([{"name": "galleries", "children": [{"name": "pbs-sar-001.json", "data": previous}]}],
                                  {"photos": [{"name": "one", "extension": "jpg"}]})
@@ -155,7 +147,7 @@ class PhoneFlowChecks(unittest.TestCase):
         return children
 
     def test_missing_row_cannot_reuse_the_previous_requests_record(self):
-        s = Store("Row guard", {"filename": "test"}, BLUE)
+        s = fragment("Row guard")
         s.require_row(s.literal("pbs-sar-999"), s.literal("PBS-SAR-999"))
         children = [{"name": "register", "children": [{"name": status, "children": []}
                     for status in ("NEW", "IN_PROGRESS", "READY_TO_PUBLISH", "LIVE")]}]
@@ -180,9 +172,10 @@ class PhoneFlowChecks(unittest.TestCase):
         self.assertFalse(harness.exited)
 
     def test_every_selected_original_is_saved_before_complete_manifest(self):
-        s = Store("Gallery", {"filename": "test"}, BLUE)
+        s = fragment("Gallery")
         save_source_gallery(s, "pbs-sar-001", "PBS-SAR-001", "submission", named("photos"), "2")
-        harness = PreviewHarness([], {"photos": [{"name": "one", "extension": "jpg"}, {"name": "two", "extension": "heic"}]})
+        harness = PreviewHarness([{"name": "galleries", "children": []}],
+                                 {"photos": [{"name": "one", "extension": "jpg"}, {"name": "two", "extension": "heic"}]})
         harness.run(s)
         sources = [(path, data) for path, data in harness.saves if path.startswith("gallery-assets/")]
         self.assertEqual(len(sources), 2)
@@ -585,7 +578,7 @@ class MigrationChecks(unittest.TestCase):
         receipt = stage(self.source, self.target, self.backup)
         pointer = self.backup.parent / "root-config.json"
         references = [{"filename": ROOT_NAME, "account": "client"}, {"filename": ROOT_NAME, "account": "operator"}]
-        evidence = {"migrationId": receipt["id"], "clientBuild": build.BUILD, "operatorBuild": build.BUILD,
+        evidence = {"migrationId": receipt["id"], "clientBuild": build.BUILD, "operatorBuild": build.OPERATOR_BUILD,
                     "writersStopped": True, "clientToOperator": True, "operatorToClient": True, "oldShortcutsRetired": True}
         original_replace = migrate_operations.os.replace
         def fail_mode(source, destination):

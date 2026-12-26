@@ -53,10 +53,13 @@ written only by the agent helper. Pages (C14) are not needed. See
 [the measurements](operator-three-actions.md#why-lookups-were-slow-and-the-fix). The photo
 then loaded in under 0.2 seconds. C15 was not part of the delay and stays deferred.
 
-- [ ] **Give the Client the same lookups.** Its Register, Update Stock and Fix Product
-  still use the slow ones. It needs a new Client build and a reinstall, so do it after
-  build 32 works on the operator's phone, together with other Client changes. Its hint
-  naming **Operator → Work on Product** should change at the same time.
+- [ ] **Release the Client's faster lookups.** Built as [build 33](client-build-33.md). The
+  operator's phone test passed; the client still has to reinstall.
+- [ ] **New Product lists `products` twice** (about 480 files), for the next number and again
+  for the duplicate check. Reusing the first listing would save one, but it needs care:
+  the check must still see a submission that synced in between.
+- [ ] **Operator, at its next build:** the "Photo not linked yet" message still names Work on
+  Product.
 
 No counters and no other index have been deployed. Database migration
 is outside these three deferred items and needs its own future decision.

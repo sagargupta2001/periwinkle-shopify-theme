@@ -189,7 +189,7 @@ class QuickLookups(unittest.TestCase):
         self.assertEqual(details(run(catalogue(ROWS), FIND, "Saree (SAR)", "Finish", answers=["1"]))["title"], "PBS-SAR-001")
         extra = [folder("photo-links", [{"name": "pbs-min-900.json", "data": {}}]), folder("photo-pending")]
         self.assertEqual(details(run(catalogue(ROWS, extra=extra), FIND, "Saree (SAR)", "Finish", answers=["1"]))["title"], "PBS-SAR-001")
-        unchecked = build.Store("Unchecked", {"filename": "test"}, build.BLUE, quick=True)
+        unchecked = build.Store("Unchecked", {"filename": "test"}, build.BLUE)
         with self.assertRaises(ValueError):
             build.quick_lookup.metadata_file(unchecked, "galleries", named("key"), "gallery")
 

@@ -7,7 +7,7 @@ import unittest
 import build
 from test_build import action_name
 
-CLIENT_28_GRAPH = "35db00203b849d921dcd959fd599ba5031e8f93ec353a3a0b69f19eaaf9a030c"
+RELEASED = {"Client": (33, 4416, "13f7b3440e4dbc7169a783525c3e1ca9bc1db81f3473a9c061192af968d68a6f"), "Operator": (32, 2301, "bd3641dd516e747c528aea2e0e2b196c4b063ba1b43a4663d338bbef19ebfbea")}
 
 
 def normalize(actions, root_uuid):
@@ -64,12 +64,14 @@ class RoleBundles(unittest.TestCase):
                          ["Register", "New Product", "Update Stock", "Fix Product", "Print Product Label"])
         self.assertNotIn("file.delete", [action_name(a) for a in bundle.actions])
 
-    def test_operator_release_leaves_the_installed_client_graph_unchanged(self):
-        """Client stays build 28. If this changes, raise BUILD and release a new Client on purpose."""
-        bundle = build.client_bundle({"filename": "test"})
-        graph = normalize(bundle.actions, bundle.actions[0]["WFWorkflowActionParameters"]["UUID"])
-        digest = hashlib.sha256(json.dumps(graph, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-        self.assertEqual((build.BUILD, len(bundle.actions), digest), (28, 4184, CLIENT_28_GRAPH))
+    def test_released_shortcuts_change_only_with_a_new_build_number(self):
+        """If this fails, raise that role's build number, then update it here and release it on purpose."""
+        for role, maker, number in [("Client", build.client_bundle, build.BUILD), ("Operator", build.operator_bundle, build.OPERATOR_BUILD)]:
+            with self.subTest(role=role):
+                bundle = maker({"filename": "test"})
+                graph = normalize(bundle.actions, bundle.actions[0]["WFWorkflowActionParameters"]["UUID"])
+                digest = hashlib.sha256(json.dumps(graph, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                self.assertEqual((number, len(bundle.actions), digest), RELEASED[role])
 
     def test_operator_offers_exactly_three_top_level_actions(self):
         bundle = build.operator_bundle({"filename": "test"})

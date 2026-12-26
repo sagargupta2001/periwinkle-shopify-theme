@@ -1,4 +1,4 @@
-"""Lookups whose action count does not grow with the catalogue (Operator build 32).
+"""Lookups whose action count does not grow with the catalogue (Operator build 32, Client build 33).
 
 Shortcuts is slow per action, not per file name. The older lookups run several
 actions for every file in a folder; these read all the names of a folder in one
@@ -8,7 +8,6 @@ the same list -> Name -> Combine -> Match steps on iPhone since build 11.
 Listing is also slow, about 10 ms per file, so LIVE products come from a short list
 that the agent helper rewrites whenever it changes the register (refresh_lookup in
 register_ops.py). The selected record itself is always read fresh.
-Stores opt in with quick=True; the Client keeps the older lookups.
 """
 from shortcutlib import HAS_VALUE, IS, IS_NOT, NO_VALUE, attachment, named, text
 
@@ -65,8 +64,13 @@ def open_row(s, lower, status):
     s.end_if(opened)
 
 
-def find_row(s, lower):
-    """Sets rowFile and rowStatus. LIVE products come from the list; others from their folders."""
+def find_row(s, lower, *, will_save=False):
+    """Sets rowFile and rowStatus. LIVE products come from the list; others from their folders.
+
+    will_save: a product missing from the list is looked for in LIVE first, though that is
+    slower. While a publication syncs, a phone can hold the new LIVE row, the old READY row
+    and the old list. Saving to the old row would bring it back.
+    """
     empty = s.add("text.match", output="Empty row", text=text(""), WFMatchTextPattern=r"(?!)", WFMatchTextCaseSensitive=True)
     for variable in ("rowFile", "rowStatus"):
         s.add("setvariable", WFVariableName=variable, WFInput=attachment(empty))
@@ -87,16 +91,19 @@ def find_row(s, lower):
 
     elsewhere = s.if_(named("rowFound"), IS, string="no")
     furthest_first = list(reversed(s.statuses))
-    ready = s.if_(named("lookupReady"), IS, string="yes")
-    search(furthest_first[1:] + furthest_first[:1])  # Not on the LIVE list, so try that long folder last.
-    s.else_(ready)
-    search(furthest_first)
-    s.end_if(ready)
+    if will_save:
+        search(furthest_first)
+    else:
+        ready = s.if_(named("lookupReady"), IS, string="yes")
+        search(furthest_first[1:] + furthest_first[:1])  # Not on the LIVE list, so try that long folder last.
+        s.else_(ready)
+        search(furthest_first)
+        s.end_if(ready)
     s.end_if(elsewhere)
 
 
 def metadata_file(s, directory, lower, prefix):
-    """read_metadata_file() without its two loops. A file is opened only when it is known to exist.
+    """Sets and returns <prefix>File and <prefix>Found. A file is opened only when it is known to exist.
 
     A product is only made ready or published from its photo record, and the list
     names the other photo records, so those open directly. Otherwise the folder is
@@ -137,10 +144,11 @@ def superseded_pattern(labels):
     return r"(?m)^(PBS-[A-Z]{3}-[0-9]{3,}) · (?:" + "|".join(labels) + r")$(?=[\s\S]*^\1 · )"
 
 
-def browse(s, categories, status_labels):
+def browse(s, categories, status_labels, *, live_first=False):
     """Choose a product by status and category; sets rowFile/rowStatus and returns its key.
 
-    status_labels must run from the first status to the furthest one.
+    status_labels must run from the first status to the furthest one. live_first only
+    changes the order shown.
     """
     status_filter = s.pick("Which product status?", ["All statuses"] + list(status_labels.values()))
     category = s.pick("Which category?", ["All categories"] + [f"{label} ({code})" for label, code in categories])
@@ -164,6 +172,10 @@ def browse(s, categories, status_labels):
     current = s.add("text.replace", output="Current products", WFInput=text(*listed),
                     WFReplaceTextFind=superseded_pattern(list(status_labels.values())[:-1]), WFReplaceTextReplace="",
                     WFReplaceTextRegularExpression=True, WFReplaceTextCaseSensitive=True)
+    if live_first:
+        groups = [s.add("text.match", output=label + " products", text=text(current), WFMatchTextPattern="(?m)^PBS-.+ · " + label + "$",
+                        WFMatchTextCaseSensitive=True) for label in reversed(status_labels.values())]
+        current = s.compose(*[part for group in groups for part in (group, "\n")])
 
     s.add("setvariable", WFVariableName="browserCategory", WFInput=attachment(s.literal(ANY_CATEGORY)))
     one_category = s.if_(category, IS_NOT, string="All categories")

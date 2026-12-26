@@ -23,7 +23,7 @@ class ClientRelease(unittest.TestCase):
             readme=(destination/'README.txt').read_text()
             self.assertIn('The shared-folder switch is complete',readme)
             self.assertIn('Replace the installed Client',readme)
-            self.assertIn('using quantity entry or add-stock requests',readme)
+            self.assertIn("WHAT'S NEW — BUILD 33",readme)
             self.assertIn('Initial quantity starts at 1',readme)
             self.assertNotIn('installing alone does not enable them',readme)
 

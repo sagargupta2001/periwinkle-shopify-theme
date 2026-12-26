@@ -6,7 +6,7 @@ import unittest
 from build import BLUE, PURPLE, Store, client_register, operator_bundle, new_product, update_stock
 from operations_config import ROOT_ID
 from drive_galleries import manage_source_gallery, show_drive_gallery
-from test_photo_links import PreviewHarness
+from test_photo_links import PreviewHarness, fragment
 
 
 class PhoneGalleryEditing(unittest.TestCase):
@@ -123,7 +123,7 @@ class PhoneGalleryEditing(unittest.TestCase):
         return node
 
     def run_edit(self, operation, photos=(), selected="Photo 2", confirm="Save photo change", color=PURPLE, hook=None):
-        s = Store("Edit", {"filename": "test"}, color)
+        s = fragment("Edit", color)
         row = {key: str(value) for key, value in self.row.items()}
         manage_source_gallery(s, "pbs-sar-001", row)
         harness = PreviewHarness(copy.deepcopy(self.tree), {"answers": ["wrong photo"], "listChoices": [selected],
@@ -161,7 +161,7 @@ class PhoneGalleryEditing(unittest.TestCase):
         self.assertEqual(current["savedCount"], 2)
         self.assertFalse(any(path.startswith("gallery-assets/") for path, _ in h.saves))
         self.assertEqual(self.file(h, self.sources[1]["path"])["data"], "original photo 2")
-        viewer = Store("View after removal", {"filename": "test"}, BLUE)
+        viewer = fragment("View after removal")
         show_drive_gallery(viewer, "pbs-sar-001", submitted="original")
         h.run(viewer)
         self.assertEqual(h.variables["galleryPhotoCount"], 2)
@@ -189,7 +189,7 @@ class PhoneGalleryEditing(unittest.TestCase):
                 self.assertNotIn("approval", current)
                 self.assertEqual(current["savedCount"], 4)
                 self.assertEqual(self.file(h, "gallery-assets/pbs-sar-001/old/hero.png")["data"], "old generated hero")
-                viewer = Store("View retained cover", {"filename": "test"}, color)
+                viewer = fragment("View retained cover", color)
                 show_drive_gallery(viewer, "pbs-sar-001", submitted="original")
                 before = len(h.previews)
                 h.run(viewer)
@@ -233,7 +233,7 @@ class PhoneGalleryEditing(unittest.TestCase):
 
     def test_view_exposes_current_count_and_pending_cover_without_extra_alert(self):
         self.fixture(cover=False)
-        s = Store("View", {"filename": "test"}, BLUE)
+        s = fragment("View")
         show_drive_gallery(s, "pbs-sar-001", submitted="original")
         h = PreviewHarness(copy.deepcopy(self.tree)); h.run(s)
         self.assertEqual(h.variables["galleryPhotoCount"], 3)
