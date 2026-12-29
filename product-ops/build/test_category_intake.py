@@ -53,11 +53,11 @@ class CategoryIntake(unittest.TestCase):
             if NEW_PRODUCT_CATEGORIES[code] != 'enabled':
                 continue
             with self.subTest(code=code):
-                answers = ['1','100','200','500','Cotton'] + (['2'] if code == 'SKZ' else [])
+                answers = ['1'] + (['Red'] if code == 'ACC' else []) + ['100','200','500','Cotton'] + (['2'] if code == 'SKZ' else [])
                 h = PreviewHarness(self.tree(NEW_PRODUCT_CATEGORIES),
                     {'answers':answers,
                      'photoSelections':[[{'name':'one','extension':'jpeg'}]]},
-                    menu_choices=[f'{label} ({code})','Save this product and gallery','Finish for now'])
+                    menu_choices=[f'{label} ({code})'] + (['New item'] if code == 'ACC' else []) + ['Save this product and gallery','Finish for now'])
                 h.run(build.new_product({'filename':'test'}))
                 path=f'register/NEW/pbs-{code.lower()}-001.json'
                 saved=json.loads(next(value for target,value in h.saves if target == path))

@@ -3,8 +3,8 @@ import json
 import os
 from pathlib import Path
 
-BUILD = 33  # Client
-OPERATOR_BUILD = 32  # Operator and the agent helpers; released separately from the Client
+BUILD = 34  # Client
+OPERATOR_BUILD = 35  # Operator and the agent helpers; released separately from the Client
 MINIMUM_BUILD = min(BUILD, OPERATOR_BUILD)  # New folders accept both current releases
 SCHEMA_VERSION = 2
 ROOT_ID = "periwinkle-operations-v2"
@@ -13,7 +13,11 @@ LEGACY_ROOT = "~/Library/Mobile Documents/com~apple~CloudDocs/Periwinkle Product
 ROOT_CONFIG = Path(__file__).resolve().parents[1] / "local/operations-root.json"
 CATEGORIES = [("Saree", "SAR"), ("Salwar Kameez", "SKZ"), ("Miniature", "MIN"),
               ("Readymades", "RED"), ("Dupatta", "DUP"), ("Home Decor", "HOM"),
-              ("Home Furnishing", "HFR"), ("Jewellery", "JEW")]
+              ("Home Furnishing", "HFR"), ("Jewellery", "JEW"), ("Accessory", "ACC")]
+COLOUR_CATEGORIES = {"ACC"}  # One SKU per colour, listed together as one product
+# Plain words only: the colour is written into JSON and becomes a Shopify option value.
+COLOUR_RULE = r"^[A-Za-z][A-Za-z \&\-]{0,39}$"
+GROUP_RULE = r"^PBS-[A-Z]{3}-[0-9]{3,}-[0-9]{14}$"  # The item's first SKU and when it was saved
 WEIGHT_DEFAULTS = {"SAR": 500, "SKZ": 750, "MIN": 250, "DUP": 250, "JEW": 100}
 NEW_PRODUCT_CATEGORIES = {code: ("paused" if code in {"SAR", "MIN", "RED"} else "enabled")
                           for _, code in CATEGORIES}

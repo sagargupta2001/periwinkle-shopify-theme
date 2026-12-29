@@ -20,6 +20,7 @@ The client sent this list on 4 November 2026.
 | HOM | Home Decor | New code, with no existing products |
 | HFR | Home Furnishing | Build 22: household textiles (bedding, cushion covers, table linen, curtains and rugs). Starts at 001 when none exist; keeps the usual editable suggestion. Separate from HOM decorative objects. |
 | JEW | Jewellery | 9 existing products use it. Where numbering continues from is to confirm, before first use. |
+| ACC | Accessory | Pouches and other accessories, from build 34. Starts at 001. One SKU per colour; see [accessories and colours](product-operations/accessory-colours.md). Added after the client's list. |
 
 ## Codes not on the client's list
 
@@ -31,7 +32,7 @@ products that already carry them is still to confirm with the client.
 | EPJ | 32 jewellery products | JEW |
 | CMS | 10 home decor products | HOM |
 | GIFT | No products | None. Gift-worthiness is the `gift` tag (decision 1). |
-| BAG | No products. It was only proposed in the SKU audit. | Ask when bags need a code. |
+| BAG | No products. It was only proposed in the SKU audit. | ACC. Confirm with the client before using it for larger bags. |
 
 Retired codes: **USS** and **SKR**, both replaced by SKZ. "SKU" was also used
 on some products as if it were a code. It was never a real code, and those

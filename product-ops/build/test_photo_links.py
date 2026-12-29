@@ -274,7 +274,7 @@ class PhotoLinks(unittest.TestCase):
         self.assertNotIn("filter.photos", [action_name(a) for a in actions])
 
     def test_intake_automatically_saves_first_photo_reference_for_every_category(self):
-        self.assertEqual(set(CATEGORY_ALBUMS), {code for _, code in CATEGORIES})
+        self.assertEqual(set(CATEGORY_ALBUMS), {code for _, code in CATEGORIES} - {"ACC"})  # Accessories never used albums.
         for code, album in CATEGORY_ALBUMS.items():
             with self.subTest(category=code):
                 s = fragment("Intake")

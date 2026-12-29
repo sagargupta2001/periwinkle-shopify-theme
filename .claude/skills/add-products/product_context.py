@@ -30,6 +30,8 @@ def queue_context(register, details=False):
     for snapshot in queue["products"]:
         row, job = snapshot["row"], snapshot["job"] or {}
         item = {"sku": row["sku"], "status": row["productStatus"], "stage": job.get("stage")}
+        if "colourGroup" in row:
+            item.update(colour=row["colour"], otherColours=[f"{o['sku']} {o['colour']} {o['status']}" for o in snapshot["otherColours"]])
         if job.get("stage") == "blocked":
             blocked.append({**item, "reason": job.get("lastError", "")})
         else:
@@ -52,6 +54,8 @@ def current_context(register, sku, processing=None):
     folder = workdir(row, processing)
     result = {"row": row, "rowSha256": snapshot["sha256"], "shippingWeight": snapshot["shippingWeight"],
               "workdir": str(folder), "job": job}
+    if "otherColours" in snapshot:
+        result["otherColours"] = snapshot["otherColours"]
     # Do not hydrate irrelevant originals for a known identity block or manual hold.
     if job.get("stage") == "blocked" or job.get("manualHold"):
         return {**result, "nextAction": "blocked; explicit resolution required"}

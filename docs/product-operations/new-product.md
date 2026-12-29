@@ -1,5 +1,8 @@
 # Periwinkle – New Product
 
+**Build 34, in testing:** the new Accessory category also asks for a colour, and can add another
+colour of an existing item. See [accessories and colours](accessory-colours.md).
+
 **Build 24:** [Shared category controls](build-24.md) gate new submissions before
 numbering or saving. SAR/MIN/RED are configured paused; SKZ/DUP/HOM/HFR/JEW are
 enabled. One initial replacement is required; later settings changes need no

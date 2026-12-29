@@ -7,7 +7,7 @@ import unittest
 import build
 from test_build import action_name
 
-RELEASED = {"Client": (33, 4416, "13f7b3440e4dbc7169a783525c3e1ca9bc1db81f3473a9c061192af968d68a6f"), "Operator": (32, 2301, "bd3641dd516e747c528aea2e0e2b196c4b063ba1b43a4663d338bbef19ebfbea")}
+RELEASED = {"Client": (34, 5112, "73bce4e77305fb0fb822864a40879b423db5573302032b004775ab71309b9a66"), "Operator": (35, 2333, "4139b8817e1bbbf00ad61ec62a7bfaad04c05ec202ba96fcab4a261466a27c80")}
 
 
 def normalize(actions, root_uuid):

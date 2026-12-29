@@ -19,10 +19,10 @@ from zoneinfo import ZoneInfo
 
 from read_register import DEFAULT_ROOT, STATUSES, read_register
 from weights import parse_weight, shipping_weight
-from operations_config import OPERATOR_BUILD, ROOT_ID, SCHEMA_VERSION
+from operations_config import CATEGORIES, COLOUR_RULE, GROUP_RULE, OPERATOR_BUILD, ROOT_ID, SCHEMA_VERSION
 from listing_material import listing_material
 
-SKU = re.compile(r"PBS-(?:SAR|SKZ|MIN|RED|DUP|HOM|HFR|JEW)-[0-9]{3,}")
+SKU = re.compile(r"PBS-(?:" + "|".join(code for _, code in CATEGORIES) + r")-[0-9]{3,}")
 PATCH_KEYS = {"stage", "productId", "variantId", "inventoryItemId", "handle", "imageFileIds",
               "imageHashes", "inventoryIdempotencyKey", "inventoryInitialized", "lastError", "manualHold", "sourceGalleryRevision"}
 STAGES = {"awaiting_photo", "photo_received", "images_prepared", "draft_created",
@@ -34,6 +34,8 @@ ROW_FIELDS = {"sku", "costPrice", "sellingPrice", "productStatus", "stockStatus"
 CORRECTIONS = {"correct-price": ({"costPrice", "sellingPrice"}, "PRICE_CORRECTED"),
                "correct-weight": ({"weightGrams", "weightBasis", "weightSource"}, "WEIGHT_CORRECTED"),
                "correct-material": ({"material"}, "MATERIAL_CORRECTED"),
+               "correct-colour": ({"colour"}, "COLOUR_CORRECTED"),
+               "group-colours": ({"colourGroup"}, "COLOUR_GROUP_CORRECTED"),
                "complete-stock": ({"stockStatus", "lastStockUpdateAt"}, "STOCK_REQUEST_COMPLETED")}
 LOOKUP_PATH = "views/lookup.json"
 RECORD_NAME = re.compile(r"pbs-[a-z]{3}-[0-9]{3,}\.json")
@@ -144,6 +146,14 @@ def canonical_url(value):
             or not re.fullmatch(r"/products/[a-z0-9]+(?:-[a-z0-9]+)*/?", parsed.path)):
         raise RegisterError("Use a canonical Periwinkle /products/<handle> HTTPS URL")
     return "https://periwinklebysherry.com" + parsed.path.rstrip("/")
+
+
+def valid_colour(value):
+    return isinstance(value, str) and value == value.strip() and re.fullmatch(COLOUR_RULE, value) is not None
+
+
+def same_colour(first, second):
+    return " ".join(first.split()).casefold() == " ".join(second.split()).casefold()
 
 
 class Register:
@@ -282,6 +292,10 @@ class Register:
                 job = candidate
         result = {"row": row, "sha256": digest(raw), "path": relative, "job": job,
                   "shippingWeight": shipping_weight(row)}
+        if "colour" in row or "colourGroup" in row:
+            if not valid_colour(row.get("colour")) or not re.fullmatch(GROUP_RULE, str(row.get("colourGroup", ""))):
+                raise RegisterError("This record's colour or colour group is damaged")
+            result["otherColours"] = self.other_colours(row)
         gallery_path = self.path(f"galleries/{key}.json")
         if gallery_path.exists():
             gallery = self.json(f"galleries/{key}.json")
@@ -292,6 +306,51 @@ class Register:
                                  "state": gallery.get("state"), "verification": gallery.get("verification"),
                                  "imageApproval": gallery.get("imageApproval"), "cover": gallery.get("cover")}
         return result
+
+    def other_colours(self, row):
+        """The other SKUs of this item, each with its own status and Shopify IDs."""
+        category, found = row["sku"].split("-")[1].lower(), {}
+        for status in STATUSES:  # The furthest status wins, as everywhere else.
+            for path in self.path("register/" + status).glob(f"pbs-{category}-*.json"):
+                other = self.json(str(path.relative_to(self.root)))
+                if (RECORD_NAME.fullmatch(path.name) and other.get("colourGroup") == row["colourGroup"]
+                        and other.get("sku") != row["sku"]):
+                    found[other["sku"]] = {"sku": other["sku"], "colour": other.get("colour", ""), "status": status,
+                                           "submittedAt": other.get("submittedAt")}
+        for sku, other in found.items():
+            job_path = f"agent/jobs/{sku.lower()}.json"
+            job = self.json(job_path) if self.path(job_path).exists() else {}
+            if job.get("submittedAt") != other.pop("submittedAt"):
+                job = {}
+            other.update(productId=job.get("productId"), variantId=job.get("variantId"), handle=job.get("handle"))
+        return [found[sku] for sku in sorted(found)]
+
+    def colour_receipt(self, row, job, receipt):
+        """Check one colour of a listing: its own option value and photo, and that no other colour was lost."""
+        others = {other["sku"]: other for other in self.other_colours(row) if other["productId"] == job.get("productId")}
+        variants = receipt.get("variants")
+        if (not isinstance(variants, list) or not variants
+                or any(not isinstance(v, dict) or not isinstance(v.get("sku"), str) or not isinstance(v.get("colour"), str) for v in variants)):
+            raise RegisterError("Read every variant's id, sku and colour from Shopify for an item sold by colour")
+        by_sku = {v["sku"]: v for v in variants}
+        if len(by_sku) != len(variants) or set(by_sku) != {row["sku"], *others}:
+            raise RegisterError("Shopify variants do not match the colours recorded for this item: "
+                                + ", ".join(sorted({row["sku"], *others} ^ set(by_sku))))
+        if not job.get("variantId") or by_sku[row["sku"]].get("variantId") != job["variantId"]:
+            raise RegisterError("Checkpoint this colour's own Shopify variant ID first")
+        if any(by_sku[sku].get("variantId") != other["variantId"] for sku, other in others.items()):
+            raise RegisterError("Another colour's Shopify variant ID differs from its record")
+        if len(variants) == 1:  # One colour so far: an ordinary product without a picker.
+            if receipt.get("singleDefaultVariant") is not True:
+                raise RegisterError("An item in one colour uses the single default variant")
+            return
+        if receipt.get("singleDefaultVariant") is not False or receipt.get("optionNames") != ["Colour"]:
+            raise RegisterError("An item in several colours needs exactly one option, named Colour")
+        if any(not same_colour(by_sku[sku]["colour"], colour) for sku, colour in
+               [(row["sku"], row["colour"]), *((sku, other["colour"]) for sku, other in others.items())]):
+            raise RegisterError("A Shopify colour differs from the Register")
+        if type(receipt.get("mediaCount")) is not int or receipt["mediaCount"] < 2 * len(variants):
+            raise RegisterError("Each colour needs its own hero and supporting image")
 
     def queue(self):
         register = read_register(str(self.root))
@@ -307,6 +366,9 @@ class Register:
                     continue
                 if row["status"] == "NEW" or (snapshot["job"] and row["status"] in {"IN_PROGRESS", "READY_TO_PUBLISH"}):
                     products.append(snapshot)
+                for other in snapshot.get("otherColours", []):
+                    if row["sku"] < other["sku"] and same_colour(row["colour"], other["colour"]):
+                        problems.append(f"{row['sku']} and {other['sku']} are the same item in the same colour ({row['colour']}); ask the client")
             except (RegisterError, OSError, ValueError) as error:
                 problems.append(f"{row.get('sku')}: {error}")
         products.sort(key=lambda item: (item["row"]["submittedAt"], item["row"]["sku"]))
@@ -351,6 +413,13 @@ class Register:
                         or not self.path(path).is_file() or not asset.get("sha256")
                         or digest(self.path(path).read_bytes()) != asset["sha256"]):
                     raise RegisterError("Gallery asset bytes need verification before publication")
+        coloured = "colourGroup" in row
+        if coloured:
+            self.colour_receipt(row, job, receipt)
+        # With several colours, the first one is featured and each colour shows its own hero.
+        hero = "variantMediaId" if coloured and len(receipt["variants"]) > 1 else "featuredMediaId"
+        if hero == "variantMediaId" and not (receipt.get("featuredMediaId") and receipt.get("variantMediaId")):
+            raise RegisterError("Read the product's featured media and this colour's own media")
         if "gallery" in current:
             gallery = current["gallery"]
             cover = gallery.get("cover") or {}
@@ -360,11 +429,11 @@ class Register:
                     or gallery.get("imageApproval") != "approved"
                     or gallery.get("approval", {}).get("scope") == "existing_shopify_cover"
                     or job.get("sourceGalleryRevision") != gallery.get("sourceRevision")
-                    or not cover.get("mediaId") or receipt.get("featuredMediaId") != cover["mediaId"]):
+                    or not cover.get("mediaId") or receipt.get(hero) != cover["mediaId"]):
                 raise RegisterError("Current Drive gallery needs approval and verified Shopify featured media")
         weight = current["shippingWeight"]
-        if row["sku"].split("-")[1] in {"HOM", "HFR"} and weight["weightGrams"] is None:
-            raise RegisterError("An individual Home Decor/Home Furnishing weight is required before publication")
+        if row["sku"].split("-")[1] in {"HOM", "HFR", "ACC"} and weight["weightGrams"] is None:
+            raise RegisterError("An individual Home Decor/Home Furnishing/Accessory weight is required before publication")
         if row.get("weightGrams") not in (None, ""):
             if (receipt.get("weightUnit") != "GRAMS"
                     or money(receipt.get("weightGrams", "0")) != Decimal(str(weight["weightGrams"]))):
@@ -384,7 +453,7 @@ class Register:
                     or type(receipt["mediaCount"]) is not int or receipt["mediaCount"] < 2
                     or receipt["inventoryPolicy"] != "DENY" or receipt["taxable"] is not False
                     or receipt["vendor"] != "Periwinkle By Sherry"
-                    or any(receipt[key] is not True for key in ["singleDefaultVariant", "tracked",
+                    or any(receipt[key] is not True for key in [*([] if coloured else ["singleDefaultVariant"]), "tracked",
                            "requiresShipping", "categorySet", "collectionsVerified", "contentVerified"])):
                 raise ValueError()
         except (KeyError, TypeError, ValueError, RegisterError):
@@ -472,7 +541,12 @@ class Register:
                 raise RegisterError("Unsupported transition or product not owned by this agent workflow")
             note = receipt["reason"] if action == "hold" else reason if action == "move-back" else ""
             event = self.event(timestamp, row["sku"], event_type, previous, new, transaction_id, note)
-            return self.commit(action, snapshot, expected, after, job, event, transaction_id, receipt)
+            result = self.commit(action, snapshot, expected, after, job, event, transaction_id, receipt)
+            if action == "hold" and "otherColours" in snapshot:
+                # A draft hides the whole page, so these colours need their own hold too.
+                result["otherColoursStillLive"] = [o["sku"] for o in snapshot["otherColours"]
+                                                   if o["status"] == "LIVE" and o["productId"] == job["productId"]]
+            return result
 
     def event(self, timestamp, sku, event_type, previous, new, transaction_id, note=""):
         return {"timestamp": timestamp, "sku": sku, "eventType": event_type, "previousValue": previous, "newValue": new,
@@ -492,11 +566,11 @@ class Register:
         return self.finish(intent, receipt)
 
     def correct(self, action, sku, expected, values, *, reason=""):
-        """Correct prices, item weight or material at any status, listed or not.
+        """Correct prices, item weight, material or colour at any status, listed or not.
 
         The Register is corrected first; the result says whether Shopify now differs.
         """
-        if action not in {"correct-price", "correct-weight", "correct-material"} or set(values) != CORRECTIONS[action][0]:
+        if action not in {"correct-price", "correct-weight", "correct-material", "correct-colour", "group-colours"} or set(values) != CORRECTIONS[action][0]:
             raise RegisterError("Unsupported correction")
         self.refuse_fixture()
         with self.lock():
@@ -508,13 +582,29 @@ class Register:
             listed = bool(row["shopifyUrl"] or (job or {}).get("productId"))
             if all(row.get(key, "") == value for key, value in values.items()):
                 return {"changed": False, "row": row, "shopifyUpdateNeeded": False}
+            if action in {"correct-colour", "group-colours"}:
+                self.check_colour_change(action, row, job, values)
             transaction_id = str(uuid.uuid4())
             describe = {"correct-price": lambda r: f"cost {r['costPrice']} selling {r['sellingPrice']}",
                         "correct-weight": lambda r: "null" if r.get("weightGrams") in (None, "") else str(r["weightGrams"]),
-                        "correct-material": lambda r: r.get("material", "")}[action]
+                        "correct-material": lambda r: r.get("material", ""),
+                        "correct-colour": lambda r: r["colour"],
+                        "group-colours": lambda r: r["colourGroup"]}[action]
             after = {**row, **values}
             event = self.event(now(), row["sku"], CORRECTIONS[action][1], describe(row), describe(after), transaction_id, reason)
             return {**self.commit(action, snapshot, expected, after, job, event, transaction_id), "shopifyUpdateNeeded": listed}
+
+    def check_colour_change(self, action, row, job, values):
+        after = {**row, **values}
+        if "colourGroup" not in row:
+            raise RegisterError("Only items saved with a colour can be corrected or grouped by colour")
+        if not valid_colour(after["colour"]) or not re.fullmatch(GROUP_RULE, after["colourGroup"]):
+            raise RegisterError("Use a plain colour name in English letters, up to 40 characters")
+        if action == "group-colours" and (row["shopifyUrl"] or (job or {}).get("productId")):
+            raise RegisterError("This SKU already has a Shopify listing; moving it to another item needs a manual plan")
+        for other in self.other_colours(after):
+            if same_colour(other["colour"], after["colour"]):
+                raise RegisterError(f"{other['sku']} is already this item in {other['colour']}")
 
     def archive_leftover(self, sku):
         """Clear an old copy of a row that came back in its previous status folder.
@@ -630,6 +720,7 @@ class Register:
                     or (job or {}).get("productId", receipt["productId"]) != receipt["productId"]
                     or receipt["tracked"] is not True or type(quantity) is not int
                     or (quantity != 0 if request["requestedStockStatus"] == "OUT_OF_STOCK" else quantity < 1)
+                    or ("colourGroup" in row and (not (job or {}).get("variantId") or receipt["variantId"] != job["variantId"]))
                     or (add is not None and (type(receipt["quantityBefore"]) is not int
                                              or quantity != receipt["quantityBefore"] + add))):
                 raise ValueError()
@@ -909,6 +1000,12 @@ class Register:
                     and snapshot["job"]["productId"] != patch["productId"]):
                 raise RegisterError("Shopify product identity cannot change on retry")
             job = {**snapshot["job"], **patch, "updatedAt": now()}
+            # One item is one Shopify product, and each colour is a different variant of it.
+            for other in snapshot.get("otherColours", []):
+                if "productId" in patch and other["productId"] and other["productId"] != job["productId"]:
+                    raise RegisterError(f"{other['sku']}, another colour of this item, belongs to a different Shopify product")
+                if "variantId" in patch and other["variantId"] == job["variantId"]:
+                    raise RegisterError(f"This Shopify variant already belongs to {other['sku']}")
             self.atomic(f"agent/jobs/{self.key(sku)}.json", encoded(job))
             return job
 
@@ -922,6 +1019,17 @@ def correction_values(parser, register, args):
         if len(material) > 4000:
             raise RegisterError("Keep the material under 4000 characters")
         return {"material": material}
+    if args.action == "correct-colour":
+        if not args.colour:
+            parser.error("--colour is required")
+        return {"colour": " ".join(args.colour.split())}
+    if args.action == "group-colours":
+        if not args.same_item_as:
+            parser.error("--same-item-as is required")
+        other = register.snapshot(args.same_item_as)["row"]
+        if "colourGroup" not in other or other["sku"].split("-")[1] != args.sku.upper().split("-")[1]:
+            raise RegisterError("Choose another SKU in the same category that was saved with a colour")
+        return {"colourGroup": other["colourGroup"]}
     if args.action == "correct-weight":
         if not (args.weight or "").strip():
             parser.error("--weight is required; use 'unknown' to clear it")
@@ -940,7 +1048,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=DEFAULT_ROOT)
     parser.add_argument("action", choices=["queue", "snapshot", "start", "ready", "publish", "hold", "checkpoint", "recover", "retire-duplicate", "move-back", "archive-leftover",
-                                           "correct-price", "correct-weight", "correct-material", "stock-queue", "complete-stock", "reject-stock",
+                                           "correct-price", "correct-weight", "correct-material", "correct-colour", "group-colours", "stock-queue", "complete-stock", "reject-stock",
                                            "refresh-lookup"])
     parser.add_argument("--sku")
     parser.add_argument("--expected-sha256")
@@ -954,6 +1062,8 @@ def main():
     parser.add_argument("--allow-below-cost", action="store_true", help="only when the user confirmed selling at or below cost")
     parser.add_argument("--weight", help="item only, such as 500, 500g or 0.5kg; 'unknown' clears it")
     parser.add_argument("--material", help="client wording; an empty string clears it")
+    parser.add_argument("--colour", help="plain colour name, such as Red or Navy Blue")
+    parser.add_argument("--same-item-as", help="another SKU of the same item; joins its colour group")
     parser.add_argument("--request-id")
     parser.add_argument("--reason", default="")
     args = parser.parse_args()
@@ -978,7 +1088,7 @@ def main():
                       else register.reject_stock(args.request_id, args.reason))
         elif not args.sku:
             parser.error("--sku is required")
-        elif args.action.startswith("correct-"):
+        elif args.action.startswith("correct-") or args.action == "group-colours":
             result = register.correct(args.action, args.sku, args.expected_sha256, correction_values(parser, register, args),
                                       reason=args.reason)
         elif args.action == "archive-leftover":
