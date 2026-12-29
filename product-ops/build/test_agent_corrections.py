@@ -440,7 +440,7 @@ class StockRequests(AgentCase):
 
 class Builds(unittest.TestCase):
     def test_agent_writes_the_operator_build_while_client_releases_keep_theirs(self):
-        self.assertEqual((BUILD, OPERATOR_BUILD), (33, 32))
+        self.assertEqual((BUILD, OPERATOR_BUILD), (34, 35))
 
 
 if __name__ == "__main__":

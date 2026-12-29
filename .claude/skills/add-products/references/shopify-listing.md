@@ -59,7 +59,8 @@ their actual content before recovering ownership. Ambiguity blocks the SKU.
   Leave SEO title empty so Shopify uses the product title. Derive the handle
   from the final title and inspect Shopify's actual returned handle.
 - Vendor: Periwinkle By Sherry.
-- One Default Title variant, no one-value colour/fabric options.
+- One Default Title variant, no one-value colour/fabric options. An accessory in several
+  colours is the exception: follow [colours](colours.md).
 
 Resolve category/collections against the current store. Existing baseline:
 
@@ -71,6 +72,7 @@ Resolve category/collections against the current store. Existing baseline:
 | MIN | Miniature / hg-3 | periwinkle-miniatures |
 | HOM | Actual visible object; discover taxonomy | periwinkle-ceramics for ceramics; verify other objects |
 | JEW | Earrings/necklace/ring; aa-6-6 for earrings, discover others | periwinkle-jewellery-india-hasn-t-seen-yet |
+| ACC | Actual visible object, such as a pouch; discover taxonomy | accessories-bags (hidden from menus; decision 6) |
 | RED | Actual identifiable ready-made garment; discover taxonomy | Resolve existing appropriate collection |
 
 Validate the baseline against live store/taxonomy data; IDs use the
@@ -116,6 +118,7 @@ Use the merchant's shipping defaults and per-item overrides, supplied 29 Novembe
 | JEW — Jewellery | 100 g |
 | HOM — Home Decor | Per-item value required; do not use a category average |
 | HFR — Home Furnishing | Household textiles; individual weight required, no fixed average |
+| ACC — Accessories | Individual weight required, no fixed average |
 
 Write these with measurement.weight.value in grams and unit GRAMS. The category
 defaults are shipping averages, not measured product dimensions or customer-facing

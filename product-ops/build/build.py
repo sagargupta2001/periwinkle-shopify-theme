@@ -23,6 +23,7 @@ from shortcutlib import GREATER, HAS_VALUE, IS, IS_NOT, NO_VALUE, REPEAT_ITEM, S
 from label_printing import add_label_handoff
 from photo_links import capture_album_snapshot, capture_intake_photo, link_product_photo, read_metadata_file, resolve_photo_reference, save_intake_photo_link, show_linked_photo as show_legacy_photo
 from operations_config import BUILD, CATEGORIES, OPERATOR_BUILD, ROOT_ID, ROOT_NAME, SCHEMA_VERSION, WEIGHT_DEFAULTS
+import colours
 import quick_lookup
 from drive_galleries import manage_source_gallery, save_source_gallery, save_submission, show_drive_gallery
 
@@ -41,7 +42,7 @@ PURPLE, BLUE = 2071128575, 946986751  # client shortcuts, operator shortcuts
 STATUS_LABELS = {"NEW": "New", "IN_PROGRESS": "In progress", "READY_TO_PUBLISH": "Ready to publish", "LIVE": "Live"}
 BUILD_FIXTURE = False
 TIMED = False  # True adds "Copy speed check" to the Operator, for timing a lookup on a real iPhone
-TEST_REVISION = 5
+TEST_REVISION = 6
 
 
 class Store(Shortcut):
@@ -217,7 +218,8 @@ class Store(Shortcut):
     def row_fields(self, file_var):
         dictionary = self.add("detect.dictionary", output="Record", WFInput=attachment(file_var))
         keys = ["sku", "costPrice", "sellingPrice", "productStatus", "stockStatus", "shopifyUrl", "submittedAt",
-                "publishedAt", "lastStockUpdateAt", "operatorNotes", "weightGrams", "weightBasis", "weightSource", "material", "initialQuantity"]
+                "publishedAt", "lastStockUpdateAt", "operatorNotes", "weightGrams", "weightBasis", "weightSource", "material", "initialQuantity",
+                "colour", "colourGroup"]
         row = {key: self.field(dictionary, key) for key in keys}
         # Null/missing legacy values become the literal JSON null, never zero.
         grams = self.compose(row["weightGrams"])
@@ -237,6 +239,25 @@ class Store(Shortcut):
         self.end_if(present)
         return self.compose(named("initialQuantityJson"))
 
+    def colour_json(self, row):
+        """Only items sold by colour have these fields; other records stay as they were."""
+        colour = self.compose(row.get("colour", ""))
+        self.add("setvariable", WFVariableName="colourJson", WFInput=attachment(self.literal("")))
+        present = self.if_(colour, IS_NOT, string="")
+        fields = self.compose(',"colour":"', colour, '","colourGroup":"', row.get("colourGroup", ""), '"')
+        self.add("setvariable", WFVariableName="colourJson", WFInput=attachment(fields))
+        self.end_if(present)
+        return self.compose(named("colourJson"))
+
+    def colour_line(self, row):
+        """"Colour: Red" on its own line, or nothing for products without a colour."""
+        colour = self.compose(row.get("colour", ""))
+        self.add("setvariable", WFVariableName="colourLine", WFInput=attachment(self.literal("")))
+        present = self.if_(colour, IS_NOT, string="")
+        self.add("setvariable", WFVariableName="colourLine", WFInput=attachment(self.compose("\nColour: ", colour)))
+        self.end_if(present)
+        return self.compose(named("colourLine"))
+
     def save_row(self, status_folder, lower, row):
         """row maps field names to a variable or literal string."""
         content = self.compose(
@@ -247,7 +268,7 @@ class Store(Shortcut):
             '","operatorNotes":"', row["operatorNotes"], '","weightGrams":', row.get("weightGrams", "null"),
             ',"weightBasis":"', row.get("weightBasis", ""), '","weightSource":"', row.get("weightSource", "unknown"),
             '","material":"', self.json_string_content(row.get("material", "")), '"',
-            self.initial_quantity_json(row), '}', output="Row")
+            self.initial_quantity_json(row), self.colour_json(row), '}', output="Row")
         self.save(content, "register/", status_folder, "/", lower, ".json")
 
     def log(self, time_id, iso, lower, slug, sku, event, previous, new, source, notes=""):
@@ -439,6 +460,7 @@ class Store(Shortcut):
         """Category menu, then the next free number filled in, which can be changed."""
         code, lower = self.ask_category()
         self.require_new_product_category(code)
+        colours.choose_item(self, code, lower)
         suggested = self.next_number(code, lower)
         # Text, because iPhone's number keypad doesn't show a default answer.
         answer = self.ask(text(code, " number"), default=text(suggested))
@@ -562,10 +584,9 @@ def new_product(folder):
     s.stop()
     s.end_if(orphan)
     s.check_folders()
-    cost = s.ask_price(text(sku, " cost price in ₹"))
-    selling = s.ask_price(text(sku, " selling price in ₹"))
-    weight = s.ask_weight(sku)
-    material = s.ask_material(sku)
+    colours.ask_new_colour(s, sku)
+    cost, selling, material, weight = colours.ask_details(s, sku)
+    colour = {"colour": s.compose(named("productColour"))}
     quantity = s.ask_quantity(text(sku, " initial quantity of identical pieces"))
     photos = s.add("selectphoto", output="Photos", WFSelectMultiplePhotos=True)
     count = s.add("count", output="Photo count", Input=attachment(photos), WFCountType="Items")
@@ -574,7 +595,7 @@ def new_product(folder):
     s.stop()
     s.end_if(check)
     s.add("previewdocument", WFInput=attachment(photos))
-    confirmation = s.pick(text("SKU: ", sku, "\nCost: ₹", cost, "\nSelling: ₹", selling,
+    confirmation = s.pick(text("SKU: ", sku, s.colour_line(colour), colours.sibling_line(s), "\nCost: ₹", cost, "\nSelling: ₹", selling,
                           "\nWeight: ", s.weight_summary(weight),
                           "\nFabric / material: ", s.material_summary({"material": material}),
                           "\nInitial quantity: ", quantity,
@@ -586,14 +607,14 @@ def new_product(folder):
     iso, time_id = s.stamps()
     row = {"sku": sku, "costPrice": cost, "sellingPrice": selling, "productStatus": "NEW", "stockStatus": "IN_STOCK",
            "shopifyUrl": "", "submittedAt": iso, "publishedAt": "", "lastStockUpdateAt": "", "operatorNotes": "",
-           "material": material, "initialQuantity": quantity, **weight}
+           "material": material, "initialQuantity": quantity, **weight, **colour, "colourGroup": colours.group_for(s, sku, time_id)}
     # Current row first. An interrupted asset copy remains recoverable in Fix Product.
     s.save_row("NEW", lower, row)
     s.log(time_id, iso, lower, "submitted", sku, "PRODUCT_SUBMITTED", "", "NEW", "client",
           s.compose("weightGrams=", weight["weightGrams"], "; basis=", weight["weightBasis"], "; source=", weight["weightSource"]))
     save_source_gallery(s, lower, sku, iso, photos, count)
     save_submission(s, lower, row, count)
-    caption = s.compose("SKU: ", sku, "\nCOST PRICE: ₹", cost, "\nSELLING PRICE: ₹", selling,
+    caption = s.compose("SKU: ", sku, s.colour_line(colour), "\nCOST PRICE: ₹", cost, "\nSELLING PRICE: ₹", selling,
                         "\nWEIGHT: ", s.weight_summary(weight), "\nFABRIC / MATERIAL: ", s.material_summary(row), "\nPHOTOS: ", count, output="Caption")
     s.add("setclipboard", WFInput=attachment(caption), WFLocalOnly=False)
     label = s.pick("Product and complete gallery saved in Drive. A caption is copied if you also want to post to the album.",
@@ -679,8 +700,16 @@ def fix_product(folder):
     s = Store("Periwinkle – Fix Product", folder, PURPLE, guard=True)
     sku, lower = s.ask_existing_sku()
     row = s.require_row(lower, sku, will_save=True)
-    action = s.pick(text(row["sku"], "\nCost: ₹", row["costPrice"], "\nSelling: ₹", row["sellingPrice"], "\n\nWhat needs fixing?"),
-                    ["Manage product photos", "Finish legacy album linking", "Correct fabric / material", "Correct weight", "Correct the prices", "Wrong SKU: cancel this submission", "Leave it as it is"])
+    fixes = ["Manage product photos", "Finish legacy album linking", "Correct fabric / material", "Correct weight", "Correct the prices", "Wrong SKU: cancel this submission", "Leave it as it is"]
+    COLOUR = "Correct the colour"
+    line = s.colour_line(row)
+    question = text(row["sku"], line, "\nCost: ₹", row["costPrice"], "\nSelling: ₹", row["sellingPrice"], "\n\nWhat needs fixing?")
+    coloured = s.if_(line, IS_NOT, string="")
+    s.add("setvariable", WFVariableName="fixAction", WFInput=attachment(s.pick(question, fixes[:2] + [COLOUR] + fixes[2:])))
+    s.else_(coloured)
+    s.add("setvariable", WFVariableName="fixAction", WFInput=attachment(s.pick(question, fixes)))
+    s.end_if(coloured)
+    action = s.compose(named("fixAction"))
     changing = s.if_(action, IS_NOT, string="Leave it as it is")
     s.check_folders()
     s.end_if(changing)
@@ -698,7 +727,7 @@ def fix_product(folder):
     s.end_if(correcting_material)
 
     started = s.if_(named("rowStatus"), IS_NOT, string="NEW")
-    s.alert("Already being listed", "This product is ", named("rowStatus"), ", so its prices, weight or SKU can't be changed here. Please message the operator with the correction.")
+    s.alert("Already being listed", "This product is ", named("rowStatus"), ", so its prices, weight, colour or SKU can't be changed here. Please message the operator with the correction.")
     s.stop()
     s.end_if(started)
 
@@ -710,6 +739,14 @@ def fix_product(folder):
     s.alert("Weight corrected", "The current register has the new item-only weight. The operator must update Shopify if this product is already listed.")
     s.stop()
     s.end_if(correcting_weight)
+    correcting_colour = s.if_(action, IS, string=COLOUR)
+    corrected = colours.ask_colour(s, row["sku"], default=text(row["colour"]))
+    iso, time_id = s.stamps()
+    s.save_row("NEW", lower, {**row, "colour": corrected})
+    s.log(time_id, iso, lower, "colour-corrected", row["sku"], "COLOUR_CORRECTED", row["colour"], corrected, "client")
+    s.alert("Colour corrected", row["sku"], " is now recorded as ", corrected, ".")
+    s.stop()
+    s.end_if(correcting_colour)
     prices = s.if_(action, IS, string="Correct the prices")
     cost = s.ask_price("Correct cost price in ₹")
     selling = s.ask_price("Correct selling price in ₹")
@@ -749,7 +786,7 @@ def register_product_details(s, lower):
 
 
 def product_details(s, row):
-    s.alert(text(row["sku"]), "Status: ", named("rowStatus"), "\nStock: ", row["stockStatus"],
+    s.alert(text(row["sku"]), "Status: ", named("rowStatus"), s.colour_line(row), "\nStock: ", row["stockStatus"],
             "\nCost: ₹", row["costPrice"], "\nSelling: ₹", row["sellingPrice"],
             "\nPhotos: ", named("galleryPhotoCount"), "\nCover: ", named("galleryCoverStatus"),
             "\nWeight: ", s.weight_summary(row),

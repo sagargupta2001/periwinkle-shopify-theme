@@ -1,5 +1,8 @@
 # Building and signing
 
+**In testing, Client build 34 and Operator build 35:** [accessories and colours](accessory-colours.md). The
+source now builds these; the entries below describe what is installed.
+
 **Operator build 32:** [three actions and faster lookups](operator-three-actions.md). Operator
 only.
 
@@ -65,7 +68,7 @@ superseded development installers have been cleaned up; their source remains.
 
 ## Build all workflows from scratch
 
-Current source is **Client build 33 and Operator build 32**. The client reports build 26 installed; the shared
+Current source is **Client build 34 and Operator build 35**; Client 33 and Operator 32 are the latest releases. The client reports build 26 installed; the shared
 minimum remains 22 until every installed writer is confirmed updated. Use a Mac with Shortcuts, Python 3 and internet
 for Apple's signing service. For a new system, create/share/scaffold the actual
 client-owned root using [Recovery / setup](recovery.md) first; rerunning setup

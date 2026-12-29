@@ -123,8 +123,7 @@ def show_linked_photo(s, lower, *, explain_missing=True):
     s.end_if(pending)
     s.else_(exists)
     if explain_missing:
-        s.alert("Photo not linked yet", "Use Link or change photo in Register's product actions, "
-                "or View or link product photo in Work on Product. Linking saves only photo metadata.")
+        s.alert("Photo not linked yet", "No photo has been saved for this product. Use Manage product photos to add its photos.")
     s.end_if(exists)
 
 

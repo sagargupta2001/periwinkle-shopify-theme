@@ -62,6 +62,7 @@ Load other references **only when needed**:
 [Register commands/receipts](references/register-helper.md) for unfamiliar writes or recovery;
 [listing checklist](../../../docs/product-operations/listing-checklist.md) for an unresolved listing rule;
 [operations overview](../../../docs/product-operations/agent-processing.md) for setup questions;
+[colours](references/colours.md) for any row with a `colour`, before its first Shopify write;
 [build 22](../../../docs/product-operations/build-22.md) for root/cutover problems;
 [build 23](../../../docs/product-operations/build-23.md) for material rollout.
 Do not read the full historical store-status document to resume one product.
@@ -140,9 +141,10 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    A foreign match or collision blocks the SKU. After a timeout read actual
    Shopify state before retrying; never duplicate products, uploads or stock.
    Follow listing rules for content, taxonomy, collections, colour/fabric values
-   and variant. Vendor is Periwinkle By Sherry; one Default Title variant,
+   and variant. Vendor is Periwinkle By Sherry; one Default Title variant
+   (an item in several [colours](references/colours.md) has one variant per SKU),
    current cost/price, tracked inventory, DENY, requiresShipping true, taxable
-   false. Use snapshot.shippingWeight in GRAMS; HOM/HFR need an individual value.
+   false. Use snapshot.shippingWeight in GRAMS; HOM/HFR/ACC need an individual value.
    Category estimates are not measured claims. Initialize quantity once to
    `current.initialQuantity` (1 for legacy rows), using the verified Shopify
    quantity, compare-and-set and persisted idempotency key;

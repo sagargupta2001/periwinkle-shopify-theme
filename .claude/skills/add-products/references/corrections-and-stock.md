@@ -21,6 +21,8 @@ python3 .claude/skills/add-products/register_ops.py correct-weight --sku SKU --e
 python3 .claude/skills/add-products/register_ops.py correct-material --sku SKU --expected-sha256 HASH --material "Silk-cotton blend"
 ```
 
+- For an accessory's colour name, or a colour saved under the wrong item, see
+  [colours](colours.md#later-changes).
 - `correct-price` takes `--cost`, `--selling` or both. It refuses a selling price at or
   below cost unless the user confirmed that and you add `--allow-below-cost`.
 - `--weight` is the item only, in g or kg. `--weight unknown` and `--material ""` clear.
@@ -65,7 +67,7 @@ This is read-only and lists the oldest first. Show the user the requests with an
     "quantityBefore": 1, "availableQuantity": 4}
    ```
 
-   `quantityBefore` is needed only with `addQuantity`. Use real values from the reads,
+   A SKU with a `colour` also needs its own `variantId`. `quantityBefore` is needed only with `addQuantity`. Use real values from the reads,
    less than ten minutes old.
 4. Record it with the request's `rowSha256`:
 

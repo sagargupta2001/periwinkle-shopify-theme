@@ -36,7 +36,8 @@ the place to change what the skill checks. Each line points to the decision behi
   - Material tags for miniatures.
 - **Variant:** one product, one variant. Use the single *Default Title* variant, with
   no options such as "Color" or "Fabric", because a one-value option shows a pointless
-  picker on the product page.
+  picker on the product page. An accessory in several colours is the exception: see
+  [accessories and colours](accessory-colours.md).
 - **SKU, price, cost:** from the register's row, which includes any corrections. Cost goes
   in *Cost per item*. Search for the SKU in Shopify admin first, in both the `PBS-SAR-069` and
   `PBS/SAR/069` forms, because the register can't see SKUs on older products, and two pieces

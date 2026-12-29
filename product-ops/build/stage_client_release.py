@@ -72,9 +72,15 @@ Its first menu offers Register, New Product, Update Stock, Fix Product and
 Print Product Label. One operation runs per launch. This copy is bound to the
 CLIENT account; the operator's testing copy must remain private.
 
-WHAT'S NEW — BUILD 33
-Finding and browsing products, stock updates, corrections and labels open faster.
-The menus are the same, and nothing about what they save has changed.
+WHAT'S NEW — BUILD 34
+New Product has a new category, Accessory, for pouches and similar items. It asks for
+the colour. Each colour gets its own SKU, photos, quantity and label:
+  1. Save the first colour as a New item.
+  2. For the next colour, open New Product → Accessory again and choose Another colour
+     of an existing item. Enter the number of a colour already saved. You can copy its
+     prices, weight and material. Add only the new colour's photos.
+On the website the colours appear as one product. Other categories work as before.
+From build 33: finding and browsing products, stock updates and labels open faster.
 
 FIRST CHECK AFTER INSTALLATION
 Open Periwinkle - Client → Register → Find a product → Saree → 1.
@@ -88,8 +94,8 @@ New Product: accept or change the suggested category number and item-only weight
 enter prices and optional Fabric / material, and enter the number of identical
 pieces under that SKU. Initial quantity starts at 1. Review the product photos,
 then confirm the SKU, prices, weight and quantity. Weight defaults are estimates;
-change them or leave blank if unknown. Home Furnishing (HFR) and Home Decor
-(HOM) have no fixed default. You can enter grams or e.g. 0.5 kg.
+change them or leave blank if unknown. Home Furnishing (HFR), Home Decor (HOM)
+and Accessory (ACC) have no fixed default. You can enter grams or e.g. 0.5 kg.
 
 Update Stock → Add stock to this SKU sends the operator a request to add the
 number of pieces entered to a live Shopify listing.

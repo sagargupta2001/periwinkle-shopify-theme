@@ -383,6 +383,13 @@ material/craft claims. Request the missing defining view if necessary. Use a
 complementary evidenced angle for the second view, keeping the textile as the
 clear subject. Its approved hero becomes the Drive gallery cover.
 
+## ACC — accessories
+
+Use a styled product hero and a useful supporting view of the actual pouch or accessory.
+Keep its exact colour, pattern, closure, lining and handles, and do not imply that props are
+included. When the item comes in several colours, prepare both images for each colour from
+that colour's own photos, with the same setting and framing. Never recolour another colour's image.
+
 ## Gallery and QA
 
 Order for sarees: finished worn-product hero, side view, back view, then a

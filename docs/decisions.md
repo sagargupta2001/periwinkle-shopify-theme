@@ -1066,3 +1066,18 @@ reinstall, and the shared minimum stays at 22. See
 [Build 33](product-operations/client-build-33.md) uses them. Flows that save still check
 every folder unless the product is on the LIVE list, so an old list cannot send a correction
 to an old record or free a used SKU.
+
+### 50. One SKU per colour, listed as one product
+
+28 December 2026.
+
+An item in several colours gets one SKU per colour, in the new Accessory category (`ACC`).
+SKUs of the same item share a `colourGroup`, and an agent lists them as one Shopify product
+with a Colour picker. This is an exception to one product, one variant.
+
+**Why:** photos, prices, stock and labels already work per SKU, so only New Product needed new
+questions. A code such as `PBS-ACC-001-RED` would break the SKU format that the shortcuts,
+labels and helpers check. One SKU for all colours would not show how many of each are left.
+
+Only accessories ask for a colour, and only colour is supported, not size. See
+[accessories and colours](product-operations/accessory-colours.md).
