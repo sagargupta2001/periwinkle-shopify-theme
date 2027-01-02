@@ -81,7 +81,7 @@ class AgentRegister(unittest.TestCase):
                 "onlineStorePublished": True, "price": "250.00", "cost": "100.00", "mediaCount": 2,
                 "singleDefaultVariant": True, "tracked": True, "inventoryPolicy": "DENY", "taxable": False,
                 "requiresShipping": True, "vendor": "Periwinkle By Sherry", "categorySet": True,
-                "collectionsVerified": True, "contentVerified": True, **overrides}
+                "collectionsVerified": True, "contentVerified": True, "fabricLabels": ["Cotton"], **overrides}
 
     def test_complete_workflow_archives_and_logs_without_changing_prices_stock_or_sources(self):
         preserved = {str(p.relative_to(self.root)): p.read_bytes() for folder in ["products", "photo-links", "stock-requests"]

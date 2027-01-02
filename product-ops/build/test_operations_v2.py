@@ -229,7 +229,7 @@ class GalleryChecks(unittest.TestCase):
         previous=self.gallery.inspect(self.sku)
         result=self.gallery.existing_cover(self.sku,self.register.snapshot(self.sku)['sha256'],previous['sha256'],self.product,self.hero,actor='operator',wording='link existing cover')
         with self.assertRaisesRegex(RegisterError,'needs approval'):
-            self.register.publication_receipt(self.row,{'sourceGalleryRevision':result['manifest']['sourceRevision']},{'featuredMediaId':self.product['featuredMedia']['id']})
+            self.register.publication_receipt(self.row,{'sourceGalleryRevision':result['manifest']['sourceRevision']},{'fabricLabels':['Cotton'],'featuredMediaId':self.product['featuredMedia']['id']})
         edited=self.sources([self.image('new-source.png','red')])
         self.assertIsNone(edited['manifest']['cover'])
         self.assertEqual(edited['manifest']['imageApproval'],'pending')

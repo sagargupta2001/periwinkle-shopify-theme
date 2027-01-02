@@ -1081,3 +1081,26 @@ labels and helpers check. One SKU for all colours would not show how many of eac
 
 Only accessories ask for a colour, and only colour is supported, not size. See
 [accessories and colours](product-operations/accessory-colours.md).
+
+### 51. Shopify's Fabric field drives the fabric labels and later filters
+
+2 January 2027.
+
+**Decision:** The standard **Fabric** field (`shopify.fabric`) is the one source for the
+fabric labels on product pages, and for any fabric filter added later. Product tags and the
+free-text `custom.material` field are not used for either.
+
+**Why:** 236 products already had it. It allows several fabrics per product. Each value links to a
+base fabric in Shopify's taxonomy, so the Search & Discovery app can group Chanderi Silk
+and Tussar Silk under Silk. Tags would need a second list kept in step, and free text
+gives one filter value per sentence.
+
+**How to apply:** Choose existing Fabric values on the product, from client-stated fabric only
+(decisions 17 and 45). A weave or craft alone, such as Bhujodi, Ikat or Kalamkari, is not a
+fabric: ask the client, and leave existing products blank until they answer. For a set,
+don't list only the trouser or dupatta fabric, because shoppers read the label as the kurta's.
+Value names appear on the site, so keep them clean: no `#`, no duplicates, Title Case.
+
+**New clothing always has a label:** `/add-products` asks for the fabric before it makes images, and
+its helper refuses to publish a new saree, suit, dupatta or readymade without one. Products
+published before this rule can still return to sale without it.

@@ -91,8 +91,31 @@ Do not create wf-/album-/processing tags; iCloud remains the workflow authority.
 
 Set plain colour category metafields using existing colour metaobjects. Create
 a missing plain colour only when needed and supported by the current schema.
-Do not create poetic shade names. Fabric metafields require client-stated fabric;
-reuse an existing fabric metaobject. Follow current custom-data tool guidance.
+Do not create poetic shade names. Follow current custom-data tool guidance.
+
+## Fabric labels
+
+Every new clothing product (SAR, SKZ, DUP, RED) needs at least one fabric label.
+The product page shows the names in Shopify's Fabric field (`shopify.fabric`) under
+the title, and a fabric filter will use the same field (decision 51). The helper
+refuses to publish new clothing without them.
+
+1. Take the fabric from the client's wording in `current.listingMaterial`. Never
+   infer it from photos.
+2. If the wording is blank or gives only a weave, craft or place, such as Bhujodi,
+   Ikat, Kalamkari or Benarasi, ask the user for the fabric. Record the answer with
+   [`correct-material`](corrections-and-stock.md#corrections), keeping the client's
+   existing wording. Until it is known, block that SKU and continue with the next.
+3. Choose the closest existing Fabric entry (metaobject type `shopify--fabric`).
+   Names must match what the client said: "pure Tussar silk" is Pure Tussar Silk,
+   "Tussar" is Tussar Silk. Add a new entry only when none fits, in Title Case, with no `#`,
+   and with the right base fabric in `taxonomy_reference` so filters group it.
+4. For a set, put the kurta's fabric first, then any different pants or dupatta
+   fabric. Never list only the pants or dupatta fabric.
+5. Set the field on the draft, read the names back from Shopify, and put them in the
+   publication receipt as `fabricLabels`.
+
+Miniatures, jewellery, home and accessory items don't use this field.
 
 ## Price, inventory and media
 
@@ -162,7 +185,7 @@ reference attachment, not their CDN URL, so Shopify does not make another copy.
 
 ## Publication
 
-Before publication verify content, SEO, variant/SKU, current cost/price, inventory
+Before publication verify content, SEO, variant/SKU, fabric labels on clothing, current cost/price, inventory
 settings, quantity, the full category image set (four for new sarees, five for
 SKZ, three for DUP, two for other categories), vendor, taxonomy, applicable
 colour/fabric values, manual collection membership and absence of gift tags or

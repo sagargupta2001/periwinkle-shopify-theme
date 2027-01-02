@@ -37,6 +37,8 @@ CORRECTIONS = {"correct-price": ({"costPrice", "sellingPrice"}, "PRICE_CORRECTED
                "correct-colour": ({"colour"}, "COLOUR_CORRECTED"),
                "group-colours": ({"colourGroup"}, "COLOUR_GROUP_CORRECTED"),
                "complete-stock": ({"stockStatus", "lastStockUpdateAt"}, "STOCK_REQUEST_COMPLETED")}
+# Clothing shows Shopify's Fabric values as labels on its product page (decision 51).
+FABRIC_LABEL_CATEGORIES = {"SAR", "SKZ", "DUP", "RED"}
 LOOKUP_PATH = "views/lookup.json"
 RECORD_NAME = re.compile(r"pbs-[a-z]{3}-[0-9]{3,}\.json")
 REQUEST_ID = re.compile(r"[0-9]{14}-(pbs-[a-z]{3}-[0-9]{3,})")
@@ -103,6 +105,18 @@ def verify_material_description(row, receipt):
                 _, copied_components = listing_material(row["sku"], paragraph)
                 if copied_components:
                     raise RegisterError("State the included pieces outside the Fabric / material line")
+
+
+def verify_fabric_labels(row, receipt):
+    """New clothing needs the fabric names that Shopify will show on its page."""
+    if row["sku"].split("-")[1] not in FABRIC_LABEL_CATEGORIES or row.get("publishedAt"):
+        return  # A product returning to sale keeps the label state it was first published with.
+    labels = receipt.get("fabricLabels")
+    if not isinstance(labels, list) or not labels:
+        raise RegisterError("Clothing needs a fabric label: set Shopify's Fabric field (shopify.fabric) from the "
+                            "client's wording, then read its names back as fabricLabels. Ask if the fabric is unknown")
+    if any(not isinstance(label, str) or not label.strip() or "#" in label for label in labels):
+        raise RegisterError("Fabric labels must be clean names that customers can read, such as Chanderi Silk")
 
 
 def initial_quantity(row):
@@ -397,6 +411,7 @@ class Register:
         if "initialQuantity" in row and receipt.get("availableQuantity") != initial_quantity(row):
             raise RegisterError("Shopify available quantity does not match the recorded initial quantity")
         verify_material_description(row, receipt)
+        verify_fabric_labels(row, receipt)
         # Recovery may temporarily have both old and new rows. Do not call
         # snapshot() here; verify the journal's row identity against the gallery.
         current = {"shippingWeight": shipping_weight(row)}

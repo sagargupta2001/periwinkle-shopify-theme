@@ -8,7 +8,7 @@ import test_agent_register as agent
 import test_drive_gallery_editing as phone
 import test_operations_v2 as ops
 from test_photo_links import PreviewHarness
-from register_ops import RegisterError, verify_material_description
+from register_ops import RegisterError, verify_fabric_labels, verify_material_description
 from listing_material import listing_material
 from visual_register import render
 
@@ -185,6 +185,22 @@ class MaterialPublicationChecks(unittest.TestCase):
     def test_blank_legacy_material_needs_no_new_claim_or_receipt_field(self):
         verify_material_description({}, {})
         verify_material_description({'material':''}, {})
+
+    def test_new_clothing_needs_clean_fabric_labels_to_publish(self):
+        self.ready()
+        for labels in [None, [], 'Cotton', [''], ['  '], ['#kimkhab'], ['Cotton', None]]:
+            with self.subTest(labels=labels), self.assertRaisesRegex(RegisterError, '(?i)fabric label'):
+                self.move('publish', receipt=self.receipt(fabricLabels=labels))
+        self.move('publish', receipt=self.receipt(fabricLabels=['Linen', 'Pure Georgette']))
+        self.assertEqual(self.register.snapshot(self.sku)['row']['productStatus'], 'LIVE')
+
+    def test_fabric_labels_apply_only_to_clothing_not_published_before(self):
+        for code in ['SAR', 'SKZ', 'DUP', 'RED']:
+            with self.subTest(code=code), self.assertRaises(RegisterError):
+                verify_fabric_labels({'sku': f'PBS-{code}-001', 'publishedAt': ''}, {})
+        for code in ['MIN', 'JEW', 'HOM', 'HFR', 'ACC']:
+            verify_fabric_labels({'sku': f'PBS-{code}-001', 'publishedAt': ''}, {})
+        verify_fabric_labels({'sku': 'PBS-SAR-001', 'publishedAt': '2026-12-01T10:00:00+05:30'}, {})
 
     def test_separate_declared_contents_from_material_without_altering_composition(self):
         sku = 'PBS-SKZ-019'

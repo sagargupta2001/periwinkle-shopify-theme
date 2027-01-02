@@ -24,7 +24,9 @@ the place to change what the skill checks. Each line points to the decision behi
 - **Category** (Shopify's standard taxonomy): for dupattas, *Apparel & Accessories >
   Clothing Accessories > Traditional Clothing Accessories > Dupattas*.
 - **Category metafields:** colour from the photo, using a plain existing colour name.
-  Fabric only when the client states it.
+  Fabric only when the client states it. New clothing can't publish without a
+  [fabric label](../../.claude/skills/add-products/references/shopify-listing.md#fabric-labels),
+  so ask for the fabric if it's missing.
 - **Collections:** add dupattas to *Periwinkle Dupattas*, sarees to *Periwinkle
   Sarees* and miniatures to *Periwinkle Miniatures* by hand, because those
   collections are manual (decision 5).
