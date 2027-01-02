@@ -1,0 +1,38 @@
+{% comment %}
+  Shows a product's fabrics as small labels, for example "Chanderi Silk".
+  Reads Shopify's standard Fabric field (shopify.fabric), the same field that
+  storefront filters use. Renders nothing when no fabric is recorded.
+
+  Accepts:
+  - product: {Object} Product to read the fabrics from
+  - attributes: {String} Extra attributes for the root, such as block.shopify_attributes (optional)
+
+  Usage:
+  {% render 'periwinkle-fabric-labels', product: product, attributes: block.shopify_attributes %}
+{% endcomment %}
+
+{%- liquid
+  assign fabrics = product.metafields.shopify.fabric.value
+  assign fabric_names = ''
+  for fabric in fabrics
+    assign fabric_name = fabric.label.value | strip
+    if fabric_name != blank
+      assign fabric_names = fabric_names | append: fabric_name | append: '|'
+    endif
+  endfor
+  assign fabric_names = fabric_names | split: '|' | uniq
+-%}
+
+{%- if fabric_names.size > 0 -%}
+  {{ 'component-periwinkle-fabric-labels.css' | asset_url | stylesheet_tag }}
+  <div class="periwinkle-fabric" {{ attributes }}>
+    <span class="periwinkle-fabric__heading" id="FabricLabels-{{ product.id }}">
+      {{- 'products.product.fabric' | t -}}
+    </span>
+    <ul class="periwinkle-fabric__list list-unstyled" role="list" aria-labelledby="FabricLabels-{{ product.id }}">
+      {%- for fabric_name in fabric_names -%}
+        <li class="periwinkle-fabric__label color-scheme-2">{{ fabric_name | escape }}</li>
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- endif -%}

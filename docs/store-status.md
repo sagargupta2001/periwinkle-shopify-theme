@@ -3,8 +3,34 @@
 A living snapshot of the Periwinkle store. For why it is set up this way, see
 [decisions.md](decisions.md).
 
-Last updated 19 December 2026. Earlier Register snapshots retain their stated
+Last updated 2 January 2027. Earlier Register snapshots retain their stated
 dates and counts.
+
+**Sarees PBS-SAR-198–202, 2 January 2027.** Published all five sarees on
+the Online Store. Each has four reviewed images, one available unit
+and a 500 g shipping weight. The featured images match the approved Register
+covers. Verified all five entries in Operator Browse and refreshed all five
+Visual Register cards.
+
+PBS-SAR-200 passed review on retry. The back view shows the pallu in folds
+with alternating Jhoti motifs and all three animal bands. The listing uses
+the previously reviewed front, side and seated views.
+
+The audit of 482 active and draft products found no duplicate titles, SKUs or
+descriptions, missing product types or weight discrepancies. The five Home Decor
+weights match the individual values recorded below.
+
+**Fabric field, 2 January 2027.** Of 420 sarees, dupattas and salwar suits, 239 have
+Shopify's Fabric field (`shopify.fabric`) set. The other 181 need the client's answer: 108 have
+a Fabric / material line that gives no clear main fabric, mostly a weave or craft, and 73 have no
+line at all. No fabric filter is set up yet. See [decision 51](decisions.md). Changes made today:
+- Filled from their own descriptions: DUP-006, SAR-018, SAR-197, SKZ-025, SKZ-026, SKZ-028.
+- Ten value names tidied, such as `#kimkhab` to Kimkhab and `Mugasilk` to Muga Silk.
+- Duplicates merged: SKZ-034 and SAR-037 to Benarasi Silk, DUP-029 to Cotton Silk Blend, and
+  SKZ-009's Georgette to Pure Georgette.
+- Kurta fabric added: SKZ-015 (Linen, Silk), SKZ-022 and SKZ-024 (Linen).
+- Cleared, because the value named only the pants or dupatta: SKZ-061 and SKZ-143 (was Cotton
+  Silk Blend), SKZ-078 (Silk) and SKZ-094 (Kota Doria). Ask the client for the kurta fabric.
 
 **Product review blog — 19 December 2026:** created the temporary blog
 `product-review` (comments moderated) and its article `notes` through the Shopify

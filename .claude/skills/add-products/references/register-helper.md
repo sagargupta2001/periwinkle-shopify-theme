@@ -100,7 +100,8 @@ Save this JSON from the actual final Shopify read/checks, with real values:
   "vendor": "Periwinkle By Sherry",
   "categorySet": true,
   "collectionsVerified": true,
-  "contentVerified": true
+  "contentVerified": true,
+  "fabricLabels": ["Chanderi Silk"]
 }
 ```
 
@@ -121,12 +122,33 @@ visible, entity-decoded text contains the current material wording (ignoring
 case/whitespace); a stale or missing disclosure rejects publication. This check
 does not establish purity, blend percentages or allergy suitability.
 
+New clothing (SAR, SKZ, DUP, RED) also needs `fabricLabels`: the names read back from the
+product's Shopify Fabric field, for example `["Chanderi Silk"]`. The helper refuses a
+missing or empty list, blank names and names containing `#`. Clothing with an earlier
+`publishedAt`, such as a listing returning from a draft hold, is exempt. See
+[fabric labels](shopify-listing.md#fabric-labels).
+
 The example is documentation, not a ready-to-use verification. Use a timezone-aware
 checkedAt from the current check (valid for ten minutes), exact row SKU/prices,
 the checkpointed product ID and the recorded canonical URL. Derived booleans
 represent actual field/membership/content checks; never fill them just to pass.
 This receipt is an agent assertion backed by tool results, not a cryptographic
 proof or an independent Shopify query by the helper.
+
+## Operator lookup
+
+Operator build 32 uses `views/lookup.json` for fast Find and Browse. The current
+`register_ops.py` refreshes it from the active folders when a write releases
+the lock. Use the latest helper even when resuming a cached batch.
+
+After publication, check that the lowercase SKU appears once in the newline
+delimited `live` field and is absent from `photos`. The latter lists gallery
+records outside LIVE. Always read the current Register row for status, prices
+and identity. The lookup list only identifies which record to open.
+
+If the helper reports a refresh failure or the list is stale, run
+`python3 .claude/skills/add-products/register_ops.py refresh-lookup` and
+verify the list again. Keep the separate visual Register refresh for covers.
 
 ## An old copy of a row
 

@@ -30,7 +30,8 @@ python3 .claude/skills/add-products/register_ops.py correct-material --sku SKU -
   is kept as sent.
 
 **Then update Shopify** if the result says `shopifyUpdateNeeded: true`: price and cost,
-weight, or the Fabric / material line (see [listing rules](shopify-listing.md)). Read the
+weight, or the Fabric / material line (see [listing rules](shopify-listing.md)). For clothing,
+update the [fabric labels](shopify-listing.md#fabric-labels) to match new material wording. Read the
 product again to check it. If Shopify fails, say so: the Register is already corrected.
 After a selling price change, remind the user to reprint the label. Refresh the product's
 card with `product-ops/build/visual_register.py --sku SKU`.

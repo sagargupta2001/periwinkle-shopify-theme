@@ -397,3 +397,14 @@ collection's image.
 - Sending doesn't work on `localhost:9292`: the dev server adds a login token that
   the comment endpoint rejects with a 401. Test on the real domain with the
   development theme's preview link, in a normal browser.
+
+## 17. Fabric labels on product pages (`periwinkle-fabric-labels`)
+
+- A **Fabric labels** block in `main-product`, under the title. It lists the values of
+  Shopify's standard Fabric field (`shopify.fabric`) and shows nothing when the field is
+  empty. To change a label, edit the product's Fabric field, not the theme.
+- The names come from the Fabric entries in admin (Content > Metaobjects), so renaming
+  an entry changes it on every product that uses it.
+- The label colours are scheme-2's, through the `color-scheme-2` class.
+- The description keeps its *Fabric / material* line, which says which part of a set is
+  which fabric. See [decision 51](decisions.md).

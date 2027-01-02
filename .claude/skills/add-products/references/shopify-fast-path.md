@@ -74,7 +74,7 @@ Avoid displaying large schema dumps or re-reading every skill/reference per SKU.
    and persisted idempotency key. Never
    repeat initialization on a resumed ACTIVE listing.
 5. Read the complete draft once: content/SEO, current row prices, one default
-   variant, inventory, category/colour, intended collections, no gift tag or gift
+   variant, inventory, category/colour, fabric label names on clothing, intended collections, no gift tag or gift
    collections, READY media and the actual featured hero. Record READY/link.
 6. Follow the active image review procedure in the skill and record the decision
    against the exact ordered hashes. With delegated approval, proceed directly

@@ -95,6 +95,10 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    expectedCount/savedCount with every file readable. Inspect **every original**
    before generating, and reference those originals. Never substitute a cover.
    For cloud-only assets request download with bounded retries first.
+   For clothing (SAR, SKZ, DUP, RED), check that `current.listingMaterial` names a
+   fabric before generating images. If it is blank or gives only a weave or craft,
+   ask for the fabric now: the product [cannot publish without a fabric
+   label](references/shopify-listing.md#fabric-labels).
    Missing/ambiguous sources need correction on the same SKU via Manage product
    photos. Do not infer physical ownership from album captions; retain blocks.
 
@@ -157,7 +161,8 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    descriptive alt text and attach existing READY file IDs, not CDN URLs.
    Verify exact media order and actual featured hero ID.
    One full fresh draft query must verify content/SEO, one default variant,
-   current prices/cost, quantity/settings, taxonomy/metafields, intended
+   current prices/cost, quantity/settings, taxonomy/metafields, the fabric
+   label names on clothing, intended
    collections without gifts, weight and all required READY images.
    Save the actual complete response privately; print a compact audit summary
    and failures only. Summaries do not replace inspecting/auditing full data.
@@ -187,12 +192,15 @@ shapes; refresh changed, unfamiliar or rejected fields only. Honor tool approval
    durably with `gallery_ops.py generated`, activate and publish to Online Store
    only, then make one fresh full verification query. ACTIVE alone is insufficient.
    Derive the receipt from the **actual** final query, including publication,
-   featuredMediaId, weight and descriptionHtml. Never synthesize success flags.
+   featuredMediaId, weight, descriptionHtml and, for clothing, fabricLabels. Never synthesize success flags.
    Use `register_ops.py publish` to log LIVE. If Shopify succeeded but Register
    failed, report/reconcile the split after re-verification; do not publish again.
    Inspect the durable approved hero: bytes open, correct current source bindings,
    same media ID as Shopify's featured image, original count unchanged.
    Preserve originals, durable generated assets, covers and gallery history.
+   Verify the published SKU appears in the Operator's Browse list using the
+   [lookup check](references/register-helper.md#operator-lookup). The current
+   Register helper maintains this list automatically.
    Clean only temporary workspace image copies after these checks.
    Give the live link, advance to the next eligible SKU, and refresh the visual
    Register cards for the changed SKUs at the next READY/block handoff or batch
@@ -205,7 +213,8 @@ Optional `row.material` is client-supplied composition. If present, include a
 labelled, HTML-escaped Fabric / material line in description and use naturally in
 the title where useful. Preserve uncertainty/components/coatings; no invented
 purity, ratios, certifications or allergy-safety claims. Blank means omit the
-claim. Clarify conflicting wording. Verify the actual final descriptionHtml
+claim, but new clothing always needs a [fabric label](references/shopify-listing.md#fabric-labels),
+so ask for the fabric instead of publishing without one. Clarify conflicting wording. Verify the actual final descriptionHtml
 contains the current material. Keep existing handles/identity on live corrections.
 
 For SKZ, the client may include a two-piece contents instruction in the same

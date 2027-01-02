@@ -2061,6 +2061,14 @@
         "description": {
           "name": "Description"
         },
+        "fabric": {
+          "name": "Fabric labels",
+          "settings": {
+            "paragraph": {
+              "content": "Shows the fabrics chosen in the product's Fabric field. Products without one show nothing."
+            }
+          }
+        },
         "sku": {
           "name": "SKU",
           "settings": {
