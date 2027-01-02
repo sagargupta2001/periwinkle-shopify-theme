@@ -1,0 +1,36 @@
+/* Fabric labels on the product page. The label colours come from scheme-2
+   (Lavender Mist and Ink), set by the color-scheme-2 class in the snippet. */
+.periwinkle-fabric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.2rem;
+}
+
+.periwinkle-fabric__heading {
+  color: rgba(var(--color-foreground), 0.75);
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.periwinkle-fabric__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+}
+
+.periwinkle-fabric__label {
+  padding: 0.5rem 1.2rem;
+  border-radius: 0.4rem;
+  background: rgb(var(--color-background));
+  color: rgb(var(--color-foreground));
+  font-size: 1.4rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}

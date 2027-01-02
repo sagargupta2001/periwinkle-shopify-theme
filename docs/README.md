@@ -38,6 +38,7 @@ load, so read only the ones your task needs.
 | Listing, duplicating or renaming products | [docs/decisions.md](decisions.md) | Decisions 9–11: titles, handles, brand names |
 | Working with SKUs or product IDs | [docs/sku-codes.md](sku-codes.md), [docs/sku-audit.md](sku-audit.md) | The code list, then the inconsistencies and the target format; decisions 19, 21, 22 and 23 |
 | Changing shipping, discounts, weights or payments | [docs/store-status.md](store-status.md), [docs/decisions.md](decisions.md) | Shipping and Discounts sections; decisions 12–13 |
+| Changing fabric labels, or adding a fabric filter | [docs/decisions.md](decisions.md), [docs/customizations.md](customizations.md) | Decision 51; entry 17 |
 | Changing contact details or policies | [docs/store-status.md](store-status.md#contact-details), [docs/decisions.md](decisions.md) | The canonical details; decision 14 |
 | Preparing for launch or running the test order | [docs/launch-audit.md](launch-audit.md), [docs/store-status.md](store-status.md) | Current evidence, blockers, order and return checklist |
 | Answering "why is it set up like this?" | [docs/decisions.md](decisions.md) | Search for the topic |
